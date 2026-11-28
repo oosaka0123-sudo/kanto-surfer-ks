@@ -443,6 +443,54 @@ class DeliverScriptTests(unittest.TestCase):
         r, _ = self._run({"SEO_REPORT_AGE_RECIPIENT": "not-a-key"})
         self.assertEqual(r.returncode, 1)
 
+class PrivateDeliveryTests(unittest.TestCase):
+    def test_missing_keyword_csv_removes_stale_latest_copy(self):
+        import shutil
+        import subprocess
+
+        if not shutil.which("git") or not shutil.which("bash"):
+            self.skipTest("git/bash required")
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            remote = d / "remote.git"
+            seed = d / "seed"
+            def git(*args):
+                return subprocess.run(["git", *map(str, args)], check=True,
+                                      capture_output=True, text=True)
+            git("init", "--bare", "--initial-branch=main", remote)
+            git("init", "--initial-branch=main", seed)
+            latest = seed / "reports/kanto/latest"
+            latest.mkdir(parents=True)
+            (latest / "keyword-metrics.csv").write_text("old", encoding="utf-8")
+            git("-C", seed, "add", "-A")
+            git("-C", seed, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "commit", "-m", "seed")
+            git("-C", seed, "push", remote, "main")
+            src = d / "src"
+            src.mkdir()
+            (src / "gsc-report.md").write_text("new report", encoding="utf-8")
+            (src / "gsc-report.json").write_text("{}", encoding="utf-8")
+            bin_dir = d / "bin"
+            bin_dir.mkdir()
+            gh = bin_dir / "gh"
+            gh.write_text("#!/bin/sh\nprintf 'true\\tmain\\n'\n", encoding="utf-8")
+            gh.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("SEO_", "GIT_CONFIG_"))}
+            env.update(PATH=str(bin_dir) + os.pathsep + env["PATH"], RUNNER_TEMP=str(d),
+                       SEO_PRIVATE_REPO="owner/private", SEO_PRIVATE_REPO_TOKEN="dummy",
+                       GIT_CONFIG_COUNT="1",
+                       GIT_CONFIG_KEY_0="url." + remote.as_uri() + ".insteadOf",
+                       GIT_CONFIG_VALUE_0="https://x-access-token:dummy@github.com/owner/private.git")
+            result = subprocess.run(["bash", str(ROOT / "scripts/seo/deliver_report.sh"),
+                                     str(src), str(d / "enc"), "kanto"],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            files = git("--git-dir", remote, "ls-tree", "-r", "--name-only", "main").stdout.splitlines()
+            self.assertIn("reports/kanto/latest/gsc-report.md", files)
+            self.assertNotIn("reports/kanto/latest/keyword-metrics.csv", files)
+            self.assertFalse(src.exists())
+
+
 class RepoSafetyTests(unittest.TestCase):
     def test_no_indexing_api_usage_anywhere(self):
         for p in list((ROOT / "scripts" / "seo").glob("*.py")) + [ROOT / ".github" / "workflows" / "seo-monitor.yml"]:
