@@ -433,6 +433,12 @@ class DeliverScriptTests(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertFalse((d / "src").exists())
 
+    def test_missing_report_fails_closed(self):
+        r, d = self._run({"SEO_PRIVATE_REPO": "owner/private"}, src_files=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertFalse((d / "src").exists())
+        self.assertFalse((d / "enc").exists())
+
     def test_bad_recipient_rejected(self):
         r, _ = self._run({"SEO_REPORT_AGE_RECIPIENT": "not-a-key"})
         self.assertEqual(r.returncode, 1)
