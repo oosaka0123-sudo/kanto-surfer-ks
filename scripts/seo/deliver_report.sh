@@ -11,7 +11,11 @@
 # 終了コード: 0=少なくとも設定された全方式で成功 / 1=いずれか失敗 / 2=受け渡し方式が未設定
 set -euo pipefail
 src="${1:?report dir}"; enc_dir="${2:?encrypted output dir}"; site="${3:?site id}"
-[ -f "$src/gsc-report.md" ] || { echo "レポートなし（受け渡しスキップ）"; exit 0; }
+if [ ! -s "$src/gsc-report.md" ] || [ ! -s "$src/gsc-report.json" ]; then
+  echo "::error title=非公開レポート::必要なレポートファイルが欠落または空のため保存を中止しました"
+  rm -rf "$src"
+  exit 1
+fi
 stamp=$(TZ=Asia/Tokyo date +%Y%m%d-%H%M); day=$(TZ=Asia/Tokyo date +%Y-%m-%d)
 done_any=0; failed=0
 
