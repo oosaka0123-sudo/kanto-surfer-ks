@@ -46,7 +46,12 @@ if [ -n "${SEO_PRIVATE_REPO:-}" ]; then
       if git clone -q --depth 1 "https://x-access-token:${SEO_PRIVATE_REPO_TOKEN}@github.com/${SEO_PRIVATE_REPO}.git" "$work" 2>/dev/null; then
         dest="$work/reports/$site"; mkdir -p "$dest/latest" "$dest/history"
         cp "$src"/gsc-report.md "$dest/latest/"; cp "$src"/gsc-report.json "$dest/latest/"
-        [ -f "$src/keyword-metrics.csv" ] && cp "$src/keyword-metrics.csv" "$dest/latest/"
+        if [ -f "$src/keyword-metrics.csv" ]; then
+          cp "$src/keyword-metrics.csv" "$dest/latest/"
+        else
+          # 最新回が未計測なら、過去のCSVを最新結果として残さない。
+          rm -f "$dest/latest/keyword-metrics.csv"
+        fi
         cp "$src/gsc-report.md" "$dest/history/$day.md"
         git -C "$work" add -A
         if git -C "$work" -c user.name="ks-seo-monitor" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
