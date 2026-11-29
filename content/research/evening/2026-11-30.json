@@ -2,19 +2,122 @@
   "schema_version": 2,
   "slot": "evening",
   "date": "2026-11-30",
-  "generated_at": "2026-11-29T19:26:33+09:00",
-  "status": "held",
+  "generated_at": "2026-11-29T19:27:22+09:00",
+  "status": "partial",
   "rankings": [],
-  "reports": {},
+  "reports": {
+    "yuigahama": {
+      "title": "由比ヶ浜の翌朝予報",
+      "summary": "朝早めの波の割れ方を確認。9時は潮位121cmの予報で、南南西のうねりが湾内に届いても割れにくい可能性がある。",
+      "wave": "9時海上モデル予報 0.42m・7.7秒・南南西",
+      "wind": "9時予報 北東1.6m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "6時の海上波高0.48mから9時には0.42mへ低下する予報。午後は南西風が強まる見込みで、波高の増加だけでコンディション改善とは判断できない。",
+        "気象庁の広域海上予報では翌朝も高波が残る見込み。海岸の実際の波高とは異なるため、最新の警報と現地状況を確認し、危険な場合は入水を見送る。"
+      ],
+      "warning": "11月29日発表の関東海域の海上強風警報と翌日の高波予報に注意。地点の翌朝の警報は未確定。",
+      "sources": [
+        {
+          "name": "Surf-OK 地点別予報",
+          "url": "https://surf-ok.jp/forecast/yuigahama/",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": null,
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        },
+        {
+          "name": "気象庁 地方海上予報（海上保安庁掲載）",
+          "url": "https://www7.kaiho.mlit.go.jp/micsmail/dtl/uyh/3000.html",
+          "upstream": "気象庁",
+          "scope": "region",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": "2026-11-29T07:00:00+09:00",
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        }
+      ]
+    },
+    "katakai": {
+      "title": "片貝・新堤の翌朝予報",
+      "summary": "新堤周辺は朝の潮が上がる前の割れ方を確認したい。9時の潮位予報は121cmで、地形によっては厚い波になりやすい。",
+      "wave": "9時海上モデル予報 0.70m・8.5秒・東南東",
+      "wind": "9時予報 北北東1.3m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "6時は西北西風1.6m/s、周期9秒の予報。昼以降は南西風が強まり周期も短くなるため、波高だけでなく面と流れを確認したい。",
+        "気象庁の広域海上予報では翌朝も高波が残る見込み。海岸の実際の波高とは異なるため、最新の警報と現地状況を確認し、危険な場合は入水を見送る。"
+      ],
+      "warning": "11月29日発表の関東海域の海上強風警報と翌日の高波予報に注意。地点の翌朝の警報は未確定。",
+      "sources": [
+        {
+          "name": "Surf-OK 地点別予報",
+          "url": "https://surf-ok.jp/forecast/katakai-shintei/",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": null,
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        },
+        {
+          "name": "気象庁 地方海上予報（海上保安庁掲載）",
+          "url": "https://www7.kaiho.mlit.go.jp/micsmail/dtl/uyh/3000.html",
+          "upstream": "気象庁",
+          "scope": "region",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": "2026-11-29T07:00:00+09:00",
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        }
+      ]
+    },
+    "onjuku": {
+      "title": "御宿中央の翌朝予報",
+      "summary": "早朝の北寄りの風が残る時間と、湾内へのうねりの入り方を確認したい。9時には潮位123cmの予報で、割れにくさも考慮する。",
+      "wave": "9時海上モデル予報 0.92m・8.0秒・南南西",
+      "wind": "9時予報 南南東3.0m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "6時は北北東1.8m/sの予報だが9時には南南東へ変化。午後は海上波高が増す一方で南西風も強まる見込み。現地の波と流れを優先する。",
+        "気象庁の広域海上予報では翌朝も高波が残る見込み。海岸の実際の波高とは異なるため、最新の警報と現地状況を確認し、危険な場合は入水を見送る。"
+      ],
+      "warning": "11月29日発表の関東海域の海上強風警報と翌日の高波予報に注意。地点の翌朝の警報は未確定。",
+      "sources": [
+        {
+          "name": "Surf-OK 地点別予報",
+          "url": "https://surf-ok.jp/forecast/onjuku-main/",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": null,
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        },
+        {
+          "name": "気象庁 地方海上予報（海上保安庁掲載）",
+          "url": "https://www7.kaiho.mlit.go.jp/micsmail/dtl/uyh/3000.html",
+          "upstream": "気象庁",
+          "scope": "region",
+          "kind": "forecast",
+          "target_date": "2026-11-30",
+          "issued_at": "2026-11-29T07:00:00+09:00",
+          "checked_at": "2026-11-29T19:27:22+09:00"
+        }
+      ]
+    }
+  },
   "missing": {
-    "kugenuma": "対象日の独立波情報の照合未完了。掲載保留。",
-    "yuigahama": "対象日の独立波情報の照合未完了。掲載保留。",
-    "oarai_onuki": "対象日の独立波情報の照合未完了。掲載保留。",
-    "kashima_hirai": "対象日の独立波情報の照合未完了。掲載保留。",
-    "katakai": "対象日の独立波情報の照合未完了。掲載保留。",
-    "ichinomiya": "対象日の独立波情報の照合未完了。掲載保留。",
-    "taito": "対象日の独立波情報の照合未完了。掲載保留。",
-    "onjuku": "対象日の独立波情報の照合未完了。掲載保留。",
-    "kamogawa_maruki": "対象日の独立波情報の照合未完了。掲載保留。"
+    "kugenuma": "対象地点・翌朝9時・上流発表元を照合した資料が不足。",
+    "oarai_onuki": "対象地点・翌朝9時・上流発表元を照合した資料が不足。",
+    "kashima_hirai": "対象地点・翌朝9時・上流発表元を照合した資料が不足。",
+    "ichinomiya": "対象地点・翌朝9時・上流発表元を照合した資料が不足。",
+    "taito": "対象地点・翌朝9時・上流発表元を照合した資料が不足。",
+    "kamogawa_maruki": "対象地点・翌朝9時・上流発表元を照合した資料が不足。"
   }
 }
