@@ -480,7 +480,7 @@ class PrivateDeliveryTests(unittest.TestCase):
                        SEO_PRIVATE_REPO="owner/private", SEO_PRIVATE_REPO_TOKEN="dummy",
                        GIT_CONFIG_COUNT="1",
                        GIT_CONFIG_KEY_0="url." + remote.as_uri() + ".insteadOf",
-                       GIT_CONFIG_VALUE_0="https://x-access-token:dummy@github.com/owner/private.git")
+                       GIT_CONFIG_VALUE_0="https://github.com/owner/private.git")
             result = subprocess.run(["bash", str(ROOT / "scripts/seo/deliver_report.sh"),
                                      str(src), str(d / "enc"), "kanto"],
                                     env=env, capture_output=True, text=True)
@@ -489,6 +489,24 @@ class PrivateDeliveryTests(unittest.TestCase):
             self.assertIn("reports/kanto/latest/gsc-report.md", files)
             self.assertNotIn("reports/kanto/latest/keyword-metrics.csv", files)
             self.assertFalse(src.exists())
+            # Same content, same day: no new commit is a successful idempotent delivery.
+            before = git("--git-dir", remote, "rev-parse", "main").stdout
+            src.mkdir()
+            (src / "gsc-report.md").write_text("new report", encoding="utf-8")
+            (src / "gsc-report.json").write_text("{}", encoding="utf-8")
+            result = subprocess.run(["bash", str(ROOT / "scripts/seo/deliver_report.sh"),
+                                     str(src), str(d / "enc"), "kanto"],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(git("--git-dir", remote, "rev-parse", "main").stdout, before)
+            self.assertFalse(src.exists())
+            self.assertFalse(list(d.glob("private-report-repo.*")))
+
+    def test_private_git_avoids_token_in_remote_url(self):
+        script = (ROOT / "scripts/seo/deliver_report.sh").read_text(encoding="utf-8")
+        self.assertNotIn("https://x-access-token:", script)
+        self.assertIn("credential.helper=!gh auth git-credential", script)
+        self.assertIn("trap cleanup EXIT", script)
 
 
 class RepoSafetyTests(unittest.TestCase):
