@@ -41,17 +41,21 @@
 
 1. Google Cloud の既存プロジェクト（なければ無料で作成）で「Google Search Console API」を有効化する。課金設定は不要。
 2. サービスアカウントを作成する（鍵は作らない）。
-3. Workload Identity Federation を作成する。プロバイダの条件（attribute condition）で、このリポジトリの main だけに限定する:
+3. 専用の Workload Identity Federation pool / provider を既存のものと分離して作成する。OIDC issuer は `https://token.actions.githubusercontent.com`、mapping は `google.subject=assertion.sub,attribute.repository_id=assertion.repository_id` とし、プロバイダの条件（attribute condition）をこのリポジトリの main、監視用ワークフロー、許可された実行イベントだけに限定する:
    ```
    assertion.repository_id == '1367444282' &&
    assertion.repository_owner_id == '281356293' &&
-   assertion.ref == 'refs/heads/main'
+   assertion.ref == 'refs/heads/main' &&
+   assertion.workflow_ref == 'oosaka0123-sudo/kanto-surfer-ks/.github/workflows/seo-monitor.yml@refs/heads/main' &&
+   assertion.event_name in ['schedule','workflow_dispatch']
    ```
-   さらに、サービスアカウントの「Workload Identity ユーザー」権限を同じリポジトリの principalSet だけに付与する。
+   新規サービスアカウント自体にのみ `roles/iam.workloadIdentityUser` を専用 pool の `attribute.repository_id/1367444282` principalSet に付与し、プロジェクト全体の IAM ロールや JSON 鍵は付与しない。初期構築中は provider を無効化したままにする。main の保護・レビュー条件、最新コードの独立レビュー、認証の正・負テストを確認し、GSC 権限・専用 PAT の利用開始前に安全性を再確認する。
 4. リポジトリの Variables に `GCP_WORKLOAD_IDENTITY_PROVIDER`（`projects/…/locations/global/workloadIdentityPools/…/providers/…`）と `GCP_SERVICE_ACCOUNT`（メールアドレス）を登録する。
 5. Search Console の `https://kanto.rss7.net/` プロパティ →「設定」→「ユーザーと権限」で、サービスアカウントのメールアドレスを **「制限付き」** で追加する（所有者にはしない）。既存の所有権・プロパティは変更しない。
 6. 受け渡し方式 A または B を設定する。
 7. Actions →「SEO Monitor」→「Run workflow」（main）で手動実行し、Summary の state を確認する。
+
+**緊急停止・復旧**: 専用 provider を無効化し、必要に応じて専用サービスアカウントの WIF バインディングと Search Console の追加ユーザーを解除し、専用 PAT を失効させる。既存の pool、サービスアカウント、プロジェクト共通 API、他サイトの認証は変更しない。既存の自動デプロイを停止させないため、main の保護ルールを無断変更しない。
 
 **未確認事項（実認証後に確認）**: 「制限付き」権限で URL検査API と検索アナリティクスAPIの両方が使えるか。使えない場合、レポートと Issue に「権限不足」と出る。そのときだけ「フル」へ変更を検討する。レポートの Search Console 検査画面リンク（`/search-console/inspect?resource_id=…&id=…`）が実際の画面で開けるかも、ログイン状態で確認する。開けない場合に備えて、URL を貼り付ける手順も併記している。
 
