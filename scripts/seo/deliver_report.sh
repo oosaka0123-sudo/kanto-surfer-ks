@@ -11,6 +11,17 @@
 # 終了コード: 0=少なくとも設定された全方式で成功 / 1=いずれか失敗 / 2=受け渡し方式が未設定
 set -euo pipefail
 src="${1:?report dir}"; enc_dir="${2:?encrypted output dir}"; site="${3:?site id}"
+work=""
+cleanup() {
+  if [ -n "$work" ]; then rm -rf -- "$work"; fi
+  rm -rf -- "$src"
+}
+trap cleanup EXIT
+# Keep the token out of the clone URL, command arguments and .git/config.
+private_git() {
+  GH_TOKEN="$SEO_PRIVATE_REPO_TOKEN" GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
+    -c 'credential.helper=!gh auth git-credential' "$@"
+}
 if [ ! -s "$src/gsc-report.md" ] || [ ! -s "$src/gsc-report.json" ]; then
   echo "::error title=非公開レポート::必要なレポートファイルが欠落または空のため保存を中止しました"
   rm -rf "$src"
@@ -42,8 +53,8 @@ if [ -n "${SEO_PRIVATE_REPO:-}" ]; then
     if [ "$is_private" != "true" ]; then
       echo "::error title=非公開リポジトリ::保存先が private であることを確認できないため保存を中止しました"; failed=1
     else
-      work="$RUNNER_TEMP/private-report-repo"; rm -rf "$work"
-      if git clone -q --depth 1 "https://x-access-token:${SEO_PRIVATE_REPO_TOKEN}@github.com/${SEO_PRIVATE_REPO}.git" "$work" 2>/dev/null; then
+      work=$(mktemp -d "$RUNNER_TEMP/private-report-repo.XXXXXX")
+      if private_git clone -q --depth 1 "https://github.com/${SEO_PRIVATE_REPO}.git" "$work" 2>/dev/null; then
         dest="$work/reports/$site"; mkdir -p "$dest/latest" "$dest/history"
         cp "$src"/gsc-report.md "$dest/latest/"; cp "$src"/gsc-report.json "$dest/latest/"
         if [ -f "$src/keyword-metrics.csv" ]; then
@@ -54,8 +65,10 @@ if [ -n "${SEO_PRIVATE_REPO:-}" ]; then
         fi
         cp "$src/gsc-report.md" "$dest/history/$day.md"
         git -C "$work" add -A
-        if git -C "$work" -c user.name="ks-seo-monitor" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-             commit -q -m "SEO report $site $stamp" && git -C "$work" push -q origin "HEAD:refs/heads/${branch:-main}" 2>/dev/null; then
+        if git -C "$work" diff --cached --quiet; then
+          echo "非公開リポジトリの保存内容に変更なし"; done_any=1
+        elif git -C "$work" -c user.name="ks-seo-monitor" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+             commit -q -m "SEO report $site $stamp" && private_git -C "$work" push -q origin "HEAD:refs/heads/${branch:-main}" 2>/dev/null; then
           echo "非公開リポジトリへ保存"; done_any=1
         else
           echo "::error title=非公開リポジトリ::保存（commit/push）に失敗"; failed=1
@@ -63,7 +76,8 @@ if [ -n "${SEO_PRIVATE_REPO:-}" ]; then
       else
         echo "::error title=非公開リポジトリ::clone に失敗（トークン権限を確認）"; failed=1
       fi
-      rm -rf "$work"
+      rm -rf -- "$work"
+      work=""
     fi
   fi
 fi
