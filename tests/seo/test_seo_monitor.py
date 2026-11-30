@@ -623,6 +623,20 @@ class RepoSafetyTests(unittest.TestCase):
                                     env=dict(os.environ,MONITOR_OUTCOME=outcome),capture_output=True,text=True,check=True)
             self.assertEqual(result.stdout,expected)
 
+    def test_job_outcome_takes_precedence_over_stale_recovery_state(self):
+        import subprocess
+        import textwrap
+        wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
+        start = wf.index('          case "$GSC_RESULT" in')
+        end = wf.index('\n          case "$state" in', start)
+        script = textwrap.dedent(wf[start:end])
+        for outcome,initial,expected in [("failure","ok","unknown_failure"),("cancelled","ok","unknown_failure"),
+            ("failure","","unknown_failure"),("failure","partial","partial"),("cancelled","not_configured","unknown_failure"),
+            ("skipped","ok",""),("success","ok","ok")]:
+            result = subprocess.run(["bash","-eu","-c",script+'\nprintf "%s" "$state"'],
+                                    env=dict(os.environ,state=initial,GSC_RESULT=outcome),capture_output=True,text=True,check=True)
+            self.assertEqual(result.stdout,expected)
+
     def test_unknown_verdict_blocks_recovery(self):
         import subprocess
         import textwrap
