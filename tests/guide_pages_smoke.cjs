@@ -111,7 +111,7 @@ assert.deepEqual(locs,expected,'sitemap order');
 // Existing pages must not pick up guide markup.
 for(const page of ['index.html','about/index.html','contact/index.html','privacy/index.html','contact/thanks/index.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
-  assert(!html.includes('ks-guide-styles')&&!html.includes('og:type'),page+' unchanged by guides');
+  assert(!html.includes('ks-guide-styles')&&!html.includes('class="ks-guide"')&&!html.includes('class="ks-guide-crumbs"'),page+' unchanged by guides');
 }
 assert(!fs.readFileSync(path.join(root,'index.html'),'utf8').includes('spot-guide-link'),'home has no spot guide link');
 assert(!fs.readFileSync(path.join(root,'styles.css'),'utf8').includes('ks-guide'),'guide CSS is not in shared styles.css');
