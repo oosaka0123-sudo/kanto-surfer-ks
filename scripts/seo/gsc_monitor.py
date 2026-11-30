@@ -62,6 +62,8 @@ class ApiError(Exception):
             return "quota"
         if self.reason == "INVALID_RESPONSE":
             return "invalid_response"
+        if self.reason == "TRUNCATED_RESPONSE":
+            return "truncated"
         if self.status is None or self.status >= 500:
             return "transient"
         return "request"
@@ -72,17 +74,27 @@ ERROR_HELP = {
     "permission": "権限不足：サービスアカウントが Search Console プロパティのユーザーに追加されているか、権限（制限付き／フル）を確認",
     "quota": "API の利用上限（クォータ）に到達：時間をおいて再実行",
     "invalid_response": "API 応答の形式が想定外（欠損）",
+    "truncated": "検索実績の取得行数上限に達したため、この期間の集計は未確定",
     "transient": "一時的な通信／サーバーエラー（再試行後も失敗）",
     "request": "リクエストエラー（プロパティURLや期間指定を確認）",
 }
 
 
+class RejectRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward the OAuth bearer token to any redirect destination."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def make_post_json(token: str, timeout: float = 30.0, retries: int = 3, backoff: float = 2.0,
-                   sleep: Callable[[float], None] = time.sleep, opener=urllib.request.urlopen) -> PostJson:
+                   sleep: Callable[[float], None] = time.sleep, opener=None) -> PostJson:
+    if opener is None:
+        opener = urllib.request.build_opener(RejectRedirect()).open
     def post_json(url: str, body: dict) -> dict:
-        host = urlsplit(url).netloc
-        if host not in ALLOWED_HOSTS:  # hard guard: e.g. indexing.googleapis.com is never allowed
-            raise ApiError(None, f"blocked host {host}")
+        parsed_url = urlsplit(url)
+        host = parsed_url.netloc
+        if parsed_url.scheme != "https" or host not in ALLOWED_HOSTS:
+            raise ApiError(None, f"blocked host or scheme {host}")
         data = json.dumps(body).encode("utf-8")
         last: ApiError | None = None
         for attempt in range(retries + 1):
@@ -209,11 +221,30 @@ def search_analytics(post: PostJson, prop: str, start: str, end: str, dims: list
     body = {"startDate": start, "endDate": end, "type": "web", "dataState": "final", "rowLimit": limit}
     if dims:
         body["dimensions"] = dims
-    res = post(url, body)
-    rows = res.get("rows", [])
-    if not isinstance(rows, list) or any(not isinstance(r, dict) or len(r.get("keys", [])) != len(dims) for r in rows):
-        raise ApiError(None, "INVALID_RESPONSE")
-    return rows
+    result = []
+    seen = set()
+    for page in range(4 if dims else 1):
+        if dims:
+            body["startRow"] = page * limit
+        res = post(url, dict(body))
+        rows = res.get("rows", [])
+        if not isinstance(rows, list) or len(rows) > limit:
+            raise ApiError(None, "INVALID_RESPONSE")
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ApiError(None, "INVALID_RESPONSE")
+            keys = row.get("keys", [])
+            if not isinstance(keys, list) or len(keys) != len(dims) or any(not isinstance(k, str) for k in keys):
+                raise ApiError(None, "INVALID_RESPONSE")
+            key = tuple(keys)
+            if key in seen:
+                raise ApiError(None, "INVALID_RESPONSE")
+            seen.add(key)
+        result.extend(rows)
+        if not dims or len(rows) < limit:
+            return result
+    # Never report a capped response as complete (Google also limits returned top rows).
+    raise ApiError(None, "TRUNCATED_RESPONSE")
 
 
 def inspect_url(post: PostJson, prop: str, url: str) -> dict:
@@ -401,7 +432,7 @@ def to_markdown(report: dict, cfg: dict) -> str:
 
     perf = report["performance"]
     L += ["", "## 3. 検索実績（ウェブ検索・前期間比較）", "",
-          "「データなし」＝Googleが行を返さなかった（表示なし、または件数が少なく匿名化）。0件とは区別しています。", "",
+          "「データなし」＝Googleが行を返さなかった（表示なし、または件数が少なく匿名化）。0件とは区別しています。Google API は上位行のみを返す場合があり、検索語集計は全検索の完全な内訳ではありません。", "",
           "| 期間 | 範囲 | クリック | 前期比 | 表示回数 | 前期比 | CTR | 平均順位 | 前期比 |",
           "|---|---|---|---|---|---|---|---|---|"]
     for n, e in perf.items():
@@ -503,6 +534,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     cfg = load_config(args.config)
     kw_path = Path(cfg.get("keywords_csv", ""))
+    if not kw_path.is_absolute():
+        kw_path = Path(args.config).resolve().parent.parent / kw_path
     keywords = None
     if kw_path.is_file():
         keywords = load_keywords(kw_path, cfg.get("keyword_column", "キーワード"), cfg.get("keyword_url_column", "対象URL"))
