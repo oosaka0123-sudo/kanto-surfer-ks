@@ -623,6 +623,20 @@ class RepoSafetyTests(unittest.TestCase):
                                     env=dict(os.environ,MONITOR_OUTCOME=outcome),capture_output=True,text=True,check=True)
             self.assertEqual(result.stdout,expected)
 
+    def test_unknown_verdict_blocks_recovery(self):
+        import subprocess
+        import textwrap
+        wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
+        start = wf.index('          # A valid but unknown')
+        end = wf.index('\n          [ -n "$state" ]', start)
+        script = textwrap.dedent(wf[start:end])
+        for unknown,expected in [(0,"ok"),(1,"partial")]:
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d)/"gsc-status.json").write_text(json.dumps({"inspections_unknown":unknown}))
+                result = subprocess.run(["bash","-eu","-c",script+'\nprintf "%s" "$state"'],
+                                        env=dict(os.environ,state="ok",RUNNER_TEMP=d),capture_output=True,text=True,check=True)
+                self.assertEqual(result.stdout,expected)
+
     def test_final_delivery_state_requires_successful_upload(self):
         import subprocess
         import textwrap
