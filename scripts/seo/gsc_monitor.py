@@ -20,6 +20,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import sys
 import time
@@ -236,6 +237,12 @@ def search_analytics(post: PostJson, prop: str, start: str, end: str, dims: list
             keys = row.get("keys", [])
             if not isinstance(keys, list) or len(keys) != len(dims) or any(not isinstance(k, str) for k in keys):
                 raise ApiError(None, "INVALID_RESPONSE")
+            for metric in ("clicks", "impressions", "position"):
+                value = row.get(metric)
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    raise ApiError(None, "INVALID_RESPONSE")
+            if row["clicks"] > row["impressions"] or (row["impressions"] > 0 and row["position"] <= 0):
+                raise ApiError(None, "INVALID_RESPONSE")
             key = tuple(keys)
             if key in seen:
                 raise ApiError(None, "INVALID_RESPONSE")
@@ -351,6 +358,7 @@ def run_state(report: dict) -> dict:
         not (e.get("current") or {}).get("totals", {}).get("has_data", False) for e in report["performance"].values())
     return {"state": state, "error_kinds": kinds, "errors": len(errs),
             "inspections_ok": sum(1 for i in ins if not i.get("error")), "inspections_total": len(ins),
+            "inspections_unknown": sum(1 for i in ins if i["status"] == UNKNOWN),
             "analytics_ok": perf_ok, "analytics_total": perf_total,
             "search_data": "none" if no_data else "present" if perf_ok else "unknown",
             "keywords": report["keywords_status"]}
