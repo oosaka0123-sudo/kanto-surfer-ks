@@ -326,8 +326,8 @@ function renderGuideCards(array $cards, array $sources, callable $refs): string
     $out = '<ul class="ks-guide-cards">';
     foreach ($cards as $card) {
         $first = (string)(($card['src'] ?? [])[0] ?? '');
-        $link = $first !== '' ? '<a href="' . h($urls[$first]) . '" target="_blank" rel="noopener noreferrer">公式情報を見る <span aria-hidden="true">↗</span>' . GUIDE_NEW_TAB . '</a>' : '';
-        $out .= '<li><strong>' . h((string)$card['name']) . '</strong>'
+        $link = $first !== '' ? '<a href="' . h($urls[$first]) . '" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer"><span class="ks-guide-sr">' . h((string)$card['name']) . '：</span>公式情報を見る <span aria-hidden="true">↗</span>' . GUIDE_NEW_TAB . '</a>' : '';
+        $out .= '<li' . ($link !== '' ? ' class="ks-guide-card-tappable"' : '') . '><strong>' . h((string)$card['name']) . '</strong>'
             . (isset($card['note']) ? '<span>' . h((string)$card['note']) . $refs($card) . '</span>' : '')
             . $link . '</li>';
     }
