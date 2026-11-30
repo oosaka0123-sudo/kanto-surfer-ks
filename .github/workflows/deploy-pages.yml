@@ -156,17 +156,19 @@ jobs:
                   if tag=='title': self.in_title=False
               def handle_data(self,data):
                   if self.in_title: self.titles[-1]+=data
+          expected_spots=[('kugenuma','鵠沼','湘南'),('yuigahama','由比ヶ浜','湘南'),('oarai-onuki','大洗・大貫','茨城'),('kashima-hirai','鹿嶋・平井','茨城'),('katakai','片貝','千葉北'),('ichinomiya','一宮','千葉北'),('taito','太東','千葉北'),('onjuku','御宿','千葉南'),('kamogawa-maruki','鴨川・マルキ','千葉南')]
           spots=json.loads(Path('config/representative-spots.json').read_text(encoding='utf-8'))['spots']
-          cases=[('', '関東の波情報・予報 BEST9｜関東サーファーKS')]+[('spots/'+s['slug']+'/',s['display_name']+' 波情報.予報.ライブカメラ.関東サーファーKS') for s in spots]
+          assert sorted((s['slug'],s['display_name'],s['region']) for s in spots)==sorted(expected_spots)
+          cases=[('', '関東の波情報・予報 BEST9｜関東サーファーKS','湘南・茨城・千葉の9地点を比較できる今日・明日のモデル波予想ランキング。各ポイントの波高・風・参考潮位・10日間予報と外部ライブカメラ案内（周辺・会員制を含む）。')]
+          cases += [('spots/'+slug+'/',name+' 波情報.予報.ライブカメラ.関東サーファーKS',name+'（'+region+'）の今日・明日の波情報、時間別・10日間の波予報。Open-Meteoのモデル波高・風向風速、参考潮位、外部ライブカメラ案内（周辺・会員制を含む）を掲載。') for slug,name,region in expected_spots]
           assert len(cases)==10
-          for rel,title in cases:
+          for rel,title,desc in cases:
               p=Metadata(); p.feed((root/rel/'index.html').read_text(encoding='utf-8')); p.close()
               url='https://kanto.rss7.net/'+rel
               assert p.titles==[title],(rel,p.titles)
               assert p.canonical==[url],rel
-              desc=p.meta.get('description',[])
-              assert len(desc)==1 and '外部ライブカメラ案内（周辺・会員制を含む）' in desc[0],rel
-              for key,val in {'og:title':title,'og:description':desc[0],'og:url':url,'og:type':'website','og:site_name':'関東サーファーKS','og:locale':'ja_JP'}.items():
+              assert p.meta.get('description')==[desc],rel
+              for key,val in {'og:title':title,'og:description':desc,'og:url':url,'og:type':'website','og:site_name':'関東サーファーKS','og:locale':'ja_JP'}.items():
                   assert p.meta.get(key)==[val],(rel,key)
           print('PASS: exact titles, descriptions, canonical and OGP for 10 pages')
           PY
