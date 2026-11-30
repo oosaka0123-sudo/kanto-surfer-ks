@@ -345,6 +345,31 @@ class GscMonitorTests(unittest.TestCase):
         with self.assertRaises(gm.ApiError):
             gm.search_analytics(lambda u, b: {"rows": [{"keys": ["a"]}]}, "p", "s", "e", ["query", "page"], 1)
 
+    def test_analytics_pagination_and_cap(self):
+        offsets = []
+        def post(url, body):
+            start = body["startRow"]
+            offsets.append(start)
+            return {"rows": [{"keys": [str(i)]} for i in range(start, min(start + 2, 5))]}
+        rows = gm.search_analytics(post, "p", "s", "e", ["query"], 2)
+        self.assertEqual(offsets, [0, 2, 4])
+        self.assertEqual(len(rows), 5)
+        def capped(url, body):
+            start = body["startRow"]
+            return {"rows": [{"keys": [str(i)]} for i in range(start, start + 2)]}
+        with self.assertRaises(gm.ApiError) as cm:
+            gm.search_analytics(capped, "p", "s", "e", ["query"], 2)
+        self.assertEqual(cm.exception.kind, "truncated")
+        with self.assertRaises(gm.ApiError):
+            gm.search_analytics(lambda u,b: {"rows": [{"keys": ["duplicate"]}]}, "p", "s", "e", ["query"], 1)
+
+    def test_rejects_insecure_scheme_and_redirect(self):
+        import urllib.request
+        with self.assertRaises(gm.ApiError):
+            gm.make_post_json("dummy")("http://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {})
+        req = urllib.request.Request(gm.INSPECT_ENDPOINT, headers={"Authorization": "Bearer dummy"})
+        self.assertIsNone(gm.RejectRedirect().redirect_request(req, None, 302, "", {}, "https://example.invalid/"))
+
     def test_indexing_api_host_blocked(self):
         post = gm.make_post_json("dummy")
         with self.assertRaises(gm.ApiError) as cm:
@@ -569,6 +594,18 @@ class RepoSafetyTests(unittest.TestCase):
                                             capture_output=True, text=True)
                     self.assertEqual(result.returncode, code, result.stdout + result.stderr)
                     self.assertIn("state=" + expected, output.read_text(encoding="utf-8"))
+
+    def test_missing_status_distinguishes_monitor_crash(self):
+        import subprocess
+        import textwrap
+        wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
+        start = wf.index('              if [ "$MONITOR_OUTCOME" = "skipped" ]; then')
+        end = wf.index('\n            fi', start)
+        script = textwrap.dedent(wf[start:end])
+        for outcome,expected in [("skipped","auth_error"),("success","failed"),("failure","failed"),("cancelled","failed")]:
+            result = subprocess.run(["bash","-eu","-c",script+'\nprintf "%s" "$state"'],
+                                    env=dict(os.environ,MONITOR_OUTCOME=outcome),capture_output=True,text=True,check=True)
+            self.assertEqual(result.stdout,expected)
 
     def test_final_delivery_state_requires_successful_upload(self):
         import subprocess
