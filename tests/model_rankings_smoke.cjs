@@ -48,6 +48,9 @@ try{
   assert.equal(strip(html,p.id),p.id==='ranking'?homeOriginal:original);
   if(p.id==='ranking')assert.ok(!html.includes('data-forecast')&&!html.includes('daily-forecast'));
   assert.ok(html.includes('ks-model'));
+  assert.ok(html.includes('<div class="ks-model-day" data-day="today"><h2>今日') && html.includes('<div class="ks-model-day" data-day="tomorrow"><h2>明日'),'day colors on '+p.id);
+  assert.ok(html.includes('--day-head:#075985')&&html.includes('--day-head:#9a3412'),'distinct palette on '+p.id);
+
   assert.ok(html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）'),'absolute dates on '+p.id);
   assert.ok(html.includes('<time datetime="'+gen+'">2026-11-27 07:20 JST</time>'),'JST generation time on '+p.id);
   if(i===0){assert.equal((html.match(/<li class="ks-model-item">/g)||[]).length,18);}
@@ -97,6 +100,32 @@ try{
  assert.equal(heldDirection.today.status,'held');
  assert.equal(heldDirection.tomorrow.status,'model_reference');
  existing.hourly[0].model_wave_direction_deg=165;
+ fs.writeFileSync(missingDirection,JSON.stringify(existing));
+ // A missing or malformed numeric field must not silently become zero.
+ const originalRow={...existing.hourly[0]};
+ for(const [field,value] of [
+   ['model_wave_height_m',null],['model_wave_height_m',''],['model_wave_height_m','0.5'],
+   ['model_wave_height_m',false],['model_wave_height_m',-1],
+   ['wind_speed_ms',null],['wind_speed_ms',''],['wind_speed_ms',false],['wind_speed_ms',-1],
+   ['period_s',null],['period_s','6'],['period_s',0]
+ ]){
+   existing.hourly[0]={...originalRow,[field]:value};
+   fs.writeFileSync(missingDirection,JSON.stringify(existing));
+   render();
+   const result=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
+   assert.equal(result.today.status,'held',field+'='+String(value));
+   assert.equal(result.tomorrow.status,'model_reference');
+   assert.deepEqual(result.today.missing,[spots[1].display_name]);
+ }
+ // True numeric zero is valid for both wave height and wind speed.
+ existing.hourly[0]={...originalRow,model_wave_height_m:0,wind_speed_ms:0};
+ fs.writeFileSync(missingDirection,JSON.stringify(existing));render();
+ const calm=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
+ assert.equal(calm.today.status,'model_reference');
+ const calmEntry=calm.today.entries.find(e=>e.id===spots[1].id);
+ assert.equal(calmEntry.model_wave_min_m,0);
+ assert.equal(calmEntry.wind.speed,0);
+ existing.hourly[0]=originalRow;
  fs.writeFileSync(missingDirection,JSON.stringify(existing));
  fs.rmSync(path.join(site,'data',spots[0].id+'.json'));
  render();

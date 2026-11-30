@@ -50,12 +50,15 @@ function surfSizeReference(row,spot,waveHeight,period){
 }
 const round=(v,n=1)=>(Math.round(v*10**n)/10**n).toFixed(n);
 const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
+// Public forecast JSON uses numbers or null. Never coerce missing values to zero.
+const validNonnegative=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+const validPositive=v=>validNonnegative(v)&&v>0;
 function windInfo(samples,id){
- const rows=samples.filter(x=>directions.includes(x.wind_direction_label)&&Number.isFinite(Number(x.wind_speed_ms)));
+ const rows=samples.filter(x=>directions.includes(x.wind_direction_label)&&validNonnegative(x.wind_speed_ms));
  if(!rows.length)return null;
  const count=new Map();for(const r of rows)count.set(r.wind_direction_label,(count.get(r.wind_direction_label)||0)+1);
  const label=[...count].sort((a,b)=>b[1]-a[1]||directions.indexOf(a[0])-directions.indexOf(b[0]))[0][0];
- const speed=mean(rows.map(r=>Number(r.wind_speed_ms)));
+ const speed=mean(rows.map(r=>r.wind_speed_ms));
  const dir=directions.indexOf(label)*22.5;
  const dist=Math.abs(((dir-idealWind[id]+540)%360)-180);
  let category=dist<=55?'off':dist<=115?'side':'on';
@@ -91,9 +94,9 @@ function compute(data,spot,date){
  const dateRows=data.hourly.filter(r=>typeof r.time==='string'&&r.time.slice(0,10)===date&&Number(r.time.slice(11,13))>=7&&Number(r.time.slice(11,13))<=10);
  // Some spots publish two-hourly data (09:00, 11:00), while others use hourly data.
  // Compare the same 09:00 JST model timestamp for all nine spots; never blend incomparable windows.
- const rows=dateRows.filter(r=>r.time.slice(11,13)==='09'&&Number.isFinite(Number(r.model_wave_height_m))&&Number(r.model_wave_height_m)>=0&&Number.isFinite(Number(r.period_s))&&Number(r.period_s)>0);
+ const rows=dateRows.filter(r=>r.time.slice(11,13)==='09'&&validNonnegative(r.model_wave_height_m)&&validPositive(r.period_s));
  if(rows.length!==1)return null;
- const wave=rows.map(r=>Number(r.model_wave_height_m)),period=mean(rows.map(r=>Number(r.period_s)));
+ const wave=rows.map(r=>r.model_wave_height_m),period=mean(rows.map(r=>r.period_s));
  const wind=windInfo(rows,spot.id);if(!wind)return null;
  const min=Math.min(...wave),max=Math.max(...wave),avg=mean(wave);
  const range=Math.abs(max-min)<0.005?round(mean(wave),2):round(min,2)+'〜'+round(max,2);
@@ -178,7 +181,7 @@ function applyEditorial(day,slot){
 }
 applyEditorial(model.today,'morning');
 applyEditorial(model.tomorrow,'evening');
-const style='<style id="ks-model-rank-css">.ks-model{width:min(calc(100% - 16px),1040px);margin:18px auto;padding:16px;box-sizing:border-box;background:#0b2c39;color:#f4fafb;border:1px solid #3d6674;border-radius:12px;overflow-wrap:anywhere}.ks-model h2{margin:0 0 10px;font-size:clamp(19px,5vw,26px);line-height:1.45}.ks-model h3{font-size:18px;margin:0 0 5px}.ks-model .ks-model-info{font-size:12px;color:#bdd5df;line-height:1.7}.ks-model-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.ks-model-item{padding:12px;border:1px solid #335663;border-radius:9px}.ks-model-item p,.ks-model p{font:14px/1.75 system-ui,"Yu Gothic",sans-serif;margin:6px 0}.ks-surf-size{display:inline-block;margin:5px 0 7px;padding:5px 9px;border:1px solid #b3b4a4;border-radius:5px;font-size:13px;color:#fff4d3;font-weight:700}.ks-surf-disclaimer{font-size:12px;color:#c4d2d9;line-height:1.65;margin:6px 0 10px}.ks-model a{color:#bbeaff;text-decoration:underline}.ks-model .ks-model-day+.ks-model-day{border-top:1px solid #3d6674;margin-top:18px;padding-top:18px}.ks-editorial-details{width:min(calc(100% - 16px),1040px);margin:8px auto;color:#d3e7ef}.ks-editorial-details summary{cursor:pointer;font-size:13px;padding:7px}.ks-editorial-details .ks-research{margin:8px auto}</style>';
+const style='<style id="ks-model-rank-css">.ks-model{width:min(calc(100% - 16px),1040px);margin:18px auto;padding:16px;box-sizing:border-box;background:#0b2c39;color:#f4fafb;border:1px solid #3d6674;border-radius:12px;overflow-wrap:anywhere}.ks-model h2{margin:0 0 10px;font-size:clamp(19px,5vw,26px);line-height:1.45}.ks-model h3{font-size:18px;margin:0 0 5px}.ks-model .ks-model-info{font-size:12px;color:#bdd5df;line-height:1.7}.ks-model-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.ks-model-item{padding:12px;border:1px solid #335663;border-radius:9px}.ks-model-item p,.ks-model p{font:14px/1.75 system-ui,"Yu Gothic",sans-serif;margin:6px 0}.ks-surf-size{display:inline-block;margin:5px 0 7px;padding:5px 9px;border:1px solid #b3b4a4;border-radius:5px;font-size:13px;color:#fff4d3;font-weight:700}.ks-surf-disclaimer{font-size:12px;color:#c4d2d9;line-height:1.65;margin:6px 0 10px}.ks-model a{color:#bbeaff;text-decoration:underline}.ks-model .ks-model-day{--day-accent:#7dd3fc;--day-head:#075985;--day-edge:#38bdf8;--day-panel:#102f42;--day-card:#12384b;border:1px solid var(--day-edge);border-radius:12px;padding:12px;background:var(--day-panel);box-sizing:border-box}.ks-model .ks-model-day[data-day="tomorrow"]{--day-accent:#fdba74;--day-head:#9a3412;--day-edge:#fb923c;--day-panel:#362821;--day-card:#433024}.ks-model .ks-model-day+.ks-model-day{margin-top:22px}.ks-model .ks-model-day h2{background:var(--day-head);color:#fff;padding:12px 14px;border-radius:8px;border-left:5px solid var(--day-accent);margin:0 0 12px}.ks-model .ks-model-day .ks-model-item{background:var(--day-card);border-color:var(--day-edge)}.ks-model .ks-model-day a{color:var(--day-accent)}.ks-model .ks-model-day .ks-surf-size{color:var(--day-accent);border-color:var(--day-edge)}.ks-editorial-details{width:min(calc(100% - 16px),1040px);margin:8px auto;color:#d3e7ef}.ks-editorial-details summary{cursor:pointer;font-size:13px;padding:7px}.ks-editorial-details .ks-research{margin:8px auto}</style>';
 // Absolute target dates and source generation timestamp survive delayed cron and cached pages.
 function sourceStamp(){
  if(!model.generated_at)return '<p class="ks-model-info">予報データ生成時刻：確認できません</p>';
@@ -186,14 +189,14 @@ function sourceStamp(){
  return '<p class="ks-model-info">予報データ生成：<time datetime="'+esc(model.generated_at)+'">'+esc(jst)+' JST</time>｜対象日・時刻をご確認ください。</p>';
 }
 function blockDay(d,label,id){
- if(d.status!=='model_reference')return '<div class="ks-model-day"><h2>'+label+'の関東 波情報（'+esc(d.date)+'）</h2><p>9地点の比較可能なモデル予報が揃っていないため、参考ランキングは保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
+ if(d.status!=='model_reference')return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 波情報（'+esc(d.date)+'）</h2><p>9地点の比較可能なモデル予報が揃っていないため、参考ランキングは保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
  const lis=d.entries.map(e=>'<li class="ks-model-item"><h3>'+e.rank+'位 <a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3><span class="ks-surf-size">波サイズ予想：'+esc(e.surf_size.label)+'（試験推定）</span><p>'+esc(e.home)+'</p></li>').join('');
- return '<div class="ks-model-day"><h2>'+label+'の関東 KSモデル参考ランキング BEST9（'+esc(d.date)+'）</h2><p class="ks-model-info">朝7〜10時の目安として、共通の9時の海上モデル波高・周期・風と海岸向きを比較。波サイズは沖の波高・周期・波向きと海岸向きからの未較正の試験推定で、実際のブレイクサイズや安全性を保証しません。</p><ol class="ks-model-list">'+lis+'</ol></div>';
+ return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 KSモデル参考ランキング BEST9（'+esc(d.date)+'）</h2><p class="ks-model-info">朝7〜10時の目安として、共通の9時の海上モデル波高・周期・風と海岸向きを比較。波サイズは沖の波高・周期・波向きと海岸向きからの未較正の試験推定で、実際のブレイクサイズや安全性を保証しません。</p><ol class="ks-model-list">'+lis+'</ol></div>';
 }
 function spotDay(d,s,label){
  const e=d.entries.find(x=>x.id===s.id);
- if(!e)return '<div class="ks-model-day"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p>比較可能なモデルデータが不足しているため、この日の短文予報は保留です。</p></div>';
- return '<div class="ks-model-day"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p class="ks-model-info">KSモデル参考 '+e.rank+'位／9地点・朝9時代表値</p><span class="ks-surf-size">波サイズ予想：'+esc(e.surf_size.label)+'（試験推定）</span><p>'+esc(e.detail)+'</p><p class="ks-surf-disclaimer">未較正のモデル換算目安です。現地の波サイズではありません。</p></div>';
+ if(!e)return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p>比較可能なモデルデータが不足しているため、この日の短文予報は保留です。</p></div>';
+ return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p class="ks-model-info">KSモデル参考 '+e.rank+'位／9地点・朝9時代表値</p><span class="ks-surf-size">波サイズ予想：'+esc(e.surf_size.label)+'（試験推定）</span><p>'+esc(e.detail)+'</p><p class="ks-surf-disclaimer">未較正のモデル換算目安です。現地の波サイズではありません。</p></div>';
 }
 function inject(file,id,body){
  let html=fs.readFileSync(file,'utf8');

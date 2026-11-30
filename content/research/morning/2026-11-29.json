@@ -1,0 +1,20 @@
+{
+  "schema_version": 2,
+  "slot": "morning",
+  "date": "2026-11-29",
+  "generated_at": "2026-11-29T07:27:12+09:00",
+  "status": "held",
+  "rankings": [],
+  "reports": {},
+  "missing": {
+    "kugenuma": "独立資料の照合未完了",
+    "yuigahama": "独立資料の照合未完了",
+    "oarai_onuki": "独立資料の照合未完了",
+    "kashima_hirai": "独立資料の照合未完了",
+    "katakai": "独立資料の照合未完了",
+    "ichinomiya": "独立資料の照合未完了",
+    "taito": "独立資料の照合未完了",
+    "onjuku": "独立資料の照合未完了",
+    "kamogawa_maruki": "独立資料の照合未完了"
+  }
+}

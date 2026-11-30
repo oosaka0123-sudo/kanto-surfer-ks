@@ -20,6 +20,35 @@ assert(ids.size===9 && spots.every(s=>/^[a-z0-9_-]+$/.test(s.id) && /^[a-z0-9-]+
 const str = (x, max=500) => typeof x==='string' && x.trim().length>0 && x.length<=max;
 const iso = x => typeof x==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/.test(x) && Number.isFinite(Date.parse(x));
 const esc = x => String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Known publisher families and disclosed shared forecast origins. These are conservative
+// deduplication rules, not a claim that every article on a provider uses the same model.
+const canonicalHost=host=>host.toLowerCase().replace(/\.+$/,'');
+const hostIs=(host,base)=>host===base||host.endsWith('.'+base);
+function publisherFamily(host){
+  for(const base of ['bc01.com','surfline.com','namiaru.com','namiaru.tv','i92surf.com','surf-ok.jp','surfarea.info','jma.go.jp','kaiho.mlit.go.jp','open-meteo.com']){
+    if(hostIs(host,base)) return ['namiaru.tv','i92surf.com'].includes(base)?'namiaru.com':base;
+  }
+  return host.replace(/^www\./,'');
+}
+function sourceOrigin(s,u){
+  const host=canonicalHost(u.hostname);
+  const origin=s.upstream.normalize('NFKC').trim().toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
+  if(!origin||['unknown','unverified','unspecified','na','none','不明','未確認','未特定','不詳','確認不可'].includes(origin)) return null;
+  const forecast=s.kind==='forecast';
+  const sharedOpen=(forecast?/openmeteo|オープンメテオ/:/^(openmeteo|オープンメテオ)$/).test(origin);
+  const sharedSurf=(forecast?/surfline|サーフライン/:/^(surfline|サーフライン)$/).test(origin);
+  if(sharedOpen||(forecast&&(host==='kanto.rss7.net'||hostIs(host,'surf-ok.jp')||hostIs(host,'surfarea.info')))) return 'open-meteo';
+  // Namiaru's numerical forecast partnership with Surfline is documented; do not
+  // count their forecasts as separate origins. Observed local reports remain distinct.
+  if(sharedSurf||(forecast&&(hostIs(host,'surfline.com')||hostIs(host,'namiaru.com')||hostIs(host,'namiaru.tv')||hostIs(host,'i92surf.com')||/なみある|namiaru/.test(origin)))) return 'surfline';
+  // Official marine forecasts relayed by the Coast Guard are issued by JMA.
+  if(/^(jma|気象庁|japanmeteorologicalagency)$/.test(origin)||hostIs(host,'jma.go.jp')||
+     (hostIs(host,'kaiho.mlit.go.jp')&&(forecast||s.kind==='official_warning'&&
+      (/\/keihou_kaijou\.html$/.test(u.pathname)||/\/micsmail\/dtl\/uyh\/3000\.html$/.test(u.pathname))))) return 'jma';
+  // Independently issued Coast Guard safety notices are not JMA relays.
+  if(/^(jcg|海上保安庁|japancoastguard)$/.test(origin)) return 'jcg';
+  return origin;
+}
 function read(slot,date) {
   const file = path.join(opts['research-dir'],slot,date+'.json');
   if(!fs.existsSync(file)) return null;
@@ -39,6 +68,7 @@ function read(slot,date) {
        (slot==='evening' && r.basis!=='forecast') || !Array.isArray(r.paragraphs) || r.paragraphs.length<2 || r.paragraphs.length>5 ||
        !r.paragraphs.every(p=>str(p,800)) || !Array.isArray(r.sources) || r.sources.length<2 || r.sources.length>8) bad('report '+k);
     const domains=new Set(), upstream=new Set();
+    const waveOrigins=new Set(), wavePublishers=new Set();
     let hasWave=false, hasObserved=false, hasForecast=false;
     for(const s of r.sources) {
       if(!s || !str(s.name,100) || !str(s.url,400) || !str(s.upstream,100) || !['spot','region'].includes(s.scope) ||
@@ -47,9 +77,12 @@ function read(slot,date) {
          Date.parse(d.generated_at)-Date.parse(s.checked_at)>86400000 ||
          (s.issued_at!==null && (!iso(s.issued_at) || Date.parse(s.issued_at)>Date.parse(s.checked_at)+900000))) bad('source '+k);
       let u; try {u=new URL(s.url);} catch {bad('url '+k);}
-      if(u.protocol!=='https:' || u.username || u.password || !u.hostname.includes('.')) bad('unsafe URL '+k);
-      domains.add(u.hostname.toLowerCase().replace(/^www\./,''));
-      upstream.add(s.upstream.trim().toLowerCase());
+      if(u.protocol!=='https:' || u.username || u.password || !canonicalHost(u.hostname).includes('.')) bad('unsafe URL '+k);
+      const origin=sourceOrigin(s,u), publisher=publisherFamily(canonicalHost(u.hostname));
+      if(origin===null) bad('unknown upstream '+k);
+      domains.add(publisher);
+      upstream.add(origin);
+      if(['forecast','observed'].includes(s.kind)){waveOrigins.add(origin);wavePublishers.add(publisher);}
       if(s.scope==='spot' && ['forecast','observed'].includes(s.kind)) hasWave=true;
       if(s.scope==='spot' && s.kind==='observed') hasObserved=true;
       if(s.kind==='forecast') hasForecast=true;
@@ -57,6 +90,8 @@ function read(slot,date) {
     if(domains.size<2 || upstream.size<2 || !hasWave ||
        (r.basis!=='forecast' && !hasObserved) || (r.basis!=='observed' && !hasForecast) ||
        (slot==='evening' && r.sources.some(s=>s.kind==='observed'))) bad('independence or basis '+k);
+    // Warning/tide alone are valuable supporting evidence, not a second wave forecast.
+    if(d.status==='published'&&(waveOrigins.size<2||wavePublishers.size<2)) bad('rank requires two independent wave sources '+k);
     if(r.warning!==undefined && !str(r.warning,300)) bad('warning '+k);
   }
   if(d.status==='published') {
@@ -70,7 +105,7 @@ function read(slot,date) {
   return d;
 }
 const morning=read('morning',today), prior=read('evening',today), evening=read('evening',tomorrow);
-const style='<style id="ks-research-v2-css">.ks-research{width:min(calc(100% - 16px),1040px);margin:18px auto;padding:14px;box-sizing:border-box;background:#092735;color:#f3faff;border:1px solid #315563;border-radius:10px;overflow-wrap:anywhere}.ks-research h2{font-size:clamp(19px,4.8vw,26px);line-height:1.5;margin:0 0 8px}.ks-research h3{font-size:18px;margin:12px 0 6px}.ks-research p,.ks-research li{font-family:system-ui,"Yu Gothic",sans-serif;font-size:14px;line-height:1.85;margin:8px 0}.ks-research a{color:#b8e9ff}.ks-research ol{padding-left:1.5em}.ks-research .ks-note{font-size:12px;color:#bdd4df}.ks-research .ks-slot+.ks-slot{border-top:1px solid #315563;margin-top:16px;padding-top:16px}</style>';
+const style='<style id="ks-research-v2-css">.ks-research{width:min(calc(100% - 16px),1040px);margin:18px auto;padding:14px;box-sizing:border-box;background:#092735;color:#f3faff;border:1px solid #315563;border-radius:10px;overflow-wrap:anywhere}.ks-research h2{font-size:clamp(19px,4.8vw,26px);line-height:1.5;margin:0 0 8px}.ks-research h3{font-size:18px;margin:12px 0 6px}.ks-research p,.ks-research li{font-family:system-ui,"Yu Gothic",sans-serif;font-size:14px;line-height:1.85;margin:8px 0}.ks-research a{color:#b8e9ff}.ks-research ol{padding-left:1.5em}.ks-research .ks-note{font-size:12px;color:#bdd4df}.ks-research .ks-slot{--day-accent:#7dd3fc;--day-head:#075985;--day-edge:#38bdf8;--day-panel:#102f42;border:1px solid var(--day-edge);border-radius:10px;padding:12px;background:var(--day-panel);box-sizing:border-box}.ks-research .ks-slot[data-day="tomorrow"]{--day-accent:#fdba74;--day-head:#9a3412;--day-edge:#fb923c;--day-panel:#362821}.ks-research .ks-slot+.ks-slot{margin-top:16px}.ks-research .ks-slot h2{background:var(--day-head);color:#fff;border-left:5px solid var(--day-accent);border-radius:8px;padding:10px 12px}.ks-research .ks-slot a{color:var(--day-accent)}</style>';
 const label = d => d.slot==='morning'?'当日朝の調査':'前日夜の予報';
 const stamp = d => '<p class="ks-note">'+esc(d.date)+' 対象｜'+esc(d.generated_at.slice(0,16).replace('T',' '))+' JST 更新｜'+label(d)+'</p>';
 const safeNote='<p class="ks-note">海上モデル波高は現地ブレイクサイズとは異なります。予報・順位は安全性を保証しません。現地状況と最新の注意報を確認してください。</p>';
@@ -124,7 +159,7 @@ function spotDay(day,d,s,fallback){
   if(fallback?.reports[s.id]) out+='<h3>参考：昨夜の予報</h3>'+reportMarkup(fallback,s);
   return out;
 }
-const wrap=(a,b)=>'<details class="ks-editorial-details"><summary>補足：独立調査記事・出典を見る</summary><section class="ks-research" id="ks-research-v2">'+style+'<div class="ks-slot">'+a+'</div><div class="ks-slot">'+b+'</div>'+safeNote+'</section></details>';
+const wrap=(a,b)=>'<details class="ks-editorial-details"><summary>補足：独立調査記事・出典を見る</summary><section class="ks-research" id="ks-research-v2">'+style+'<div class="ks-slot" data-day="today">'+a+'</div><div class="ks-slot" data-day="tomorrow">'+b+'</div>'+safeNote+'</section></details>';
 const files=[{rel:'index.html',id:'ranking',html:wrap(homeDay('今日',morning,prior),homeDay('明日',evening))}];
 for(const s of spots) files.push({rel:'spots/'+s.slug+'/index.html',id:s.id,html:wrap(spotDay('今日',morning,s,prior),spotDay('明日',evening,s))});
 const rendered=files.map(f=>{
