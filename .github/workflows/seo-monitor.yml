@@ -13,6 +13,10 @@ on:
         description: 'Search Console API の読み取り監視も実行する（main のみ）'
         type: boolean
         default: true
+      auth_probe:
+        description: 'WIF 認証だけを試す（GSCデータ取得・保存・通知なし）'
+        type: boolean
+        default: false
   schedule:
     - cron: '43 21 * * *'   # 毎日 06:43 JST（GSCデータは2〜3日遅れのため朝1回で十分）
   pull_request:
@@ -73,13 +77,50 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  auth_probe:
+    name: WIF authentication smoke test (no GSC data)
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.auth_probe &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check WIF configuration
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          WIF_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: test -n "$WIF_PROVIDER" && test -n "$WIF_ACCOUNT"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exchange OIDC for short-lived read-only token
+        id: probe
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify token was issued without printing it
+        env:
+          PROBE_TOKEN: ${{ steps.probe.outputs.access_token }}
+        run: |
+          test -n "$PROBE_TOKEN"
+          echo 'WIF exchange succeeded; no Search Console requests or report delivery.' >> "$GITHUB_STEP_SUMMARY"
+
   gsc:
     name: Search Console read-only monitor
     # 認証つきの処理はデフォルトブランチ（main）でのみ。PR・他ブランチからは実行しない。
     if: >-
       github.event_name != 'pull_request' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      (github.event_name != 'workflow_dispatch' || inputs.run_gsc)
+      vars.GSC_MONITOR_ENABLED == 'true' &&
+      (github.event_name != 'workflow_dispatch' || (inputs.run_gsc && !inputs.auth_probe))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -93,6 +134,7 @@ jobs:
       ALLOW_KEY: ${{ vars.GSC_ALLOW_SA_KEY == 'true' }}
       SEO_REPORT_AGE_RECIPIENT: ${{ vars.SEO_REPORT_AGE_RECIPIENT }}
       SEO_PRIVATE_REPO: ${{ vars.SEO_PRIVATE_REPO }}
+      HAS_PRIVATE_TOKEN: ${{ secrets.SEO_PRIVATE_REPO_TOKEN != '' }}
     steps:
       - name: Check configuration
         id: cfg
@@ -113,6 +155,11 @@ jobs:
           if [ -z "$SEO_REPORT_AGE_RECIPIENT" ] && [ -z "$SEO_PRIVATE_REPO" ]; then
             echo "state=misconfigured" >> "$GITHUB_OUTPUT"
             echo "::error title=GSC監視::非公開レポートの受け渡し先（SEO_PRIVATE_REPO か SEO_REPORT_AGE_RECIPIENT）が未設定のため実行しません"
+            exit 1
+          fi
+          if [ -n "$SEO_PRIVATE_REPO" ] && [ "$HAS_PRIVATE_TOKEN" != "true" ]; then
+            echo "state=misconfigured" >> "$GITHUB_OUTPUT"
+            echo "::error title=GSC監視::非公開保存用トークン未設定のためデータ取得を中止"
             exit 1
           fi
           echo "state=enabled" >> "$GITHUB_OUTPUT"
@@ -215,7 +262,8 @@ jobs:
     needs: [technical, gsc]
     if: >-
       always() && github.event_name != 'pull_request' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'workflow_dispatch' || !inputs.auth_probe)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
