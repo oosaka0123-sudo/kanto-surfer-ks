@@ -87,6 +87,21 @@ for(const spot of spots){
   }
   assert(html.includes('情報確認日：'),slug+' checked date');
 
+  // Every sourced sightseeing/roadside/food card has one native stretched link to the original first source.
+  const escapeHtml=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#039;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const cards=[...html.matchAll(/<ul class="ks-guide-cards">([\s\S]*?)<\/ul>/g)].flatMap(m=>[...m[1].matchAll(/<li([^>]*)>([\s\S]*?)<\/li>/g)]);
+  const expectedCards=['sightseeing','roadside','food_stay'].flatMap(key=>guide.sections[key]?.cards||[]);
+  assert.equal(cards.length,expectedCards.length,slug+' card count');
+  for(let i=0;i<cards.length;i++){
+    const card=expectedCards[i],m=cards[i],id=card.src?.[0];
+    assert.equal(m[1].includes('ks-guide-card-tappable'),!!id,slug+' tappable iff sourced');
+    const links=[...m[2].matchAll(/<a href="([^"]+)" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer">/g)];
+    assert.equal(links.length,id?1:0,slug+' one native card link');
+    if(id)assert.equal(links[0][1],escapeHtml(guide.sources.find(s=>s.id===id).url),slug+' unchanged destination');
+  }
+  assert(html.includes('.ks-guide-card-link::after{content:"";position:absolute;inset:0;z-index:1'),slug+' stretched hit area');
+  assert(html.includes('.ks-guide-card-tappable .ks-guide-ref a{position:relative;z-index:2}'),slug+' citations remain separate');
+
   // Safety: emergency numbers inside the caution section; new-tab links announce themselves.
   const emergency=at('class="ks-guide-emergency"');
   assert(emergency>at('id="caution" aria-labelledby')&&emergency<at('id="sightseeing" aria-labelledby'),slug+' emergency block in caution');
