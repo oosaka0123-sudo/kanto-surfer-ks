@@ -473,7 +473,7 @@ class PrivateDeliveryTests(unittest.TestCase):
             bin_dir = d / "bin"
             bin_dir.mkdir()
             gh = bin_dir / "gh"
-            gh.write_text("#!/bin/sh\nprintf 'true\\tmain\\n'\n", encoding="utf-8")
+            gh.write_text("#!/bin/sh\nprintf 'true\\tmain\n'\n", encoding="utf-8")
             gh.chmod(0o755)
             env = {k: v for k, v in os.environ.items() if not k.startswith(("SEO_", "GIT_CONFIG_"))}
             env.update(PATH=str(bin_dir) + os.pathsep + env["PATH"], RUNNER_TEMP=str(d),
@@ -522,10 +522,53 @@ class RepoSafetyTests(unittest.TestCase):
         self.assertNotIn("openssl enc", wf)
         self.assertIn("SEO_REPORT_AGE_RECIPIENT", wf)
         # authenticated jobs are restricted to the default branch; key auth needs explicit opt-in
-        self.assertEqual(wf.count("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"), 2)
+        self.assertEqual(wf.count("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"), 3)
         self.assertIn("vars.GSC_ALLOW_SA_KEY == 'true'", wf)
         self.assertNotIn("upload-pages-artifact", wf)
         self.assertNotIn("contents: write", wf)
+
+    def test_staged_auth_probe_isolated_from_live_monitor(self):
+        wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
+        probe = wf.split("  auth_probe:\n    name:", 1)[1].split("\n  gsc:", 1)[0]
+        gsc = wf.split("\n  gsc:", 1)[1].split("\n  notify:", 1)[0]
+        notify = wf.split("\n  notify:", 1)[1]
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.auth_probe", probe)
+        self.assertIn("id-token: write", probe)
+        self.assertIn("webmasters.readonly", probe)
+        self.assertNotIn("secrets.", probe)
+        self.assertNotIn("gsc_monitor.py", probe)
+        self.assertNotIn("deliver_report.sh", probe)
+        self.assertNotIn("upload-artifact", probe)
+        self.assertIn("vars.GSC_MONITOR_ENABLED == 'true'", gsc)
+        self.assertIn("inputs.run_gsc && !inputs.auth_probe", gsc)
+        self.assertIn("github.event_name != 'workflow_dispatch' || !inputs.auth_probe", notify)
+
+    def test_missing_private_token_blocks_data_retrieval(self):
+        import subprocess
+        import textwrap
+
+        wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
+        start = wf.index("          auth=none")
+        end = wf.index("\n      - uses: actions/checkout@v4", start)
+        script = textwrap.dedent(wf[start:end])
+        for repo, token, recipient, expected, code in [
+            ("owner/private", "false", "", "misconfigured", 1),
+            ("owner/private", "false", "age1example", "misconfigured", 1),
+            ("owner/private", "true", "", "enabled", 0),
+            ("", "false", "age1example", "enabled", 0),
+            ("", "false", "", "misconfigured", 1),
+        ]:
+            with self.subTest(repo=repo, token=token, recipient=recipient):
+                with tempfile.TemporaryDirectory() as tmp:
+                    output = Path(tmp) / "output"
+                    env = dict(os.environ, USE_WIF="true", HAS_KEY="false", ALLOW_KEY="false",
+                               SEO_PRIVATE_REPO=repo, HAS_PRIVATE_TOKEN=token,
+                               SEO_REPORT_AGE_RECIPIENT=recipient, GITHUB_OUTPUT=str(output),
+                               GITHUB_STEP_SUMMARY=str(Path(tmp) / "summary"))
+                    result = subprocess.run(["bash", "-eu", "-c", script], env=env,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    self.assertIn("state=" + expected, output.read_text(encoding="utf-8"))
 
     def test_final_delivery_state_requires_successful_upload(self):
         import subprocess
