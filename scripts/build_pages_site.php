@@ -22,6 +22,12 @@ copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
+ // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
+if (hasTaitoHeroMedia()) {
+    foreach (['taito-hero-muted.mp4', 'taito-hero-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
 atomicWrite($outputDir . '/.nojekyll', '');
 atomicWrite($outputDir . '/CNAME', "kanto.rss7.net\n");
 atomicWrite(
@@ -804,6 +810,12 @@ function chibaPageMeta(string $id): array
     return $lookup[$id];
 }
 
+function hasTaitoHeroMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    return is_file($media . 'taito-hero-muted.mp4') && is_file($media . 'taito-hero-poster.jpg');
+}
+
 function buildChibaHero(array $spot): string
 {
     $name = (string)$spot['display_name'];
@@ -819,8 +831,34 @@ function buildChibaHero(array $spot): string
       </div>
     </section>';
     $html = str_replace($camera, $cameraHtml, $html);
-    $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $removed);
-    if ($removed !== 1) fail('Chiba hero video removal failed');
+    if ((string)$spot['id'] === 'taito' && hasTaitoHeroMedia()) {
+        $html = str_replace(
+            ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '</video>'],
+            ['taito-hero-muted.mp4', '<video poster="../../media/taito-hero-poster.jpg" autoplay muted loop playsinline', '
+        .kugenuma-video-hero{background:#082331 url("../../media/taito-hero-poster.jpg") center/cover no-repeat}
+        .kugenuma-video-hero video{object-position:56% center}
+        .taito-motion-toggle{position:absolute;right:16px;bottom:12px;z-index:2;padding:8px 12px;color:#fff;background:rgba(4,20,29,.82);border:1px solid rgba(255,255,255,.7);border-radius:4px;font:inherit;font-size:12px;cursor:pointer}
+        .taito-motion-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+        @media(prefers-reduced-motion:reduce){.taito-motion-toggle{display:none}}
+      </style>', '</video>
+      <button type="button" class="taito-motion-toggle" hidden>背景動画を停止</button>
+      <script>(function(){
+        var button=document.querySelector(".taito-motion-toggle"), video=button.previousElementSibling;
+        var motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+        function sync(){button.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
+        function preference(){if(motion.matches){video.pause();button.hidden=true;}else{button.hidden=false;sync();}}
+        button.addEventListener("click",function(){if(video.paused){video.play().catch(sync);}else{video.pause();}});
+        video.addEventListener("play",sync);video.addEventListener("pause",sync);
+        if(motion.addEventListener) motion.addEventListener("change",preference);
+        else if(motion.addListener) motion.addListener(preference);
+        preference();
+      })();</script>'],
+            $html
+        );
+    } else {
+        $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $removed);
+        if ($removed !== 1) fail('Chiba hero video removal failed');
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
