@@ -153,7 +153,7 @@ function buildForecastPage(
 
     $title = $homePage
         ? '関東サーファーKS｜今日・明日の波予想BEST9'
-        : $name . 'の波予報｜関東サーファーKS';
+        : $name . ' 波情報.予報.ライブカメラ.関東サーファーKS';
     $description = $homePage
         ? '関東9地点の今日・明日の波予想ランキングと各ポイント約100字の予報記事。'
         : $name . '（' . $region . '）の時間別・10日間モデル波予報。Open-Meteo海洋モデルを使用しています。';
