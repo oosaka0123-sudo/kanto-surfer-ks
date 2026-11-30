@@ -44,6 +44,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install required encryption test tools
         run: |
@@ -58,9 +61,20 @@ jobs:
           bash -n scripts/seo/deliver_report.sh scripts/seo/decrypt_report.sh
 
       - name: Audit production (HTTP / canonical / robots.txt / sitemap.xml)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -euo pipefail
+          audit_config="$SEO_CONFIG"
+          # PR unit tests validate the proposed config; the live audit checks the deployed base contract.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            audit_config="$RUNNER_TEMP/live-seo-config.json"
+            git show "$BASE_SHA:config/seo-monitor.json" > "$audit_config"
+            echo 'PR: live production checked against base config; proposed config verified in offline unit tests.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           set +e
-          python3 scripts/seo/technical_audit.py --config "$SEO_CONFIG" \
+          python3 scripts/seo/technical_audit.py --config "$audit_config" \
             --json-out "$RUNNER_TEMP/technical-audit.json" --md-out "$RUNNER_TEMP/technical-audit.md"
           code=$?
           cat "$RUNNER_TEMP/technical-audit.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

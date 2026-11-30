@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/guide_pages.php';
+
 $root = dirname(__DIR__);
 $options = parseOptions($argv);
 $publicDir = $options['public-dir'] ?? ($root . '/data/public');
@@ -113,12 +115,37 @@ atomicWrite(
     )
 );
 
+// Surf guides /guides/{slug}/ — one per representative spot, content in content/guides/{slug}.json.
+$guidePages = buildGuidePages($spots, $root . '/content/guides');
+ensureDirectory($outputDir . '/guides');
+foreach ($guidePages as $slug => $page) {
+    $dir = $outputDir . '/guides/' . $slug;
+    ensureDirectory($dir);
+    atomicWrite(
+        $dir . '/index.html',
+        buildInfoPage(
+            $spots,
+            'guides/' . $slug,
+            $page['title'],
+            $page['description'],
+            $page['heading'],
+            $page['body'],
+            '../../',
+            false,
+            ['eyebrow' => 'KANTO SURFER KS / SURF GUIDE', 'lead_nav' => $page['lead_nav'], 'extra_head' => $page['extra_head']]
+        )
+    );
+}
+
 $sitemapUrls = ['https://kanto.rss7.net/'];
 foreach ($spots as $spot) {
     $sitemapUrls[] = 'https://kanto.rss7.net/spots/' . rawurlencode((string)$spot['slug']) . '/';
 }
 foreach (array_keys($infoPages) as $slug) {
     $sitemapUrls[] = 'https://kanto.rss7.net/' . rawurlencode((string)$slug) . '/';
+}
+foreach (array_keys($guidePages) as $slug) {
+    $sitemapUrls[] = 'https://kanto.rss7.net/guides/' . rawurlencode((string)$slug) . '/';
 }
 $sitemap = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 foreach ($sitemapUrls as $url) {
@@ -133,8 +160,8 @@ if (file_put_contents($outputDir . '/styles.css', $extraCss, FILE_APPEND | LOCK_
 }
 
 fwrite(STDOUT, sprintf(
-    "Built Pages beta: root + %d spot pages + %d trust pages in %s\n",
-    count($spots), count($infoPages), $outputDir
+    "Built Pages beta: root + %d spot pages + %d trust pages + %d guide pages in %s\n",
+    count($spots), count($infoPages), count($guidePages), $outputDir
 ));
 
 function buildForecastPage(
@@ -276,7 +303,8 @@ function buildForecastPage(
     ' . ($showDaily ? buildDailySection($name, $spotPilot ? '04' : '05') : '')
       . ($kugenumaPilot ? buildKugenumaWindy() : ($yuigahamaPilot ? buildYuigahamaWindy() : ($ibarakiPilot ? buildIbarakiWindy($activeSpot) : ($chibaPilot ? buildChibaWindy($activeSpot) : ''))))
       . $pilotBottom
-      . ($kugenumaPilot ? buildKugenumaAccessMap() : ($yuigahamaPilot ? buildYuigahamaAccessMap() : ($ibarakiPilot ? buildIbarakiAccessMap($activeSpot) : ($chibaPilot ? buildChibaAccessMap($activeSpot) : '')))) . '
+      . ($kugenumaPilot ? buildKugenumaAccessMap() : ($yuigahamaPilot ? buildYuigahamaAccessMap() : ($ibarakiPilot ? buildIbarakiAccessMap($activeSpot) : ($chibaPilot ? buildChibaAccessMap($activeSpot) : ''))))
+      . ($homePage ? '' : buildSpotGuideLink($activeSpot, $assetPrefix)) . '
   </main>
   <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav><nav class="trust-links" aria-label="サイト情報"><a href="' . h($trustPrefix) . 'about/">サイト概要</a><a href="' . h($trustPrefix) . 'contact/">お問い合わせ</a><a href="' . h($trustPrefix) . 'privacy/">プライバシー</a></nav></footer>
 </body>
@@ -921,11 +949,20 @@ function buildKantoSnsLinks(bool $footer = false): string
         . '</nav>';
 }
 
+/**
+ * $options (all optional; defaults keep about/contact/privacy/thanks byte-identical):
+ *   eyebrow    — label above the H1
+ *   lead_nav   — replaces the "← ホームへ" link (e.g. a breadcrumb)
+ *   extra_head — extra markup appended after the inline info CSS (OG, JSON-LD, guide CSS)
+ */
 function buildInfoPage(
     array $spots, string $slug, string $title, string $description, string $heading, string $body,
-    string $relativePrefix = '../', bool $noindex = false
+    string $relativePrefix = '../', bool $noindex = false, array $options = []
 ): string
 {
+    $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
+    $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
+    $extraHead = (string)($options['extra_head'] ?? '');
     $spotNavLinks = buildSpotNavigationLinks($spots, $relativePrefix);
     $styleVersion = substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/styles.css'), 0, 12);
     $canonicalUrl = 'https://kanto.rss7.net/' . implode('/', array_map('rawurlencode', explode('/', $slug))) . '/';
@@ -953,12 +990,12 @@ function buildInfoPage(
   <link rel="canonical" href="' . h($canonicalUrl) . '">
   <title>' . h($title) . '</title>
   <link rel="stylesheet" href="' . h($relativePrefix) . 'styles.css?v=' . h($styleVersion) . '">
-  <style id="ks-info-styles">' . $infoCss . '</style>
+  <style id="ks-info-styles">' . $infoCss . '</style>' . $extraHead . '
   <script defer src="' . h($relativePrefix) . 'app.js?v=' . h(substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/app.js'), 0, 12)) . '"></script>
 </head>
 <body>
   <header class="site-header"><a class="brand" href="' . h($relativePrefix) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>' . buildKantoSnsLinks() . buildHeaderMenu($spotNavLinks, $relativePrefix) . '</header>
-  <main class="info-page ks-info-page"><a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a><p class="beta-label">KANTO SURFER KS / SITE INFO</p><h1>' . h($heading) . '</h1>' . $body . '</main>
+  <main class="info-page ks-info-page">' . $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body . '</main>
   <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav><nav class="trust-links" aria-label="サイト情報"><a href="' . h($relativePrefix) . 'about/">サイト概要</a><a href="' . h($relativePrefix) . 'contact/">お問い合わせ</a><a href="' . h($relativePrefix) . 'privacy/">プライバシー</a></nav></footer>
   ' . $contactScript . '
 </body>
