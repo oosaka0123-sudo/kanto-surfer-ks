@@ -71,3 +71,11 @@
  .ks-info-page .ks-guide-actions .ks-cta{width:100%}
  .ks-info-page .ks-guide-toc{gap:10px 14px}
 }
+
+/* Stretch the real external link across its card. Citation links stay independently clickable. */
+.ks-info-page .ks-guide-cards .ks-guide-card-tappable{position:relative;cursor:pointer}
+.ks-info-page .ks-guide-card-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.ks-info-page .ks-guide-card-tappable .ks-guide-ref a{position:relative;z-index:2}
+.ks-info-page .ks-guide-card-link:focus-visible::after{outline:2px solid #f4b49e;outline-offset:3px}
+@media(hover:hover){.ks-info-page .ks-guide-card-tappable:hover{border-color:#83bdca;background:rgba(13,56,68,.9)}}
+.ks-info-page .ks-guide-card-tappable:active{border-color:#b7ecf2}
