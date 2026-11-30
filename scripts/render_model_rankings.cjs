@@ -50,12 +50,15 @@ function surfSizeReference(row,spot,waveHeight,period){
 }
 const round=(v,n=1)=>(Math.round(v*10**n)/10**n).toFixed(n);
 const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
+// Public forecast JSON uses numbers or null. Never coerce missing values to zero.
+const validNonnegative=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+const validPositive=v=>validNonnegative(v)&&v>0;
 function windInfo(samples,id){
- const rows=samples.filter(x=>directions.includes(x.wind_direction_label)&&Number.isFinite(Number(x.wind_speed_ms)));
+ const rows=samples.filter(x=>directions.includes(x.wind_direction_label)&&validNonnegative(x.wind_speed_ms));
  if(!rows.length)return null;
  const count=new Map();for(const r of rows)count.set(r.wind_direction_label,(count.get(r.wind_direction_label)||0)+1);
  const label=[...count].sort((a,b)=>b[1]-a[1]||directions.indexOf(a[0])-directions.indexOf(b[0]))[0][0];
- const speed=mean(rows.map(r=>Number(r.wind_speed_ms)));
+ const speed=mean(rows.map(r=>r.wind_speed_ms));
  const dir=directions.indexOf(label)*22.5;
  const dist=Math.abs(((dir-idealWind[id]+540)%360)-180);
  let category=dist<=55?'off':dist<=115?'side':'on';
@@ -91,9 +94,9 @@ function compute(data,spot,date){
  const dateRows=data.hourly.filter(r=>typeof r.time==='string'&&r.time.slice(0,10)===date&&Number(r.time.slice(11,13))>=7&&Number(r.time.slice(11,13))<=10);
  // Some spots publish two-hourly data (09:00, 11:00), while others use hourly data.
  // Compare the same 09:00 JST model timestamp for all nine spots; never blend incomparable windows.
- const rows=dateRows.filter(r=>r.time.slice(11,13)==='09'&&Number.isFinite(Number(r.model_wave_height_m))&&Number(r.model_wave_height_m)>=0&&Number.isFinite(Number(r.period_s))&&Number(r.period_s)>0);
+ const rows=dateRows.filter(r=>r.time.slice(11,13)==='09'&&validNonnegative(r.model_wave_height_m)&&validPositive(r.period_s));
  if(rows.length!==1)return null;
- const wave=rows.map(r=>Number(r.model_wave_height_m)),period=mean(rows.map(r=>Number(r.period_s)));
+ const wave=rows.map(r=>r.model_wave_height_m),period=mean(rows.map(r=>r.period_s));
  const wind=windInfo(rows,spot.id);if(!wind)return null;
  const min=Math.min(...wave),max=Math.max(...wave),avg=mean(wave);
  const range=Math.abs(max-min)<0.005?round(mean(wave),2):round(min,2)+'〜'+round(max,2);
