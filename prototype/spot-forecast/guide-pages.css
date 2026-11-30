@@ -1,0 +1,67 @@
+/* Surf guides (/guides/{slug}/). Inlined only into guide pages; builds on .ks-info-page tokens. */
+.ks-info-page .ks-guide-crumbs{margin:0 0 26px}
+.ks-info-page .ks-guide-crumbs ol{display:flex;flex-wrap:wrap;gap:4px 0;margin:0;padding:0;list-style:none;font:12px/1.6 system-ui,"Yu Gothic",sans-serif;color:#9fb9c5}
+.ks-info-page .ks-guide-crumbs li+li:before{content:"/";margin:0 9px;color:#5d8191}
+.ks-info-page .ks-guide-crumbs a{color:#b7ecf2;text-decoration:none;border-bottom:1px solid #497081}
+.ks-guide{min-width:0}
+.ks-guide .ks-lead{margin:0 0 20px}
+.ks-guide-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.ks-info-page .ks-guide-badges li{border:1px solid #315364;border-radius:999px;padding:5px 13px;background:rgba(7,40,52,.76);color:#dbeaee;font:12px/1.6 system-ui,"Yu Gothic",sans-serif}
+.ks-info-page .ks-guide-checked{border-left:2px solid #c77963;padding:8px 0 8px 15px;font-size:12px;color:#9fb9c5;margin:0 0 26px}
+.ks-info-page .ks-guide-toc{display:flex;flex-wrap:wrap;gap:10px 18px;padding:18px 0 26px;border-bottom:1px solid #315364}
+.ks-info-page .ks-guide-toc strong{flex-basis:100%;font-size:12px;font-weight:600;color:#dce9ed}
+.ks-info-page .ks-guide-toc a{color:#a9d2db;font-size:12px;text-decoration:none;border-bottom:1px solid #497081;padding-bottom:4px}
+.ks-info-page .ks-guide-section{padding:44px 0 46px;border-bottom:1px solid #315364;scroll-margin-top:20px;min-width:0}
+.ks-info-page .ks-guide-num{display:flex;align-items:baseline;gap:12px;margin:0 0 6px;color:#ef8d72;font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.16em}
+.ks-info-page .ks-guide-num span{font-size:22px;letter-spacing:0;color:#ef977d}
+.ks-info-page .ks-guide-section h2{font-size:clamp(22px,3.4vw,32px);margin:0 0 18px}
+.ks-info-page .ks-guide-facts{display:grid;gap:0;margin:0;border-top:1px solid #315364}
+.ks-info-page .ks-guide-facts>div{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid rgba(122,164,181,.22)}
+.ks-info-page .ks-guide-facts dt{color:#e8f2f4;font:600 13px/1.8 system-ui,"Yu Gothic",sans-serif}
+.ks-info-page .ks-guide-facts dd{margin:0;color:#bbd0d8;font:14px/1.85 "Yu Gothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-list{margin:0;padding-left:1.2em}
+.ks-info-page .ks-guide-list li{margin:0 0 10px;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-list strong{color:#e8f2f4;margin-right:.5em}
+.ks-info-page .ks-guide-ref{font-size:10px;margin-left:2px;white-space:nowrap}
+.ks-info-page .ks-guide-ref a{text-decoration:none}
+.ks-info-page .ks-guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:22px}
+.ks-info-page .ks-guide-actions .ks-cta{margin-top:0}
+.ks-info-page .ks-guide-map{color:#b7ecf2;font-size:13px;text-decoration:none;border-bottom:1px solid #497081;padding-bottom:4px}
+.ks-info-page .ks-guide-small{font-size:12px;color:#9fb9c5;margin:12px 0 0}
+.ks-info-page .ks-guide-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #315364;border-radius:4px}
+.ks-info-page .ks-guide-table{width:100%;min-width:300px;border-collapse:collapse;font:13px/1.8 system-ui,"Yu Gothic",sans-serif}
+.ks-info-page .ks-guide-table th,.ks-info-page .ks-guide-table td{padding:11px 14px;border-bottom:1px solid rgba(122,164,181,.22);text-align:left;vertical-align:top;color:#bbd0d8;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-table thead th{background:rgba(7,40,52,.9);color:#ef977d;font-size:11px;letter-spacing:.08em}
+.ks-info-page .ks-guide-table tbody th{color:#e8f2f4;font-weight:600;width:38%}
+.ks-info-page .ks-guide-tag{display:inline-block;margin-left:4px;padding:0 7px;border:1px solid #497081;border-radius:3px;font-size:10px;color:#9fc8d2;white-space:nowrap}
+.ks-info-page .ks-guide-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.ks-info-page .ks-guide-cards li{display:flex;flex-direction:column;gap:7px;border:1px solid #315364;background:rgba(7,40,52,.76);padding:18px 18px 16px;border-radius:4px;min-width:0}
+.ks-info-page .ks-guide-cards strong{color:#eef6f7;font-size:15px;font-weight:600}
+.ks-info-page .ks-guide-cards span{color:#bbd0d8;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-cards a{margin-top:auto;font-size:12px;text-decoration:none;color:#b7ecf2}
+.ks-info-page .ks-guide-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ks-info-page .ks-guide-plan{border-top:2px solid #bc735e;padding:14px 0 0;min-width:0}
+.ks-info-page .ks-guide-plan h3{font-size:16px;color:#ef977d;letter-spacing:.04em}
+.ks-info-page .ks-guide-plan ol{margin:0;padding-left:1.3em}
+.ks-info-page .ks-guide-plan li{margin:0 0 8px;font-size:13px;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-faq details{border:1px solid #315364;border-radius:4px;background:rgba(7,40,52,.6);margin:0 0 10px}
+.ks-info-page .ks-guide-faq summary{cursor:pointer;padding:14px 16px;color:#e8f2f4;font:600 14px/1.7 system-ui,"Yu Gothic",sans-serif}
+.ks-info-page .ks-guide-faq summary:focus-visible{outline:2px solid #f4b49e;outline-offset:2px}
+.ks-info-page .ks-guide-faq details p{margin:0;padding:0 16px 15px;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-advertise{padding:24px;border:1px solid #315364;background:linear-gradient(115deg,#123d4d,#082632)}
+.ks-info-page .ks-guide-advertise p{margin:0}
+.ks-info-page .ks-guide-index{margin-top:0}
+.ks-info-page .ks-guide-index a[aria-current]{color:#f0a48c}
+.ks-info-page .ks-guide-sources{margin:0;padding-left:1.6em}
+.ks-info-page .ks-guide-sources li{margin:0 0 10px;font-size:13px;overflow-wrap:anywhere;scroll-margin-top:20px}
+.ks-info-page .ks-guide-sources li span{display:block;color:#9fb9c5;font-size:11px}
+@media(max-width:760px){
+ .ks-info-page .ks-guide-cards,.ks-info-page .ks-guide-plans{grid-template-columns:1fr}
+ .ks-info-page .ks-guide-section{padding:34px 0 36px}
+}
+@media(max-width:460px){
+ .ks-info-page .ks-guide-facts>div{grid-template-columns:1fr;gap:2px}
+ .ks-info-page .ks-guide-actions{flex-direction:column;align-items:stretch}
+ .ks-info-page .ks-guide-actions .ks-cta{width:100%}
+ .ks-info-page .ks-guide-toc{gap:10px 14px}
+}

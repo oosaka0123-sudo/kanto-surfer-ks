@@ -1,0 +1,124 @@
+{
+  "slug": "kamogawa-maruki",
+  "checked_at": "2026-11-30",
+  "title_keywords": "東条海岸・アクセス・注意点",
+  "description": "千葉県鴨川市・東条海岸（マルキポイント）のサーフィンガイド。駐車場とアクセスの確認状況、プロ大会会場としての位置づけ、カレントや岩場の注意、道の駅・温泉の探し方を公式情報の出典付きでまとめました。",
+  "lead": "千葉県鴨川市の東条海岸（マルキポイント）へサーフィンに行く前に確認したい、アクセス・駐車場・注意点・周辺情報を、鴨川市と県観光物産協会の公式情報をもとにまとめました。市サイトに掲載された寄稿記事の内容は、寄稿者の見解として区別して紹介します。",
+  "badges": [
+    "🏄 S.LEAGUE鴨川プロの会場",
+    "🧭 南東向きの海岸（KS基準）",
+    "⚠️ サイズアップ時のカレントに注意",
+    "🛣️ 道の駅 鴨川オーシャンパーク"
+  ],
+  "map": {
+    "query": "東条海岸 鴨川市",
+    "note": "マルキは東条海岸内のサーフポイントです。正確な範囲は公式情報で確認できていないため、東条海岸を検索します。"
+  },
+  "sections": {
+    "access": {
+      "items": [
+        { "label": "ポイントの位置", "text": "鴨川市は「東条海岸（マルキポイント）」と表記しています。マルキは東条海岸内のサーフポイントで、正確な範囲は公式情報で確認できていません。", "src": ["kamogawa-sleague"] },
+        { "label": "電車", "text": "マルキの最寄り駅と徒歩時間は公式情報で確認できていません（未確認）。参考として、前原・横渚海岸はJR安房鴨川駅から徒歩約5分と案内されています。", "src": ["maruchiba-maebara"] },
+        { "label": "車（参考）", "text": "県観光サイトの前原・横渚海岸の案内では、館山自動車道 君津IC→房総スカイライン→県道千葉鴨川線→鴨川市街へ約10分。マルキ固有の道路案内は未確認です。", "src": ["maruchiba-maebara"] }
+      ]
+    },
+    "parking": {
+      "items": [
+        { "label": "マルキ付近", "text": "市サイト掲載の寄稿記事に「駐車場は広く」とあるのみで、管理者・台数・料金・時間は未確認です。", "src": ["kamogawa-iju"] },
+        { "label": "市営芝浜駐車場（前原側・参考）", "text": "鴨川市横渚808-80（JR安房鴨川駅の海側）、125台、通年。前原海水浴場の開設期間は1日1回の入場につき1,000円（午前9時〜午後3時、現金のみ）。マルキからの距離は未確認です。", "src": ["kamogawa-shibahama", "kamogawa-shibahama-fee"] },
+        { "label": "トイレ・シャワー", "text": "マルキ付近の設備は公式情報で確認できていません（未確認）。" },
+        { "label": "夜間・車中泊", "text": "公式情報に記載がなく、未確認です。現地の掲示に従ってください。" }
+      ]
+    },
+    "wave": {
+      "items": [
+        { "text": "東条海岸（マルキポイント）はS.LEAGUE鴨川プロの会場で、市は大会時の様子を「マルキポイントらしい力強い波」と紹介しています。", "src": ["kamogawa-sleague"] },
+        { "text": "市サイト掲載の寄稿記事（寄稿者の見解）は、マルキを「千葉の天敵である北東の風を左側の山が軽減します」「インサイドが深めなのでロータイドの方が波のコンディションがよくなることが多い」と紹介しています。", "src": ["kamogawa-iju"] },
+        { "text": "関東サーファーKSでは、鴨川・マルキを千葉南エリアの代表地点の一つとして、時間別と10日間のモデル予報を掲載しています（基準点：マルキ）。" }
+      ]
+    },
+    "swell": {
+      "rows": [
+        { "condition": "北東の風の日", "note": "市サイト掲載の寄稿記事は、左側の山が北東の風を軽減するとしています（寄稿者の見解）。", "src": ["kamogawa-iju"] },
+        { "condition": "大きくサイズアップした日", "note": "同じ寄稿記事は「大きくサイズアップすると強いカレントが発生するため注意」としています。", "src": ["kamogawa-iju"] }
+      ]
+    },
+    "level": {
+      "items": [
+        { "text": "マルキを初心者向けとする公式情報はありません。プロ大会の会場で、市サイト掲載の寄稿記事も「メジャーなポイント」としています。当サイトは初心者向けとは案内しません。", "src": ["kamogawa-sleague", "kamogawa-iju"] },
+        { "text": "慣れないうちはスクールや経験者と一緒に、条件の穏やかな日・空いている時間を選んでください。" }
+      ]
+    },
+    "caution": {
+      "items": [
+        { "label": "カレント", "text": "市サイト掲載の寄稿記事は、大きくサイズアップすると強いカレントが発生すると注意しています（寄稿者の見解で、行政の公式警告ではありません）。", "src": ["kamogawa-iju"] },
+        { "label": "岩場とローカル", "text": "同じ寄稿記事は「波が良い日は左側の岩場付近にローカルが集まるためビジターは避けた方が無難」としています。", "src": ["kamogawa-iju"] },
+        { "label": "海水浴場ではない海岸", "text": "令和7年度に鴨川市が開設した海水浴場は江見・太海・前原・城崎・内浦の5か所で、東条海岸は含まれていません。ライフセーバー配置の公式記載はありません。", "src": ["kamogawa-beaches-2025"] },
+        { "label": "市内の海水浴場", "text": "「鴨川市安全で安心な海水浴場の確保に関する条例」第7条により、海水浴場の遊泳区域でのサーフボードの使用は禁止されています。前原などの海水浴場で入る場合に関係します。", "src": ["kamogawa-ordinance"] },
+        { "label": "ローカルルール", "text": "市の公式なローカルルール文書は見つかっていません。混雑時に無理に入らない、ゴミを持ち帰るなど、基本的なマナーを守ってください。" }
+      ]
+    },
+    "sightseeing": {
+      "cards": [
+        { "name": "鴨川市観光サイト", "note": "「見る・遊ぶ」「自然・体験」「歴史・文化」などのカテゴリで市の観光情報を探せます。", "src": ["kamogawa-kanko"] },
+        { "name": "前原・横渚海岸", "note": "JR安房鴨川駅から徒歩約5分の海岸です（県観光サイト）。", "src": ["maruchiba-maebara"] }
+      ]
+    },
+    "roadside": {
+      "cards": [
+        { "name": "道の駅 鴨川オーシャンパーク", "note": "鴨川市観光サイトに掲載されています。所在地・営業時間は今回確認できていません。", "src": ["kamogawa-michinoeki"] }
+      ]
+    },
+    "food_stay": {
+      "cards": [
+        { "name": "食べる・買う（鴨川市観光サイト）", "note": "「おらが丼」、「里のMUJI みんなみの里」などが紹介されています。", "src": ["kamogawa-kanko-eat"] },
+        { "name": "泊まる・温泉（鴨川市観光サイト）", "note": "「鴨川・小湊温泉」「日帰り温泉」「ホテルステイ」のカテゴリがあります。個別の施設は未確認です。", "src": ["kamogawa-kanko-stay"] }
+      ],
+      "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
+    },
+    "course": {
+      "plans": [
+        {
+          "name": "PLAN A · 波がある日",
+          "steps": [
+            { "text": "前日から当日の朝に、鴨川・マルキの波予報（モデル波高・風）とライブカメラの案内で状況を確認する。サイズが大きい日は無理をしない。" },
+            { "text": "駐車場の場所とルールを現地で確認してから入る。" },
+            { "text": "波が良い日の左側の岩場付近は避ける（市サイト掲載の寄稿記事）。", "src": ["kamogawa-iju"] },
+            { "text": "サーフィンの後は鴨川市観光サイトで紹介されている「おらが丼」を探す。", "src": ["kamogawa-kanko-eat"] }
+          ]
+        },
+        {
+          "name": "PLAN B · 波がない日",
+          "steps": [
+            { "text": "道の駅 鴨川オーシャンパークへ。", "src": ["kamogawa-michinoeki"] },
+            { "text": "前原・横渚海岸を散歩する。", "src": ["maruchiba-maebara"] },
+            { "text": "鴨川市観光サイトの「日帰り温泉」から入浴施設を探す。", "src": ["kamogawa-kanko-stay"] }
+          ]
+        }
+      ]
+    },
+    "faq": {
+      "items": [
+        { "q": "マルキはどこにありますか？", "a": "鴨川市は「東条海岸（マルキポイント）」と表記しています。東条海岸内のサーフポイントですが、正確な範囲は公式情報で確認できていません。", "src": ["kamogawa-sleague"] },
+        { "q": "駐車場はありますか？", "a": "市サイト掲載の寄稿記事に「駐車場は広く」とあるのみで、管理者・台数・料金は未確認です。前原側には市営芝浜駐車場（125台）がありますが、マルキからの距離は未確認です。", "src": ["kamogawa-iju", "kamogawa-shibahama"] },
+        { "q": "初心者でもサーフィンできますか？", "a": "マルキを初心者向けとする公式情報はなく、プロ大会の会場です。サイズアップ時のカレントや岩場への注意が寄稿記事で紹介されています。", "src": ["kamogawa-sleague", "kamogawa-iju"] },
+        { "q": "ライフセーバーはいますか？", "a": "東条海岸は令和7年度の鴨川市の海水浴場に含まれておらず、ライフセーバー配置の公式記載はありません。", "src": ["kamogawa-beaches-2025"] },
+        { "q": "シャワーやトイレはありますか？", "a": "マルキ付近の設備は公式情報で確認できていません（未確認）。" },
+        { "q": "近くに道の駅はありますか？", "a": "鴨川市観光サイトに「道の駅 鴨川オーシャンパーク」が掲載されています。所在地・営業時間は今回確認できていません。", "src": ["kamogawa-michinoeki"] }
+      ]
+    }
+  },
+  "sources": [
+    { "id": "kamogawa-sleague", "title": "S.LEAGUE 鴨川プロ（東条海岸（マルキポイント））", "publisher": "鴨川市 スポーツ振興課", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/shisetsu/39167.html" },
+    { "id": "kamogawa-iju", "title": "サーフィン移住は鴨川という選択（寄稿記事）", "publisher": "鴨川市サイト掲載の寄稿（寄稿者の見解）", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/iju/32991.html" },
+    { "id": "maruchiba-maebara", "title": "前原・横渚海岸（まるごとe! ちば）", "publisher": "千葉県観光物産協会", "kind": "準一次", "url": "https://maruchiba.jp/spot/detail_10661.html" },
+    { "id": "kamogawa-shibahama", "title": "市営芝浜駐車場", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/map/shibahamapark.html" },
+    { "id": "kamogawa-shibahama-fee", "title": "市営芝浜駐車場の有料期間", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/36543.html" },
+    { "id": "kamogawa-beaches-2025", "title": "令和7年度 海水浴場の開設（報道発表、PDF）", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/uploaded/attachment/19241.pdf" },
+    { "id": "kamogawa-ordinance", "title": "鴨川市安全で安心な海水浴場の確保に関する条例", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/reiki/reiki_honbun/r102RG00000818.html" },
+    { "id": "kamogawa-kanko", "title": "鴨川市観光サイト", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/" },
+    { "id": "kamogawa-michinoeki", "title": "道の駅 鴨川オーシャンパーク", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/list22-72.html" },
+    { "id": "kamogawa-kanko-eat", "title": "食べる・買う", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/list22.html" },
+    { "id": "kamogawa-kanko-stay", "title": "泊まる・温泉", "publisher": "鴨川市", "kind": "一次", "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/list24.html" }
+  ]
+}
