@@ -68,7 +68,11 @@ def audit_robots(cfg: dict, fetch: Fetch, f: Findings) -> urllib.robotparser.Rob
     blocked = [u for u in indexable_urls(cfg) if not rp.can_fetch("Googlebot", u)]
     for u in blocked:
         f.error("robots.txt", u, "Googlebot がクロール禁止されています")
-    if not blocked:
+    special_rules = [line.split("#", 1)[0].partition(":")[2].strip() for line in r.body.splitlines()
+                     if line.split("#", 1)[0].partition(":")[0].strip().lower() in ("allow", "disallow")]
+    if any("*" in rule or "$" in rule for rule in special_rules):
+        f.warn("robots.txt", url, "Googlebot 固有のワイルドカード規則があり、標準パーサーでは完全判定できません。要手動確認")
+    elif not blocked:
         f.ok("robots.txt", url, f"対象 {len(indexable_urls(cfg))} URL すべてクロール許可")
     return rp
 
