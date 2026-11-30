@@ -92,7 +92,11 @@ jobs:
         env:
           WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           WIF_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
-        run: test -n "$WIF_PROVIDER" && test -n "$WIF_ACCOUNT"
+        run: |
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$WIF_ACCOUNT" ]; then
+            echo "::error::WIF configuration variables missing"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -226,6 +230,7 @@ jobs:
         if: always()
         env:
           MONITOR_CODE: ${{ steps.monitor.outputs.code }}
+          MONITOR_OUTCOME: ${{ steps.monitor.outcome }}
           DELIVERY_CODE: ${{ steps.deliver.outputs.code }}
           AGE_UPLOAD_OUTCOME: ${{ steps.upload_age.outcome }}
         run: |
@@ -234,7 +239,11 @@ jobs:
             if [ -f "$RUNNER_TEMP/gsc-status.json" ]; then
               state=$(python3 -c "import json;print(json.load(open('$RUNNER_TEMP/gsc-status.json'))['state'])")
             else
-              state=auth_error   # 認証ステップで失敗し、取得まで進めなかった
+              if [ "$MONITOR_OUTCOME" = "skipped" ]; then
+                state=auth_error   # 認証等で取得処理まで進めなかった
+              else
+                state=failed       # 取得処理が開始されても状態ファイルを生成できなかった
+              fi
             fi
             if [ "$state" = "ok" ]; then
               if [ "$MONITOR_CODE" != "0" ]; then
