@@ -319,6 +319,7 @@ class GscMonitorTests(unittest.TestCase):
         st = gm.run_state(rep)
         self.assertEqual(st["state"], "ok")
         self.assertEqual(st["search_data"], "none")
+        self.assertEqual(st["inspections_unknown"], 1)
         md = gm.to_markdown(rep, CFG)
         self.assertIn("| 7日 | 2026-11-19〜2026-11-25 | データなし |", md)
 
@@ -358,18 +359,25 @@ class GscMonitorTests(unittest.TestCase):
         def post(url, body):
             start = body["startRow"]
             offsets.append(start)
-            return {"rows": [{"keys": [str(i)]} for i in range(start, min(start + 2, 5))]}
+            return {"rows": [{"keys": [str(i)], "clicks": 1, "impressions": 2, "position": 3.0} for i in range(start, min(start + 2, 5))]}
         rows = gm.search_analytics(post, "p", "s", "e", ["query"], 2)
         self.assertEqual(offsets, [0, 2, 4])
         self.assertEqual(len(rows), 5)
         def capped(url, body):
             start = body["startRow"]
-            return {"rows": [{"keys": [str(i)]} for i in range(start, start + 2)]}
+            return {"rows": [{"keys": [str(i)], "clicks": 1, "impressions": 2, "position": 3.0} for i in range(start, start + 2)]}
         with self.assertRaises(gm.ApiError) as cm:
             gm.search_analytics(capped, "p", "s", "e", ["query"], 2)
         self.assertEqual(cm.exception.kind, "truncated")
         with self.assertRaises(gm.ApiError):
-            gm.search_analytics(lambda u,b: {"rows": [{"keys": ["duplicate"]}]}, "p", "s", "e", ["query"], 1)
+            gm.search_analytics(lambda u,b: {"rows": [{"keys": ["duplicate"], "clicks": 1, "impressions": 2, "position": 3.0}]}, "p", "s", "e", ["query"], 1)
+
+    def test_analytics_rejects_invalid_metrics(self):
+        valid = {"keys": ["q"], "clicks": 1, "impressions": 2, "position": 3.0}
+        for row in [dict(valid, clicks=True), dict(valid, impressions=-1), dict(valid, position=float("nan")),
+                    dict(valid, clicks=3), dict(valid, position=0), {"keys": ["q"]}]:
+            with self.assertRaises(gm.ApiError):
+                gm.search_analytics(lambda u,b: {"rows": [row]}, "p", "s", "e", ["query"], 10)
 
     def test_rejects_insecure_scheme_and_redirect(self):
         import urllib.request
@@ -582,7 +590,7 @@ class RepoSafetyTests(unittest.TestCase):
 
         wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
         start = wf.index("          auth=none")
-        end = wf.index("\n      - uses: actions/checkout@v4", start)
+        end = wf.index("\n      - uses: actions/checkout@", start)
         script = textwrap.dedent(wf[start:end])
         for repo, token, recipient, expected, code in [
             ("owner/private", "false", "", "misconfigured", 1),
@@ -621,7 +629,7 @@ class RepoSafetyTests(unittest.TestCase):
 
         wf = (ROOT / ".github" / "workflows" / "seo-monitor.yml").read_text(encoding="utf-8")
         start = wf.index('            if [ "$state" = "ok" ]; then')
-        end = wf.index('\n          fi\n          [ -n "$state" ]', start)
+        end = wf.index('\n          fi\n          # A valid but unknown', start)
         guard = textwrap.dedent(wf[start:end])
         cases = [
             ("ok", "0", "0", "", "skipped", "ok"),
