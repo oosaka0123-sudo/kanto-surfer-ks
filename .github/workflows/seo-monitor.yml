@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install required encryption test tools
         run: |
@@ -68,7 +68,7 @@ jobs:
 
       - name: Upload technical audit (public data only)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: technical-audit
           path: |
@@ -97,12 +97,12 @@ jobs:
             echo "::error::WIF configuration variables missing"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Exchange OIDC for short-lived read-only token
         id: probe
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
@@ -168,13 +168,13 @@ jobs:
           fi
           echo "state=enabled" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.cfg.outputs.state == 'enabled'
 
       - name: Authenticate (Workload Identity Federation)
         id: auth_wif
         if: steps.cfg.outputs.auth == 'wif' && steps.cfg.outputs.state == 'enabled'
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
@@ -185,7 +185,7 @@ jobs:
       - name: Authenticate (service account key — explicit exception only)
         id: auth_key
         if: steps.cfg.outputs.auth == 'key' && steps.cfg.outputs.state == 'enabled'
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           credentials_json: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
           token_format: access_token
@@ -218,7 +218,7 @@ jobs:
       - name: Upload age-encrypted report
         id: upload_age
         if: always() && steps.cfg.outputs.state == 'enabled' && env.SEO_REPORT_AGE_RECIPIENT != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: gsc-report-age
           path: ${{ runner.temp }}/gsc-encrypted/*.age
@@ -288,7 +288,7 @@ jobs:
     steps:
       - name: Download technical audit
         if: needs.technical.result == 'failure'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: technical-audit
           path: audit
