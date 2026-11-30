@@ -337,7 +337,13 @@ jobs:
           # --- Search Console（非公開データは書かない。状態名のみ）
           G_TITLE='SEO監視アラート（自動）: Search Console'
           state="${GSC_STATE:-}"
-          if [ -z "$state" ] && { [ "$GSC_RESULT" = "failure" ] || [ "$GSC_RESULT" = "cancelled" ]; }; then state=unknown_failure; fi
+          case "$GSC_RESULT" in
+            failure|cancelled)
+              case "$state" in ""|ok|not_configured) state=unknown_failure;; esac ;;
+            skipped) state="" ;;
+            success) : ;;
+            *) state=unknown_failure ;;
+          esac
           case "$state" in
             ok) recover "$G_TITLE" "- Search Console 読み取り: 取得・保存完了" ;;
             not_configured|"") echo "Search Console: ${state:-$GSC_RESULT}（未設定・スキップは通知も復旧扱いもしない）" ;;
