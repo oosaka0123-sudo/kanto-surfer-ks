@@ -23,7 +23,16 @@
     "https://kanto.rss7.net/",
     "https://kanto.rss7.net/about/",
     "https://kanto.rss7.net/contact/",
-    "https://kanto.rss7.net/privacy/"
+    "https://kanto.rss7.net/privacy/",
+    "https://kanto.rss7.net/guides/kugenuma/",
+    "https://kanto.rss7.net/guides/yuigahama/",
+    "https://kanto.rss7.net/guides/oarai-onuki/",
+    "https://kanto.rss7.net/guides/kashima-hirai/",
+    "https://kanto.rss7.net/guides/katakai/",
+    "https://kanto.rss7.net/guides/ichinomiya/",
+    "https://kanto.rss7.net/guides/taito/",
+    "https://kanto.rss7.net/guides/onjuku/",
+    "https://kanto.rss7.net/guides/kamogawa-maruki/"
   ],
   "noindex_pages": [
     "https://kanto.rss7.net/contact/thanks/"

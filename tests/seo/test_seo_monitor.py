@@ -57,7 +57,8 @@ class ConfigTests(unittest.TestCase):
     def test_indexable_order_and_count(self):
         urls = indexable_urls(CFG)
         self.assertEqual(urls[0], "https://kanto.rss7.net/")
-        self.assertEqual(len(urls), 13)
+        self.assertEqual(len(urls), 22)
+        self.assertEqual([u for u in urls if "/guides/" in u], [s["url"].replace("/spots/", "/guides/") for s in CFG["spot_pages"]])
 
     def test_rejects_foreign_host(self):
         bad = json.loads(json.dumps(CFG))
@@ -268,10 +269,10 @@ class GscMonitorTests(unittest.TestCase):
     def test_run_monitor_end_to_end(self):
         fake = FakeGsc(fail_inspect="https://kanto.rss7.net/privacy/", bad_inspect="https://kanto.rss7.net/contact/")
         rep = gm.run_monitor(CFG, fake, date(2026, 11, 28), KEYWORDS)
-        self.assertEqual(len(rep["inspections"]), 13)
+        self.assertEqual(len(rep["inspections"]), 22)
         # home PASS; about VERDICT_UNSPECIFIED, privacy error, contact malformed -> unknown (not "not indexed")
         self.assertEqual({i["url"].rsplit("/", 2)[-2] for i in rep["unknown"]}, {"about", "privacy", "contact"})
-        self.assertEqual(len(rep["not_indexed"]), 9)
+        self.assertEqual(len(rep["not_indexed"]), 18)
         self.assertTrue(all("search-console/inspect" in i["console_link"] for i in rep["not_indexed"]))
         self.assertEqual({e["kind"] for e in rep["errors"]}, {"transient", "invalid_response"})
         kw = rep["performance"][28]["current"]["keywords"]
@@ -289,7 +290,7 @@ class GscMonitorTests(unittest.TestCase):
         for url, _ in fake.calls:
             self.assertTrue(url.startswith("https://searchconsole.googleapis.com/"), url)
         md = gm.to_markdown(rep, CFG)
-        for needle in ("登録済み: **1** / 未登録: **9** / 判定不能: **3**", "判定不能", "対象ページ", "サイト全体",
+        for needle in ("登録済み: **1** / 未登録: **18** / 判定不能: **3**", "判定不能", "対象ページ", "サイト全体",
                        "データなし", "7日", "28日", "90日", "大洗・大貫 波予想", "取得エラー", "一時的な通信"):
             self.assertIn(needle, md)
         self.assertEqual(gm.run_state(rep)["state"], "partial")
@@ -308,7 +309,7 @@ class GscMonitorTests(unittest.TestCase):
         fake = FakeGsc(fail_all=gm.ApiError(403, "PERMISSION_DENIED"))
         rep = gm.run_monitor(CFG, fake, date(2026, 11, 28), KEYWORDS)
         self.assertEqual(len(fake.calls), 1)
-        self.assertEqual(len(rep["inspections"]), 13)
+        self.assertEqual(len(rep["inspections"]), 22)
         st = gm.run_state(rep)
         self.assertEqual(st["state"], "auth_error")
         self.assertEqual(st["error_kinds"], ["permission"])
