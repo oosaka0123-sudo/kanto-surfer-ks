@@ -253,12 +253,18 @@ jobs:
               fi
             fi
           fi
+          # A valid but unknown index verdict is not an API failure. It is also
+          # not sufficient evidence to close an existing monitoring alert.
+          if [ "$state" = "ok" ] && [ -f "$RUNNER_TEMP/gsc-status.json" ]; then
+            unknown=$(python3 -c "import json;print(json.load(open('$RUNNER_TEMP/gsc-status.json'))['inspections_unknown'])")
+            if [ "$unknown" != "0" ]; then state=partial; fi
+          fi
           [ -n "$state" ] || state=unknown
           echo "state=$state" >> "$GITHUB_OUTPUT"
           label=$(case "$state" in
             ok) echo "取得・保存完了";; not_configured) echo "未設定のためスキップ";;
             misconfigured) echo "設定不足";; auth_error) echo "認証/権限エラー";;
-            partial) echo "一部取得失敗";; failed) echo "取得失敗";; delivery_error) echo "取得は成功・保存に失敗";;
+            partial) echo "一部取得失敗または判定不能";; failed) echo "取得失敗";; delivery_error) echo "取得は成功・保存に失敗";;
             *) echo "$state";; esac)
           echo "### Search Console 監視: $label（state=$state）" >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$RUNNER_TEMP/gsc-status.json" ]; then
@@ -296,6 +302,7 @@ jobs:
 
       - name: Open, update or close alert issues
         run: |
+          set -euo pipefail
           now=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')
           find_issue() { gh issue list --state open --search "in:title \"$1\"" --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
           alert() {  # $1=title $2=body file
@@ -330,7 +337,7 @@ jobs:
           # --- Search Console（非公開データは書かない。状態名のみ）
           G_TITLE='SEO監視アラート（自動）: Search Console'
           state="${GSC_STATE:-}"
-          [ -z "$state" ] && [ "$GSC_RESULT" = "failure" ] && state=unknown_failure
+          if [ -z "$state" ] && { [ "$GSC_RESULT" = "failure" ] || [ "$GSC_RESULT" = "cancelled" ]; }; then state=unknown_failure; fi
           case "$state" in
             ok) recover "$G_TITLE" "- Search Console 読み取り: 取得・保存完了" ;;
             not_configured|"") echo "Search Console: ${state:-$GSC_RESULT}（未設定・スキップは通知も復旧扱いもしない）" ;;
@@ -338,7 +345,7 @@ jobs:
               case "$state" in
                 misconfigured) msg="設定不足（受け渡し先が未設定など）" ;;
                 auth_error) msg="認証/権限エラー（Workload Identity・サービスアカウントのGSC権限を確認）" ;;
-                partial) msg="一部の取得に失敗（再試行後も失敗）" ;;
+                partial) msg="一部の取得に失敗、または登録状態が判定不能" ;;
                 failed) msg="取得に失敗" ;;
                 delivery_error) msg="取得は成功、非公開レポートの保存に失敗" ;;
                 *) msg="不明な失敗（実行ログを確認）" ;;
