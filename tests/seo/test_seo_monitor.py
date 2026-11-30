@@ -73,6 +73,14 @@ class TechnicalAuditTests(unittest.TestCase):
         self.assertEqual(r["warnings"], 0)
         self.assertIn("鵠沼", ta.to_markdown(r, CFG))
 
+    def test_googlebot_wildcard_is_not_reported_as_full_permission(self):
+        site = healthy_site(CFG)
+        base = CFG["base_url"]
+        site[base+"robots.txt"] = HttpResult("r", 200, body=f"User-agent: *\nDisallow: /*?x=$\nSitemap: {base}sitemap.xml\n")
+        r = ta.run_audit(CFG, fetcher(site))
+        self.assertTrue(any(f["check"]=="robots.txt" and f["level"]=="warning" and "ワイルドカード" in f["message"] for f in r["findings"]))
+        self.assertFalse(any(f["check"]=="robots.txt" and "すべてクロール許可" in f["message"] for f in r["findings"]))
+
     def test_detects_each_problem(self):
         site = healthy_site(CFG)
         spots = [s["url"] for s in CFG["spot_pages"]]
