@@ -473,7 +473,7 @@ class PrivateDeliveryTests(unittest.TestCase):
             bin_dir = d / "bin"
             bin_dir.mkdir()
             gh = bin_dir / "gh"
-            gh.write_text("#!/bin/sh\nprintf 'true\\tmain\n'\n", encoding="utf-8")
+            gh.write_text("#!/bin/sh\nprintf 'true\\tmain\\n'\n", encoding="utf-8")
             gh.chmod(0o755)
             env = {k: v for k, v in os.environ.items() if not k.startswith(("SEO_", "GIT_CONFIG_"))}
             env.update(PATH=str(bin_dir) + os.pathsep + env["PATH"], RUNNER_TEMP=str(d),
