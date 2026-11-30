@@ -53,9 +53,10 @@
 4. リポジトリの Variables に `GCP_WORKLOAD_IDENTITY_PROVIDER`（`projects/…/locations/global/workloadIdentityPools/…/providers/…`）と `GCP_SERVICE_ACCOUNT`（メールアドレス）を登録する。
 5. Search Console の `https://kanto.rss7.net/` プロパティ →「設定」→「ユーザーと権限」で、サービスアカウントのメールアドレスを **「制限付き」** で追加する（所有者にはしない）。既存の所有権・プロパティは変更しない。
 6. 受け渡し方式 A または B を設定する。
-7. Actions →「SEO Monitor」→「Run workflow」（main）で手動実行し、Summary の state を確認する。
+7. `GSC_MONITOR_ENABLED` は未設定または `false` のまま、Actions →「SEO Monitor」→「Run workflow」（main）で `auth_probe=true` を指定し、WIF交換のみの成功を確認する。Search Consoleのデータ取得・レポート保存・Issue通知は行わない。専用providerの有効化はレビューと権限境界の確認後に限定する。
+8. 読み取り権限と専用の非公開保存先（必要な場合は限定トークン）を確認し、通常の監視を開始するときだけ `GSC_MONITOR_ENABLED=true` を設定する。通常の手動実行で Summary の state が `ok`、非公開保存先に当日のレポートが存在することを確認する。未設定の間は公開情報の技術監査だけ実行される。
 
-**緊急停止・復旧**: 専用 provider を無効化し、必要に応じて専用サービスアカウントの WIF バインディングと Search Console の追加ユーザーを解除し、専用 PAT を失効させる。既存の pool、サービスアカウント、プロジェクト共通 API、他サイトの認証は変更しない。既存の自動デプロイを停止させないため、main の保護ルールを無断変更しない。
+**緊急停止・復旧**: `GSC_MONITOR_ENABLED=false` に戻してから専用 provider を無効化し、必要に応じて専用サービスアカウントの WIF バインディングと Search Console の追加ユーザーを解除し、専用 PAT を失効させる。既存の pool、サービスアカウント、プロジェクト共通 API、他サイトの認証は変更しない。既存の自動デプロイを停止させないため、main の保護ルールを無断変更しない。
 
 **未確認事項（実認証後に確認）**: 「制限付き」権限で URL検査API と検索アナリティクスAPIの両方が使えるか。使えない場合、レポートと Issue に「権限不足」と出る。そのときだけ「フル」へ変更を検討する。レポートの Search Console 検査画面リンク（`/search-console/inspect?resource_id=…&id=…`）が実際の画面で開けるかも、ログイン状態で確認する。開けない場合に備えて、URL を貼り付ける手順も併記している。
 
