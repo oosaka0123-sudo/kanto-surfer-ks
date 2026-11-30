@@ -124,7 +124,7 @@
     { "id": "tsurigasaki-info", "title": "釣ヶ崎観光案内所", "publisher": "一宮町", "kind": "一次", "url": "https://www.town.ichinomiya.chiba.jp/kankou/1/152.html" },
     { "id": "town-map", "title": "一宮町便利マップ", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/map-ichinomiya" },
     { "id": "beach-closed", "title": "一宮海水浴場の閉鎖について", "publisher": "一宮町", "kind": "一次", "url": "https://www.town.ichinomiya.chiba.jp/kankou/1/162.html" },
-    { "id": "surf-map", "title": "サイクリング＆サーフマップ", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org//cycling-and-surf-map" },
+    { "id": "surf-map", "title": "サイクリング＆サーフマップ", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cycling-and-surf-map" },
     { "id": "surf-school", "title": "サーフィンスクール", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-special/surfin-school" },
     { "id": "sightseeing", "title": "見る（観光スポット）", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-spot/sightseeing/" },
     { "id": "food", "title": "食べる（飲食店）", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-spot/food/" },

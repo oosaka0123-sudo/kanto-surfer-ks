@@ -34,6 +34,12 @@
 .ks-info-page .ks-guide-table thead th{background:rgba(7,40,52,.9);color:#ef977d;font-size:11px;letter-spacing:.08em}
 .ks-info-page .ks-guide-table tbody th{color:#e8f2f4;font-weight:600;width:38%}
 .ks-info-page .ks-guide-tag{display:inline-block;margin-left:4px;padding:0 7px;border:1px solid #497081;border-radius:3px;font-size:10px;color:#9fc8d2;white-space:nowrap}
+.ks-guide-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ks-info-page .ks-guide-emergency{margin:22px 0 0;padding:16px 18px;border:1px solid #c77963;border-left-width:4px;border-radius:4px;background:rgba(7,40,52,.76)}
+.ks-info-page .ks-guide-emergency strong{display:block;color:#f4b49e;font:700 13px/1.6 system-ui,"Yu Gothic",sans-serif;margin:0 0 4px}
+.ks-info-page .ks-guide-emergency p{margin:0;color:#dbeaee;font-size:14px;overflow-wrap:anywhere}
+.ks-info-page .ks-guide-emergency b{color:#fff;font-size:16px}
+.ks-info-page .ks-guide-emergency a{display:block;margin-top:6px;font-size:12px;color:#b7ecf2}
 .ks-info-page .ks-guide-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .ks-info-page .ks-guide-cards li{display:flex;flex-direction:column;gap:7px;border:1px solid #315364;background:rgba(7,40,52,.76);padding:18px 18px 16px;border-radius:4px;min-width:0}
 .ks-info-page .ks-guide-cards strong{color:#eef6f7;font-size:15px;font-weight:600}

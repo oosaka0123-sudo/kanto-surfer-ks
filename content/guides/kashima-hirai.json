@@ -54,7 +54,7 @@
       "items": [
         { "label": "海水浴場の期間", "text": "2026年度の開設は7月18日〜8月16日、遊泳時間は9時〜16時でした。", "src": ["kashima-beach-2026"] },
         { "label": "遊泳エリアとサーフィン", "text": "開設期間中の遊泳時間内は、遊泳エリアでのサーフィンは禁止です（フィンを使わないボディボードは可）。", "src": ["kashima-beach-2026"] },
-        { "label": "禁止行為", "text": "海水浴場ではバーベキュー・火気の使用、砂浜への車両の乗り入れ、許可のないドローンの使用が禁止されています。", "src": ["kashima-beach-2026"] },
+        { "label": "禁止行為", "text": "海水浴場ではバーベキューなどの火気の使用、砂浜への車両の乗り入れ、ドローンの使用が禁止されています。", "src": ["kashima-beach-2026"] },
         { "label": "ライフガード", "text": "開設期間中はNPO法人鹿嶋ライフガードチームが監視します。期間外の監視体制は未確認です。", "src": ["kashima-beach-2026"] },
         { "label": "ヘッドランド", "text": "茨城県は「ヘッドランド周辺は立入禁止・遊泳禁止です！」と案内しています。", "src": ["pref-headland"] },
         { "label": "離岸流", "text": "茨城県警によると、離岸流は秒速2メートル以上といわれています。", "src": ["police-water"] },
@@ -71,7 +71,7 @@
     "food_stay": {
       "cards": [
         { "name": "鹿嶋の名物", "note": "茨城県の観光サイトは「もつ煮」を紹介しています。", "src": ["ibaraki-kashima"] },
-        { "name": "鹿島ハイツスポーツプラザ", "note": "鹿嶋市の施設で、日帰り入浴ができ、宿泊機能もあります（茨城県の観光サイト）。", "src": ["ibaraki-heights"] },
+        { "name": "鹿島ハイツスポーツプラザ", "note": "鹿嶋市にある施設で、日帰り入浴ができ、宿泊施設もあります（茨城県の観光サイト）。", "src": ["ibaraki-heights"] },
         { "name": "宿泊施設の一覧", "note": "鹿嶋市観光協会の宿泊・飲食一覧は今回確認できていません（未確認）。" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
@@ -112,7 +112,7 @@
     { "id": "ibaraki-hirai", "title": "平井海岸（観光いばらき）", "publisher": "観光いばらき（茨城県の観光情報サイト）", "kind": "準一次", "url": "https://www.ibarakiguide.jp/spot.php?mode=detail&code=1266" },
     { "id": "kashima-beach-2026", "title": "令和8年度 海水浴場の開設", "publisher": "鹿嶋市", "kind": "一次", "url": "https://www.city.kashima.ibaraki.jp/site/kankou/63560.html" },
     { "id": "kashima-hirai-page", "title": "平井海水浴場（2023年7月7日更新）", "publisher": "鹿嶋市", "kind": "一次", "url": "https://www.city.kashima.ibaraki.jp/site/kankou/3073.html" },
-    { "id": "kashima-surf", "title": "下津海水浴場・平井海水浴場", "publisher": "鹿嶋市", "kind": "一次", "url": "https://city.kashima.ibaraki.jp/site/kankou/9326.html" },
+    { "id": "kashima-surf", "title": "下津海水浴場・平井海水浴場（2020年2月25日更新）", "publisher": "鹿嶋市", "kind": "一次", "url": "https://city.kashima.ibaraki.jp/site/kankou/9326.html" },
     { "id": "pref-headland", "title": "鹿島灘海岸のヘッドランド", "publisher": "茨城県", "kind": "一次", "url": "https://www.pref.ibaraki.jp/doboku/kasen/coast/070000.html" },
     { "id": "police-water", "title": "水難事故防止", "publisher": "茨城県警察", "kind": "一次", "url": "https://www.pref.ibaraki.jp/kenkei/a01_safety/security/water.html" },
     { "id": "ibaraki-kashima", "title": "鹿嶋市（観光いばらき）", "publisher": "観光いばらき（茨城県の観光情報サイト）", "kind": "準一次", "url": "https://www.ibarakiguide.jp/site/ibaraki-map/east/kashima.html" },

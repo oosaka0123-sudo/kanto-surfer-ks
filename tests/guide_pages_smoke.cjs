@@ -87,6 +87,14 @@ for(const spot of spots){
   }
   assert(html.includes('情報確認日：'),slug+' checked date');
 
+  // Safety: emergency numbers inside the caution section; new-tab links announce themselves.
+  const emergency=at('class="ks-guide-emergency"');
+  assert(emergency>at('id="caution" aria-labelledby')&&emergency<at('id="sightseeing" aria-labelledby'),slug+' emergency block in caution');
+  assert(html.includes('<b>118番</b>')&&html.includes('<b>119番</b>'),slug+' 118/119 numbers');
+  const guideBody=html.slice(at('<div class="ks-guide">'),at('</main>'));
+  for(const m of guideBody.matchAll(/<a [^>]*target="_blank"[^>]*>([\s\S]*?)<\/a>/g)) assert(m[1].includes('新しいタブで開きます'),slug+' new-tab notice');
+  for(const m of html.matchAll(/<a href="#src-(\d+)"([^>]*)>/g)) assert(m[2].includes('aria-label="出典'+m[1]+'"'),slug+' citation label');
+
   // Forbidden content.
   assert(!html.includes('href="#"'),slug+' placeholder link');
   assert(!/kansai\.rss7\.net|nami\.rss7\.net|関西サーファー/.test(html),slug+' Kansai copy');

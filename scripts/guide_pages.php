@@ -15,6 +15,11 @@ declare(strict_types=1);
  */
 
 const GUIDE_SITE = 'https://kanto.rss7.net/';
+/** 118番 is the Japan Coast Guard emergency number (国土交通白書2025 第4節「海上交通における安全対策」, checked 2026-12-01). */
+const GUIDE_EMERGENCY_SOURCE = 'https://www.mlit.go.jp/hakusyo/mlit/r06/hakusho/r07/html/n2643000.html';
+/** Source kind => label shown in the source list. 寄稿 marks contributed articles (the author's view, not an official statement). */
+const GUIDE_SOURCE_KINDS = ['一次' => '一次情報', '準一次' => '準一次情報', '寄稿' => '寄稿記事・寄稿者の見解'];
+const GUIDE_NEW_TAB = '<span class="ks-guide-sr">（新しいタブで開きます）</span>';
 
 /** key => [English label, Japanese heading ({name} is replaced), TOC label, required] */
 function guideSectionDefinitions(): array
@@ -39,6 +44,7 @@ function buildGuidePages(array $spots, string $contentDir): array
     $pages = [];
     foreach ($spots as $spot) {
         $slug = (string)$spot['slug'];
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) guideFail('Invalid guide slug: ' . $slug);
         $path = $contentDir . '/' . $slug . '.json';
         if (!is_file($path)) guideFail('Guide content missing for spot ' . $slug . ': ' . $path);
         $raw = file_get_contents($path);
@@ -72,7 +78,7 @@ function validateGuide(array $guide, array $spot): void
         $id = (string)($source['id'] ?? '');
         if ($id === '' || isset($ids[$id])) guideFail('Duplicate or empty source id in ' . $slug . ': ' . $id);
         if (!preg_match('~^https://[^\s"<>]+$~', (string)($source['url'] ?? ''))) guideFail('Source url must be https: ' . $slug . '/' . $id);
-        if (!in_array($source['kind'] ?? '', ['一次', '準一次'], true)) guideFail('Source kind must be 一次 or 準一次: ' . $slug . '/' . $id);
+        if (!array_key_exists((string)($source['kind'] ?? ''), GUIDE_SOURCE_KINDS)) guideFail('Source kind must be 一次, 準一次 or 寄稿: ' . $slug . '/' . $id);
         if (!is_string($source['title'] ?? null) || !is_string($source['publisher'] ?? null)) guideFail('Source title/publisher required: ' . $slug . '/' . $id);
         $ids[$id] = 0;
     }
@@ -89,6 +95,31 @@ function validateGuide(array $guide, array $spot): void
     if (!is_array($faq) || $faq === []) guideFail('FAQ items required: ' . $slug);
     foreach ($faq as $item) {
         if (!is_string($item['q'] ?? null) || !is_string($item['a'] ?? null)) guideFail('FAQ q/a required: ' . $slug);
+    }
+    // Every rendered text field must be a non-empty string, so a JSON typo fails the build instead of printing blanks.
+    $text = static function ($value, string $where) use ($slug): void {
+        if (!is_string($value) || trim($value) === '') guideFail('Non-empty string required at ' . $where . ' in ' . $slug);
+    };
+    foreach ($guide['badges'] ?? [] as $i => $badge) $text($badge, 'badges[' . $i . ']');
+    foreach ($sections as $key => $section) {
+        if (!is_array($section)) guideFail('Section ' . $key . ' must be an object in ' . $slug);
+        foreach (['intro', 'note'] as $field) if (isset($section[$field])) $text($section[$field], $key . '.' . $field);
+        foreach ($section['items'] ?? [] as $i => $item) {
+            if ($key !== 'faq') $text($item['text'] ?? null, $key . '.items[' . $i . '].text');
+            if (isset($item['label'])) $text($item['label'], $key . '.items[' . $i . '].label');
+        }
+        foreach ($section['cards'] ?? [] as $i => $card) {
+            $text($card['name'] ?? null, $key . '.cards[' . $i . '].name');
+            if (isset($card['note'])) $text($card['note'], $key . '.cards[' . $i . '].note');
+        }
+        foreach ($section['rows'] ?? [] as $i => $row) {
+            $text($row['condition'] ?? null, $key . '.rows[' . $i . '].condition');
+            $text($row['note'] ?? null, $key . '.rows[' . $i . '].note');
+        }
+        foreach ($section['plans'] ?? [] as $i => $plan) {
+            $text($plan['name'] ?? null, $key . '.plans[' . $i . '].name');
+            foreach ($plan['steps'] ?? [] as $j => $step) $text($step['text'] ?? null, $key . '.plans[' . $i . '].steps[' . $j . '].text');
+        }
     }
     // Every cited id must exist, and every listed source must be cited at least once.
     $collect = static function ($node) use (&$collect, &$ids, $slug): void {
@@ -117,7 +148,7 @@ function renderGuidePage(array $guide, array $spot, array $spots): array
         $out = '';
         foreach ($node['src'] ?? [] as $id) {
             $n = $sourceNumbers[(string)$id];
-            $out .= '<sup class="ks-guide-ref">[<a href="#src-' . $n . '">' . $n . '</a>]</sup>';
+            $out .= '<sup class="ks-guide-ref">[<a href="#src-' . $n . '" aria-label="出典' . $n . '">' . $n . '</a>]</sup>';
         }
         return $out;
     };
@@ -177,25 +208,26 @@ function renderGuidePage(array $guide, array $spot, array $spots): array
         if ($key === 'access') {
             $mapUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string)$guide['map']['query']);
             $body .= '<div class="ks-guide-actions">'
-                . '<a class="ks-cta" href="' . h($spotUrl) . '">' . h($name) . 'の最新波予報を見る <span aria-hidden="true">↗</span></a>'
-                . '<a class="ks-guide-map" href="' . h($mapUrl) . '" target="_blank" rel="noopener noreferrer">Googleマップで「' . h((string)$guide['map']['query']) . '」を検索 <span aria-hidden="true">↗</span></a>'
+                . '<a class="ks-cta" href="' . h($spotUrl) . '">' . h($name) . 'の最新波予報を見る <span aria-hidden="true">→</span></a>'
+                . '<a class="ks-guide-map" href="' . h($mapUrl) . '" target="_blank" rel="noopener noreferrer">Googleマップで「' . h((string)$guide['map']['query']) . '」を検索 <span aria-hidden="true">↗</span>' . GUIDE_NEW_TAB . '</a>'
                 . '</div>';
             if (!empty($guide['map']['note'])) $body .= '<p class="ks-guide-small">' . h((string)$guide['map']['note']) . '</p>';
         }
         if (!empty($section['note'])) $body .= '<p class="ks-note">' . h((string)$section['note']) . '</p>';
+        if ($key === 'caution') $body .= renderGuideEmergency();
         $body .= '</section>';
     }
 
     $body .= $open('advertise', 'ADVERTISE WITH US', '掲載募集')
         . '<div class="ks-guide-advertise"><p>' . h($name) . '周辺のサーフショップ、飲食店、宿泊施設などの掲載・スポンサーのご相談をお問い合わせフォームで受け付けています。掲載の可否や条件はご相談のうえでご案内します。現在、このページに有料掲載はありません。</p>'
-        . '<a class="ks-cta" href="' . h($prefix . 'contact/') . '">お問い合わせフォームへ <span aria-hidden="true">↗</span></a></div></section>';
+        . '<a class="ks-cta" href="' . h($prefix . 'contact/') . '">お問い合わせフォームへ <span aria-hidden="true">→</span></a></div></section>';
 
     $body .= $open('guides', 'KANTO SURF GUIDES', '関東のサーフィンガイド') . renderGuideIndex($spots, $slug, $prefix) . '</section>';
 
     $body .= $open('sources', 'SOURCES', '出典・確認日') . '<ol class="ks-guide-sources">';
     foreach ($guide['sources'] as $i => $source) {
-        $body .= '<li id="src-' . ($i + 1) . '"><a href="' . h((string)$source['url']) . '" target="_blank" rel="noopener noreferrer">' . h((string)$source['title']) . '</a>'
-            . '<span>' . h((string)$source['publisher']) . '（' . h((string)$source['kind']) . '情報）／確認日 ' . h((string)($source['checked_at'] ?? $guide['checked_at'])) . '</span></li>';
+        $body .= '<li id="src-' . ($i + 1) . '"><a href="' . h((string)$source['url']) . '" target="_blank" rel="noopener noreferrer">' . h((string)$source['title']) . GUIDE_NEW_TAB . '</a>'
+            . '<span>' . h((string)$source['publisher']) . '（' . h(GUIDE_SOURCE_KINDS[(string)$source['kind']]) . '）／確認日 ' . h((string)($source['checked_at'] ?? $guide['checked_at'])) . '</span></li>';
     }
     $body .= '</ol><p class="ks-guide-small">波の向き・うねり・風の目安は関東サーファーKSの基準設定で、実波との照合を続けています。モデル波高は実際のブレイクサイズではありません。</p></section>';
     $body .= '</div>';
@@ -294,12 +326,20 @@ function renderGuideCards(array $cards, array $sources, callable $refs): string
     $out = '<ul class="ks-guide-cards">';
     foreach ($cards as $card) {
         $first = (string)(($card['src'] ?? [])[0] ?? '');
-        $link = $first !== '' ? '<a href="' . h($urls[$first]) . '" target="_blank" rel="noopener noreferrer">公式情報を見る <span aria-hidden="true">↗</span></a>' : '';
+        $link = $first !== '' ? '<a href="' . h($urls[$first]) . '" target="_blank" rel="noopener noreferrer">公式情報を見る <span aria-hidden="true">↗</span>' . GUIDE_NEW_TAB . '</a>' : '';
         $out .= '<li><strong>' . h((string)$card['name']) . '</strong>'
             . (isset($card['note']) ? '<span>' . h((string)$card['note']) . $refs($card) . '</span>' : '')
             . $link . '</li>';
     }
     return $out . '</ul>';
+}
+
+/** Emergency numbers shown at the end of every caution section. 119 is the national fire/ambulance number. */
+function renderGuideEmergency(): string
+{
+    return '<div class="ks-guide-emergency" role="note"><strong>緊急時の通報先</strong>'
+        . '<p>海の事故や人が流されたときは<b>118番</b>（海上保安庁の緊急通報用電話番号）、けが・急病などの救急は<b>119番</b>に通報してください。'
+        . '<a href="' . h(GUIDE_EMERGENCY_SOURCE) . '" target="_blank" rel="noopener noreferrer">国土交通省：海上交通における安全対策' . GUIDE_NEW_TAB . '</a></p></div>';
 }
 
 function renderGuideCourse(array $plans, callable $refs): string
