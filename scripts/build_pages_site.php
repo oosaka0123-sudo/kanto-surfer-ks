@@ -23,7 +23,7 @@ copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/style
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-foreach (['taito', 'katakai'] as $heroSpot) {
+foreach (['taito', 'katakai', 'yuigahama'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
     foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -554,12 +554,41 @@ function buildYuigahamaHero(): string
     $camera = buildKugenumaTop();
     if (substr_count($markup, $camera) !== 1) fail('Yuigahama camera template mismatch');
     $markup = str_replace($camera, buildYuigahamaCamera(), $markup);
-    // There is no verified Yuigahama-owned hero video yet. Use the existing CSS ocean gradient.
-    $markup = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $markup, 1, $removed);
-    if ($removed !== 1) fail('Yuigahama hero fallback mismatch');
+    $markup = applySpotFullOverlay($markup, 'yuigahama');
+    if (hasFullOverlayMedia('yuigahama')) $markup = deferYuigahamaVideo($markup, false);
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+function deferYuigahamaVideo(string $html, bool $guide): string
+{
+    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/yuigahama-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/yuigahama-hero-muted.mp4"'], $html);
+    $loader = <<<'JS'
+var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;
+function playDeferred(){
+  if(source&&source.dataset.src){source.src=source.dataset.src;delete source.dataset.src;video.load();}
+  video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+  return video.play();
+}
+function queueVideo(){
+  if(queued)return;queued=true;
+  function schedule(){
+    function start(){queued=false;if(!userInteracted&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!(navigator.connection&&navigator.connection.saveData)){playDeferred().catch(sync);}}
+    if("requestIdleCallback" in window)window.requestIdleCallback(start,{timeout:1500});else window.setTimeout(start,300);
+  }
+  if(document.readyState==="complete")schedule();else window.addEventListener("load",schedule,{once:true});
+}
+JS;
+    $html = str_replace('video.playbackRate=0.5;', 'video.playbackRate=0.5;' . "\n" . $loader, $html);
+    if ($guide) {
+        $html = str_replace('else if(!manualPause){video.play().catch(sync);}', 'else if(!manualPause){queueVideo();}', $html);
+        $html = str_replace('manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(sync);', 'userInteracted=true;manualPause=!video.paused;if(manualPause)video.pause();else playDeferred().catch(sync);', $html);
+    } else {
+        $html = str_replace('if(video.paused){video.play().catch(sync);}else{video.pause();}', 'userInteracted=true;if(video.paused){playDeferred().catch(sync);}else{video.pause();}', $html);
+        $html = str_replace('        preference();', '        preference();queueVideo();', $html);
+    }
+    return $html;
 }
 
 function buildYuigahamaCamera(): string
@@ -813,7 +842,7 @@ function chibaPageMeta(string $id): array
 
 function hasFullOverlayMedia(string $id): bool
 {
-    if (!in_array($id, ['taito', 'katakai'], true)) return false;
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
     return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
 }
@@ -834,6 +863,14 @@ function buildChibaHero(array $spot): string
     </section>';
     $html = str_replace($camera, $cameraHtml, $html);
     $overlaySpot = (string)$spot['id'];
+    $html = applySpotFullOverlay($html, $overlaySpot);
+    $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
+    $html = str_replace('鵠沼', h($name), $html);
+    return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
+}
+
+function applySpotFullOverlay(string $html, string $overlaySpot): string
+{
     if (hasFullOverlayMedia($overlaySpot)) {
         $html = str_replace(
             ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '<p class="kugenuma-video-hero__eyebrow">'],
@@ -920,9 +957,7 @@ function buildChibaHero(array $spot): string
         $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $removed);
         if ($removed !== 1) fail('Chiba hero video removal failed');
     }
-    $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
-    $html = str_replace('鵠沼', h($name), $html);
-    return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
+    return $html;
 }
 
 function buildChibaWindy(array $spot): string
@@ -1062,11 +1097,19 @@ function buildInfoPage(
     $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
     $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
     $extraHead = (string)($options['extra_head'] ?? '');
-    $guideOverlay = $slug === 'guides/katakai' && hasFullOverlayMedia('katakai');
+    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', default => '' };
+    $guideOverlay = $guideSpot !== '' && hasFullOverlayMedia($guideSpot);
     $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
     if ($guideOverlay) {
-        $extraHead .= katakaiGuideOverlayStyles();
-        $mainContent = katakaiGuideOverlay($heading, $relativePrefix) . '<div id="guide-content" tabindex="-1">' . $leadNav . $body . '</div>';
+        $guideStyles = katakaiGuideOverlayStyles();
+        $guideHero = katakaiGuideOverlay($heading, $relativePrefix);
+        if ($guideSpot === 'yuigahama') {
+            $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
+            $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true);
+        }
+        $extraHead .= $guideStyles;
+        $mainContent = $guideHero . '<div id="guide-content" tabindex="-1">' . $leadNav . $body . '</div>';
     }
     $spotNavLinks = buildSpotNavigationLinks($spots, $relativePrefix);
     $styleVersion = substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/styles.css'), 0, 12);
