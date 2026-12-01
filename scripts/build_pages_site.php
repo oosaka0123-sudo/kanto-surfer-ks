@@ -23,7 +23,7 @@ copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/style
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-foreach (['taito', 'katakai', 'yuigahama'] as $heroSpot) {
+foreach (['taito', 'katakai', 'yuigahama', 'onjuku'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
     foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -580,9 +580,9 @@ function hasYuigahamaForecastMedia(): bool
     return $video && $poster;
 }
 
-function deferYuigahamaVideo(string $html, bool $guide): string
+function deferYuigahamaVideo(string $html, bool $guide, string $spot = 'yuigahama'): string
 {
-    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/yuigahama-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/yuigahama-hero-muted.mp4"'], $html);
+    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/' . $spot . '-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/' . $spot . '-hero-muted.mp4"'], $html);
     $loader = <<<'JS'
 var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;
 function playDeferred(){
@@ -861,7 +861,7 @@ function chibaPageMeta(string $id): array
 
 function hasFullOverlayMedia(string $id): bool
 {
-    if (!in_array($id, ['taito', 'katakai', 'yuigahama'], true)) return false;
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
     return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
 }
@@ -883,6 +883,9 @@ function buildChibaHero(array $spot): string
     $html = str_replace($camera, $cameraHtml, $html);
     $overlaySpot = (string)$spot['id'];
     $html = applySpotFullOverlay($html, $overlaySpot);
+    if ($overlaySpot === 'onjuku' && hasFullOverlayMedia($overlaySpot)) {
+        $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
