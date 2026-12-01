@@ -13,6 +13,12 @@ const site='https://kanto.rss7.net/';
 // Kansai KS editorial order (白兎型); roadside is optional, the last three are generated for every guide.
 const order=['access','parking','wave','swell','level','caution','sightseeing','roadside','food_stay','course','faq','advertise','guides','sources'];
 const titles=new Set(),descriptions=new Set();
+const overlayMedia=['taito-guide-hero-muted.mp4','taito-guide-hero-poster.jpg'];
+const sourceMedia=overlayMedia.map(name=>fs.existsSync(path.join(repo,'media',name)));
+assert(sourceMedia.every(x=>x===sourceMedia[0]),'complete Taito guide media pair');
+const hasGuideOverlay=sourceMedia[0];
+const hash=(file)=>require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
 
 for(const spot of spots){
   const slug=spot.slug,name=spot.display_name;
@@ -39,6 +45,17 @@ for(const spot of spots){
   assert(!html.includes('og:image'),slug+' no unverified OG image');
   assert(!/<img\b/.test(html),slug+' no images without verified rights');
 
+  // Guide overlay is isolated to Taito and activated only by the verified media pair.
+  const overlay=slug==='taito'&&hasGuideOverlay;
+  assert.equal(html.includes('id="ks-taito-guide-overlay"'),overlay,slug+' guide overlay scope');
+  assert.equal(html.includes('class="ks-taito-guide-hero"'),overlay,slug+' guide hero scope');
+  if(overlay){
+    assert(html.includes('data-src="../../media/taito-guide-hero-muted.mp4"')&&html.includes('poster="../../media/taito-guide-hero-poster.jpg"'),slug+' guide media paths');
+    assert(html.includes('video.defaultPlaybackRate=.5;video.playbackRate=.5;'),slug+' half-speed');
+    assert(html.includes('href="#guide-start"')&&html.includes('id="guide-start"'),slug+' hero anchor');
+    assert(html.includes('MutationObserver(update)')&&html.includes('IntersectionObserver'),slug+' overlay keyboard and reveals');
+    assert(html.includes('背景はイメージ映像（ライブではありません）'),slug+' footage label');
+  }
   // Shared Kanto header/footer and scoped styles.
   assert(html.includes('class="site-header"')&&html.includes('class="site-footer"'),slug+' shared header/footer');
   assert(html.includes('id="ks-info-styles"')&&html.includes('id="ks-guide-styles"'),slug+' scoped CSS');
@@ -125,6 +142,12 @@ for(const spot of spots){
   assert(spotHtml.indexOf('class="spot-guide-link"')>spotHtml.indexOf('-access-map"'),slug+' guide link after access map');
 }
 
+for(const name of overlayMedia){
+  const deployed=path.join(root,'media',name);
+  assert.equal(fs.existsSync(deployed),hasGuideOverlay,'guide asset copy scope '+name);
+  if(hasGuideOverlay)assert.equal(hash(deployed),hash(path.join(repo,'media',name)),'guide asset byte identity '+name);
+}
+for(const spot of spots)assert(!fs.readFileSync(path.join(root,'spots',spot.slug,'index.html'),'utf8').includes('taito-guide-hero-muted.mp4'),'forecast video remains independent '+spot.slug);
 // Sitemap: original 13 URLs first and unchanged, then 9 guides.
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
