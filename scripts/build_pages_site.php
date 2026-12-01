@@ -34,6 +34,11 @@ if (hasYuigahamaForecastMedia()) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
 }
+if (hasOnjukuGuideMedia()) {
+    foreach (['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
 atomicWrite($outputDir . '/.nojekyll', '');
 atomicWrite($outputDir . '/CNAME', "kanto.rss7.net\n");
 atomicWrite(
@@ -569,6 +574,15 @@ function buildYuigahamaHero(): string
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+function hasOnjukuGuideMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $video = is_file($media . 'onjuku-guide-hero.mp4');
+    $poster = is_file($media . 'onjuku-guide-poster.jpg');
+    if ($video !== $poster) fail('Incomplete Onjuku guide-only media');
+    return $video && $poster;
 }
 
 function hasYuigahamaForecastMedia(): bool
@@ -1119,8 +1133,8 @@ function buildInfoPage(
     $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
     $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
     $extraHead = (string)($options['extra_head'] ?? '');
-    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', default => '' };
-    $guideOverlay = $guideSpot !== '' && hasFullOverlayMedia($guideSpot);
+    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', default => '' };
+    $guideOverlay = $guideSpot === 'onjuku' ? hasOnjukuGuideMedia() : ($guideSpot !== '' && hasFullOverlayMedia($guideSpot));
     $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
     if ($guideOverlay) {
         $guideStyles = katakaiGuideOverlayStyles();
@@ -1129,6 +1143,22 @@ function buildInfoPage(
             $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
             $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
             $guideHero = deferYuigahamaVideo($guideHero, true);
+        } elseif ($guideSpot === 'onjuku') {
+            $guideStyles = str_replace(['katakai', 'onjuku-hero-poster.jpg'], ['onjuku', 'onjuku-guide-poster.jpg'], $guideStyles);
+            $guideStyles = str_replace('onjuku-hero-poster.jpg', 'onjuku-guide-poster.jpg', $guideStyles);
+            $guideStyles = str_replace('</style>', <<<'HTML'
+@media(prefers-reduced-motion:no-preference){
+  .ks-onjuku-guide-hero video{animation:onjuku-guide-pan-right 32s ease-in-out infinite alternate;animation-play-state:paused;transform:translateX(-3%) scale(1.08);will-change:transform}
+  .ks-onjuku-guide-hero.ks-video-playing video{animation-play-state:running}
+  @keyframes onjuku-guide-pan-right{from{transform:translateX(-3%) scale(1.08)}to{transform:translateX(3%) scale(1.08)}}
+}
+</style>
+HTML
+, $guideStyles);
+            $guideHero = str_replace(['katakai', '片貝'], ['onjuku', '御宿'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true, 'onjuku');
+            $guideHero = str_replace(['onjuku-hero-muted.mp4', 'onjuku-hero-poster.jpg'], ['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'], $guideHero);
+            $guideHero = str_replace('function sync(){toggle.textContent=', 'function sync(){hero.classList.toggle("ks-video-playing",!video.paused);toggle.textContent=', $guideHero);
         }
         $extraHead .= $guideStyles;
         $mainContent = $guideHero . '<div id="guide-content" tabindex="-1">' . $leadNav . $body . '</div>';
