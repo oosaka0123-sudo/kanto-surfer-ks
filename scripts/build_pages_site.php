@@ -23,7 +23,7 @@ copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/style
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-foreach (['taito', 'katakai', 'yuigahama', 'onjuku'] as $heroSpot) {
+foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
     foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -875,7 +875,7 @@ function chibaPageMeta(string $id): array
 
 function hasFullOverlayMedia(string $id): bool
 {
-    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku'], true)) return false;
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
     return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
 }
@@ -897,7 +897,7 @@ function buildChibaHero(array $spot): string
     $html = str_replace($camera, $cameraHtml, $html);
     $overlaySpot = (string)$spot['id'];
     $html = applySpotFullOverlay($html, $overlaySpot);
-    if ($overlaySpot === 'onjuku' && hasFullOverlayMedia($overlaySpot)) {
+    if (in_array($overlaySpot, ['onjuku', 'ichinomiya'], true) && hasFullOverlayMedia($overlaySpot)) {
         $html = deferYuigahamaVideo($html, false, $overlaySpot);
     }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
