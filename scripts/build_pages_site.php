@@ -866,6 +866,8 @@ function buildChibaHero(array $spot): string
       <script>(function(){
         var button=document.querySelector(".taito-motion-toggle"), video=document.querySelector(".kugenuma-video-hero video");
         if(!button||!video)return;
+        video.defaultPlaybackRate=0.5;
+        video.playbackRate=0.5;
         var motion=window.matchMedia("(prefers-reduced-motion: reduce)");
         function sync(){button.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
         function preference(){if(motion.matches){video.pause();button.hidden=true;}else{button.hidden=false;sync();}}
