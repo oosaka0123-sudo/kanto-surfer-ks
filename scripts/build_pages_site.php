@@ -23,7 +23,7 @@ copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/style
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya'] as $heroSpot) {
+foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
     foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -699,8 +699,14 @@ function buildIbarakiHero(array $spot): string
     $camera = buildKugenumaTop();
     if (substr_count($html, $camera) !== 1) fail('Ibaraki hero camera replacement mismatch');
     $html = str_replace($camera, buildIbarakiCamera($spot), $html);
-    $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $count);
-    if ($count !== 1) fail('Ibaraki hero must not reuse Kugenuma video');
+    $overlaySpot = (string)$spot['id'];
+    if ($overlaySpot === 'oarai_onuki' && hasFullOverlayMedia($overlaySpot)) {
+        $html = applySpotFullOverlay($html, $overlaySpot);
+        $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    } else {
+        $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $count);
+        if ($count !== 1) fail('Ibaraki hero must not reuse Kugenuma video');
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $region . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     $html = str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
@@ -875,7 +881,7 @@ function chibaPageMeta(string $id): array
 
 function hasFullOverlayMedia(string $id): bool
 {
-    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya'], true)) return false;
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
     return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
 }
