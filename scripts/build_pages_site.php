@@ -580,9 +580,9 @@ function hasYuigahamaForecastMedia(): bool
     return $video && $poster;
 }
 
-function deferYuigahamaVideo(string $html, bool $guide): string
+function deferYuigahamaVideo(string $html, bool $guide, string $spot = 'yuigahama'): string
 {
-    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/yuigahama-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/yuigahama-hero-muted.mp4"'], $html);
+    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/' . $spot . '-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/' . $spot . '-hero-muted.mp4"'], $html);
     $loader = <<<'JS'
 var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;
 function playDeferred(){
@@ -883,6 +883,9 @@ function buildChibaHero(array $spot): string
     $html = str_replace($camera, $cameraHtml, $html);
     $overlaySpot = (string)$spot['id'];
     $html = applySpotFullOverlay($html, $overlaySpot);
+    if ($overlaySpot === 'onjuku' && hasFullOverlayMedia($overlaySpot)) {
+        $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
