@@ -22,7 +22,7 @@ copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
- // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
+// Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
 if (hasTaitoHeroMedia()) {
     foreach (['taito-hero-muted.mp4', 'taito-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -833,17 +833,20 @@ function buildChibaHero(array $spot): string
     $html = str_replace($camera, $cameraHtml, $html);
     if ((string)$spot['id'] === 'taito' && hasTaitoHeroMedia()) {
         $html = str_replace(
-            ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '</video>'],
+            ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '<p class="kugenuma-video-hero__eyebrow">'],
             ['taito-hero-muted.mp4', '<video poster="../../media/taito-hero-poster.jpg" autoplay muted loop playsinline', '
         .kugenuma-video-hero{background:#082331 url("../../media/taito-hero-poster.jpg") center/cover no-repeat}
         .kugenuma-video-hero video{object-position:56% center}
-        .taito-motion-toggle{position:absolute;right:16px;bottom:12px;z-index:2;padding:8px 12px;color:#fff;background:rgba(4,20,29,.82);border:1px solid rgba(255,255,255,.7);border-radius:4px;font:inherit;font-size:12px;cursor:pointer}
+        .taito-motion-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 16px;color:#fff;font-size:12px;text-shadow:0 1px 5px #000}
+        .taito-motion-toggle{min-height:44px;padding:8px 12px;color:#fff;background:#102d3a;border:1px solid rgba(255,255,255,.7);border-radius:4px;font:inherit;font-size:12px;cursor:pointer}
+        .taito-motion-toggle[hidden]{display:none}
         .taito-motion-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
         @media(prefers-reduced-motion:reduce){.taito-motion-toggle{display:none}}
-      </style>', '</video>
-      <button type="button" class="taito-motion-toggle" hidden>背景動画を停止</button>
+      </style>', '<div class="taito-motion-controls"><span>背景はイメージ映像（ライブではありません）</span>
+      <button type="button" class="taito-motion-toggle" hidden>背景動画を停止</button></div>
       <script>(function(){
-        var button=document.querySelector(".taito-motion-toggle"), video=button.previousElementSibling;
+        var button=document.querySelector(".taito-motion-toggle"), video=document.querySelector(".kugenuma-video-hero video");
+        if(!button||!video)return;
         var motion=window.matchMedia("(prefers-reduced-motion: reduce)");
         function sync(){button.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
         function preference(){if(motion.matches){video.pause();button.hidden=true;}else{button.hidden=false;sync();}}
@@ -852,7 +855,7 @@ function buildChibaHero(array $spot): string
         if(motion.addEventListener) motion.addEventListener("change",preference);
         else if(motion.addListener) motion.addListener(preference);
         preference();
-      })();</script>'],
+      })();</script><p class="kugenuma-video-hero__eyebrow">'],
             $html
         );
     } else {
