@@ -555,9 +555,40 @@ function buildYuigahamaHero(): string
     if (substr_count($markup, $camera) !== 1) fail('Yuigahama camera template mismatch');
     $markup = str_replace($camera, buildYuigahamaCamera(), $markup);
     $markup = applySpotFullOverlay($markup, 'yuigahama');
+    if (hasFullOverlayMedia('yuigahama')) $markup = deferYuigahamaVideo($markup, false);
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+function deferYuigahamaVideo(string $html, bool $guide): string
+{
+    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/yuigahama-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/yuigahama-hero-muted.mp4"'], $html);
+    $loader = <<<'JS'
+var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;
+function playDeferred(){
+  if(source&&source.dataset.src){source.src=source.dataset.src;delete source.dataset.src;video.load();}
+  video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+  return video.play();
+}
+function queueVideo(){
+  if(queued)return;queued=true;
+  function schedule(){
+    function start(){queued=false;if(!userInteracted&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!(navigator.connection&&navigator.connection.saveData)){playDeferred().catch(sync);}}
+    if("requestIdleCallback" in window)window.requestIdleCallback(start,{timeout:1500});else window.setTimeout(start,300);
+  }
+  if(document.readyState==="complete")schedule();else window.addEventListener("load",schedule,{once:true});
+}
+JS;
+    $html = str_replace('video.playbackRate=0.5;', 'video.playbackRate=0.5;' . "\n" . $loader, $html);
+    if ($guide) {
+        $html = str_replace('else if(!manualPause){video.play().catch(sync);}', 'else if(!manualPause){queueVideo();}', $html);
+        $html = str_replace('manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(sync);', 'userInteracted=true;manualPause=!video.paused;if(manualPause)video.pause();else playDeferred().catch(sync);', $html);
+    } else {
+        $html = str_replace('if(video.paused){video.play().catch(sync);}else{video.pause();}', 'userInteracted=true;if(video.paused){playDeferred().catch(sync);}else{video.pause();}', $html);
+        $html = str_replace('        preference();', '        preference();queueVideo();', $html);
+    }
+    return $html;
 }
 
 function buildYuigahamaCamera(): string
@@ -1075,6 +1106,7 @@ function buildInfoPage(
         if ($guideSpot === 'yuigahama') {
             $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
             $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true);
         }
         $extraHead .= $guideStyles;
         $mainContent = $guideHero . '<div id="guide-content" tabindex="-1">' . $leadNav . $body . '</div>';
