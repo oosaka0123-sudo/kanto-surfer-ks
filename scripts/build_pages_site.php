@@ -29,6 +29,11 @@ foreach (['taito', 'katakai', 'yuigahama'] as $heroSpot) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
 }
+if (hasYuigahamaForecastMedia()) {
+    foreach (['yuigahama-forecast-hero.mp4', 'yuigahama-forecast-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
 atomicWrite($outputDir . '/.nojekyll', '');
 atomicWrite($outputDir . '/CNAME', "kanto.rss7.net\n");
 atomicWrite(
@@ -555,10 +560,24 @@ function buildYuigahamaHero(): string
     if (substr_count($markup, $camera) !== 1) fail('Yuigahama camera template mismatch');
     $markup = str_replace($camera, buildYuigahamaCamera(), $markup);
     $markup = applySpotFullOverlay($markup, 'yuigahama');
-    if (hasFullOverlayMedia('yuigahama')) $markup = deferYuigahamaVideo($markup, false);
+    if (hasFullOverlayMedia('yuigahama')) {
+        $markup = deferYuigahamaVideo($markup, false);
+        if (hasYuigahamaForecastMedia()) {
+            $markup = str_replace(['yuigahama-hero-muted.mp4', 'yuigahama-hero-poster.jpg'], ['yuigahama-forecast-hero.mp4', 'yuigahama-forecast-poster.jpg'], $markup);
+        }
+    }
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+function hasYuigahamaForecastMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $video = is_file($media . 'yuigahama-forecast-hero.mp4');
+    $poster = is_file($media . 'yuigahama-forecast-poster.jpg');
+    if ($video !== $poster) fail('Incomplete Yuigahama forecast-only media');
+    return $video && $poster;
 }
 
 function deferYuigahamaVideo(string $html, bool $guide): string
