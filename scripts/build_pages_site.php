@@ -900,6 +900,25 @@ function buildChibaHero(array $spot): string
     if (in_array($overlaySpot, ['onjuku', 'ichinomiya'], true) && hasFullOverlayMedia($overlaySpot)) {
         $html = deferYuigahamaVideo($html, false, $overlaySpot);
     }
+    if ($overlaySpot === 'ichinomiya' && hasFullOverlayMedia($overlaySpot)) {
+        $html = str_replace('</style>', <<<'CSS'
+        /* Portrait framing: retain the entire 16:9 picture, not a cropped close-up. */
+        @media(max-width:767px) and (orientation:portrait){
+          .kugenuma-video-hero:after{background-position:center;background-size:cover;filter:blur(24px) brightness(.72);transform:scale(1.08);transform-origin:center top}
+          .kugenuma-video-hero video{inset:88px 0 auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;object-position:center;z-index:-2;mask-image:linear-gradient(to bottom,#000 0%,#000 86%,transparent 100%)}
+          .ichinomiya-opening{justify-content:flex-end;padding-top:calc(88px + 56.25vw + 20px);padding-bottom:28px;gap:12px}
+          .ichinomiya-opening .kugenuma-video-hero__title{font-size:clamp(30px,8vw,42px)}
+          .kugenuma-video-hero:before{background:linear-gradient(180deg,rgba(2,14,23,.22),transparent 20%,transparent 33%,rgba(2,14,23,.38) 55%,rgba(2,14,23,.78))}
+          .kugenuma-video-hero .ichinomiya-mobile-poster{position:absolute;inset:88px 0 auto;width:100%;aspect-ratio:16/9;background:url("../../media/ichinomiya-hero-poster.jpg") center/contain no-repeat;z-index:-2;mask-image:linear-gradient(to bottom,#000 0%,#000 86%,transparent 100%)}
+          .kugenuma-video-hero:has(video.ks-frame-playing) .ichinomiya-mobile-poster{visibility:hidden}
+        }
+        @media(min-width:768px),(orientation:landscape){.ichinomiya-mobile-poster{display:none}}
+        </style>
+CSS
+        , $html);
+        $html = str_replace('<video poster="../../media/ichinomiya-hero-poster.jpg"', '<div class="ichinomiya-mobile-poster" aria-hidden="true"></div><video poster="../../media/ichinomiya-hero-poster.jpg"', $html);
+        $html = str_replace('function sync(){button.textContent=', 'function sync(){video.classList.toggle("ks-frame-playing",video.readyState>=2&&!video.paused);button.textContent=', $html);
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
