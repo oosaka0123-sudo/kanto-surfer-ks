@@ -1244,6 +1244,52 @@ main.ks-guide-overlay-page{width:100%;max-width:none;padding:0 0 72px;margin:0}
 .ks-katakai-guide-hero a:focus-visible,.ks-katakai-guide-hero button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){.ks-katakai-guide-hero h1,.ks-katakai-guide-hero .ks-overlay-eyebrow{animation:katakai-guide-enter .8s ease-out both}@keyframes katakai-guide-enter{from{opacity:.2;transform:translateY(14px)}to{opacity:1;transform:none}}.ks-guide-overlay-page .ks-reveal-pending{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}.ks-guide-overlay-page .ks-reveal-pending.ks-revealed{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ks-katakai-guide-hero video,.ks-katakai-guide-hero button{display:none}}
+/* From Uiverse.io by gsperandio - https://uiverse.io/gsperandio/shaggy-kangaroo-12
+MIT License, Copyright (c) gsperandio (Gustavo Sperandio)
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+.ks-guide-overlay-page .ks-uiverse-loader{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:60px;height:120px;font-size:5px;pointer-events:none;z-index:1}
+.ks-guide-overlay-page .ks-uiverse-loader[hidden]{display:none}
+.ks-uiverse-loader .ks-uiverse-cubes{position:absolute;top:50%;left:50%;transform-style:preserve-3d}
+.ks-uiverse-loader .ks-uiverse-loop{transform:rotateX(-35deg) rotateY(-45deg) translateZ(1.5625em)}
+@keyframes ks-uiverse-cube-scale{to{transform:scale3d(.2,.2,.2)}}
+.ks-uiverse-loader .ks-uiverse-item{margin:-1.5625em;width:3.125em;height:3.125em;transform-origin:50% 50% -1.5625em;box-shadow:0 0 .125em currentColor;background:currentColor;animation:ks-uiverse-cube-scale .6s cubic-bezier(.45,.03,.51,.95) infinite alternate}
+.ks-uiverse-loader .ks-uiverse-item:before,.ks-uiverse-loader .ks-uiverse-item:after{position:absolute;width:inherit;height:inherit;transform-origin:0 100%;box-shadow:inherit;background:currentColor;content:""}
+.ks-uiverse-loader .ks-uiverse-item:before{bottom:100%;transform:rotateX(90deg)}
+.ks-uiverse-loader .ks-uiverse-item:after{left:100%;transform:rotateY(90deg)}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1){margin-top:6.25em;color:#fe1e52;animation-delay:-1.2s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1):before{color:#ff6488}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1):after{color:#ff416d}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2){margin-top:3.125em;color:#fe4252;animation-delay:-1s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2):before{color:#ff8892}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2):after{color:#ff6572}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3){margin-top:0em;color:#fe6553;animation-delay:-0.8s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3):before{color:#ffa499}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3):after{color:#ff8476}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4){margin-top:-3.125em;color:#fe8953;animation-delay:-0.6s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4):before{color:#ffb999}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4):after{color:#ffa176}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5){margin-top:-6.25em;color:#feac54;animation-delay:-0.4s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5):before{color:#ffce9a}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5):after{color:#ffbd77}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6){margin-top:-9.375em;color:#fed054;animation-delay:-0.2s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6):before{color:#ffe49a}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6):after{color:#ffda77}
+@media(prefers-reduced-motion:reduce){.ks-guide-overlay-page .ks-uiverse-loader{display:none}}
 </style>
 HTML;
 }
@@ -1252,6 +1298,8 @@ function katakaiGuideOverlay(string $heading, string $relativePrefix): string
 {
     $hero = '<section class="ks-katakai-guide-hero" aria-label="片貝サーフィンガイド">'
         . '<video muted loop playsinline preload="none" poster="../../media/katakai-hero-poster.jpg" aria-hidden="true" disablepictureinpicture><source src="../../media/katakai-hero-muted.mp4" type="video/mp4"></video>'
+        . '<!-- From Uiverse.io by gsperandio - https://uiverse.io/gsperandio/shaggy-kangaroo-12
+MIT License, Copyright (c) gsperandio (Gustavo Sperandio) --><div class="ks-uiverse-loader" hidden aria-hidden="true"><div class="ks-uiverse-loop ks-uiverse-cubes"><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div></div></div>'
         . '<p class="ks-overlay-eyebrow">KANTO SURFER KS / SURF GUIDE</p><h1>' . h($heading) . '</h1>'
         . '<div class="ks-overlay-links"><a href="#guide-content">ガイドを見る ↓</a><a href="' . h($relativePrefix) . 'spots/katakai/">波予報を見る →</a></div>'
         . '<p class="ks-overlay-note">背景はイメージ映像（ライブではありません）</p><button type="button" hidden>背景動画を再生</button></section>';
@@ -1259,6 +1307,21 @@ function katakaiGuideOverlay(string $heading, string $relativePrefix): string
 <script>(function(){
   var hero=document.querySelector(".ks-katakai-guide-hero"), video=hero.querySelector("video"), toggle=hero.querySelector("button");
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)"), manualPause=false;
+  // Non-blocking video loading indicator; never delays access to the guide.
+  var cubeLoader=hero.querySelector(".ks-uiverse-loader"), cubeShowTimer=0, cubeStopTimer=0;
+  function hideCubeLoader(){clearTimeout(cubeShowTimer);clearTimeout(cubeStopTimer);cubeShowTimer=0;cubeStopTimer=0;cubeLoader.hidden=true;}
+  function showCubeLoader(){
+    if(reduced.matches||video.paused||video.error||video.readyState>=3||cubeShowTimer||!cubeLoader.hidden)return;
+    cubeShowTimer=setTimeout(function(){
+      cubeShowTimer=0;
+      if(reduced.matches||video.paused||video.error||video.readyState>=3)return;
+      cubeLoader.hidden=false;
+      cubeStopTimer=setTimeout(hideCubeLoader,5000);
+    },180);
+  }
+  ["play","waiting"].forEach(function(name){video.addEventListener(name,showCubeLoader);});
+  ["playing","canplay","pause","ended","error","abort","emptied"].forEach(function(name){video.addEventListener(name,hideCubeLoader);});
+  if(reduced.addEventListener)reduced.addEventListener("change",hideCubeLoader);else if(reduced.addListener)reduced.addListener(hideCubeLoader);
   video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
   function sync(){toggle.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
   function apply(){toggle.hidden=reduced.matches;if(reduced.matches){video.pause();}else if(!manualPause){video.play().catch(sync);}sync();}
