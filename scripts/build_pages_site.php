@@ -835,8 +835,27 @@ function buildChibaHero(array $spot): string
         $html = str_replace(
             ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '<p class="kugenuma-video-hero__eyebrow">'],
             ['taito-hero-muted.mp4', '<video poster="../../media/taito-hero-poster.jpg" autoplay muted loop playsinline', '
-        .kugenuma-video-hero{background:#082331 url("../../media/taito-hero-poster.jpg") center/cover no-repeat}
-        .kugenuma-video-hero video{object-position:56% center}
+        .kugenuma-video-hero{padding:0 16px 32px;background:#082331}
+        .kugenuma-video-hero:after{content:"";position:absolute;inset:0 0 auto;height:100svh;background:url("../../media/taito-hero-poster.jpg") 56% center/cover no-repeat;z-index:-3}
+        .kugenuma-video-hero:before{height:100svh;bottom:auto;background:linear-gradient(180deg,rgba(2,14,23,.45),rgba(2,14,23,.25) 42%,rgba(2,14,23,.7))}
+        .kugenuma-video-hero video{height:100svh;object-position:56% center}
+        .taito-opening{min-height:100svh;padding:112px 0 28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:16px;position:relative}
+        .taito-opening .kugenuma-video-hero__title{font-size:clamp(40px,8vw,76px);margin:0;line-height:1.18;letter-spacing:.08em}
+        .taito-opening .kugenuma-video-hero__eyebrow{order:-1;margin:0;color:#fff;letter-spacing:.18em;font-size:12px}
+        .taito-opening .kugenuma-video-hero__lead{max-width:32em;margin:0;font-size:clamp(13px,2.7vw,16px);line-height:1.65}
+        .taito-opening .taito-motion-controls{order:2;justify-content:center;margin:8px 0 0}
+        .taito-opening .taito-opening-scroll{order:3;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 24px;border:1px solid rgba(255,255,255,.8);border-radius:3px;color:#fff;background:rgba(4,20,29,.62);text-decoration:none;font:600 14px/1.4 "Yu Gothic",sans-serif}
+        .taito-opening-scroll:focus-visible{outline:2px solid #fff;outline-offset:4px}
+        #advice-title{scroll-margin-top:110px}
+        body:has(.taito-opening) .site-header .site-menu:not([hidden]){position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;padding:100px clamp(24px,8vw,120px) 32px;border:0;border-radius:0;box-shadow:none;overflow-y:auto;overscroll-behavior:contain;background:#082331;z-index:1}
+        body:has(.taito-opening) .site-header .menu-button{position:relative;z-index:2}
+        body:has(.taito-opening) .site-header:has(.menu-button[aria-expanded="true"]) .brand{position:relative;z-index:2;pointer-events:none}
+        body:has(.taito-opening) .site-menu a{font-size:clamp(16px,2.2vw,24px);min-height:44px;padding:12px 8px}
+        body:has(.taito-opening) .menu-spot-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+        body:has(.taito-opening) .menu-group-label{grid-column:1/-1}
+        @media(min-width:760px){body:has(.taito-opening) .menu-spot-group{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        @media(max-width:520px){.taito-opening{padding:88px 0 24px;gap:14px}.taito-opening .kugenuma-video-hero__title{font-size:clamp(36px,9.5vw,48px)}}
+        @media(prefers-reduced-motion:no-preference){.taito-opening .kugenuma-video-hero__title,.taito-opening .kugenuma-video-hero__eyebrow,.taito-opening .kugenuma-video-hero__lead{animation:taito-enter .8s cubic-bezier(.22,1,.36,1) both}.taito-opening .kugenuma-video-hero__lead{animation-delay:.12s}@keyframes taito-enter{from{opacity:.2;transform:translateY(14px)}to{opacity:1;transform:none}}}
         .taito-motion-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 16px;color:#fff;font-size:12px;text-shadow:0 1px 5px #000}
         .taito-motion-toggle{min-height:44px;padding:8px 12px;color:#fff;background:#102d3a;border:1px solid rgba(255,255,255,.7);border-radius:4px;font:inherit;font-size:12px;cursor:pointer}
         .taito-motion-toggle[hidden]{display:none}
@@ -855,7 +874,39 @@ function buildChibaHero(array $spot): string
         if(motion.addEventListener) motion.addEventListener("change",preference);
         else if(motion.addListener) motion.addListener(preference);
         preference();
+        document.addEventListener("DOMContentLoaded",function(){
+          var menu=document.getElementById("site-menu"), trigger=document.querySelector(".menu-button");
+          if(!menu||!trigger)return;
+          var open=false, priorOverflow="", blocked=[];
+          function update(){
+            var next=!menu.hidden;if(next===open)return;open=next;
+            if(open){
+              priorOverflow=document.documentElement.style.overflow;
+              document.documentElement.style.overflow="hidden";
+              blocked=Array.from(document.querySelectorAll("main,footer,.site-header .brand,.site-header .sns-buttons")).map(function(el){var old=el.inert;el.inert=true;return [el,old];});
+              (menu.querySelector("a[href]")||trigger).focus({preventScroll:true});
+            }else{
+              document.documentElement.style.overflow=priorOverflow;
+              blocked.forEach(function(pair){pair[0].inert=pair[1];});blocked=[];
+              trigger.focus({preventScroll:true});
+            }
+          }
+          new MutationObserver(update).observe(menu,{attributes:true,attributeFilter:["hidden"]});
+          document.addEventListener("keydown",function(e){
+            if(!open||e.key!=="Tab")return;
+            var nodes=[trigger].concat(Array.from(menu.querySelectorAll("a[href]")));
+            var index=nodes.indexOf(document.activeElement);
+            if(index<0||(!e.shiftKey&&index===nodes.length-1)||(e.shiftKey&&index===0)){
+              e.preventDefault();nodes[e.shiftKey?nodes.length-1:0].focus();
+            }
+          });
+        });
       })();</script><p class="kugenuma-video-hero__eyebrow">'],
+            $html
+        );
+        $html = str_replace(
+            ['<h1 class="kugenuma-video-hero__title">', '<div class="kugenuma-video-hero__advice">'],
+            ['<div class="taito-opening"><h1 class="kugenuma-video-hero__title">', '<a class="taito-opening-scroll" href="#advice-title">今日の波情報を見る <span aria-hidden="true">↓</span></a></div><div class="kugenuma-video-hero__advice">'],
             $html
         );
     } else {
