@@ -136,8 +136,10 @@ for(const spot of spots){
   // Spot page -> guide (single link after the access map, before footer).
   const spotHtml=fs.readFileSync(path.join(root,'spots',slug,'index.html'),'utf8');
   const link='href="../../guides/'+slug+'/"';
-  assert.equal(spotHtml.split(link).length-1,1,slug+' spot page links its guide once');
-  const p=spotHtml.indexOf(link);
+  const entry=spotHtml.match(/<nav class="spot-guide-link"[\s\S]*?<\/nav>/)?.[0];
+  assert(entry&&entry.split(link).length-1===1,slug+' one body guide entry');
+  assert.equal(spotHtml.split(link).length-1,2,slug+' body and menu guide links');
+  const p=spotHtml.indexOf(entry);
   assert(p>spotHtml.indexOf('id="daily-forecast"')&&p<spotHtml.indexOf('<footer'),slug+' guide link position');
   assert(spotHtml.indexOf('class="spot-guide-link"')>spotHtml.indexOf('-access-map"'),slug+' guide link after access map');
 }
@@ -160,5 +162,20 @@ for(const page of ['index.html','about/index.html','contact/index.html','privacy
   assert(!html.includes('ks-guide-styles')&&!html.includes('class="ks-guide"')&&!html.includes('class="ks-guide-crumbs"'),page+' unchanged by guides');
 }
 assert(!fs.readFileSync(path.join(root,'index.html'),'utf8').includes('spot-guide-link'),'home has no spot guide link');
+for(const page of ['index.html',...spots.flatMap(s=>['spots/'+s.slug+'/index.html','guides/'+s.slug+'/index.html']),'about/index.html','contact/index.html','privacy/index.html','contact/thanks/index.html']){
+  const html=fs.readFileSync(path.join(root,page),'utf8');
+  const menu=html.match(/<nav class="site-menu" id="site-menu"[\s\S]*?<\/nav>/)?.[0];
+  assert(menu,page+' hamburger menu');
+  const rows=[...menu.matchAll(/<div class="menu-spot-row"><a class="menu-forecast-link" href="([^"]+)"[^>]*>[^<]+<\/a><a class="menu-guide-badge" href="([^"]+)" aria-label="[^"]+">GUIDE<\/a><\/div>/g)];
+  assert.equal(rows.length,9,page+' nine independent forecast/guide pairs');
+  for(let i=0;i<rows.length;i++){
+    const slug=spots[i].slug;
+    assert(rows[i][1].endsWith('spots/'+slug+'/'),page+' forecast '+slug);
+    assert.equal(rows[i][2],rows[i][1].replace('spots/','guides/'),page+' guide '+slug);
+  }
+  assert.equal((html.match(/class="menu-guide-badge"/g)||[]).length,9,page+' menu only');
+  assert(html.includes('id="ks-menu-guide-styles"'),page+' menu CSS');
+}
+
 assert(!fs.readFileSync(path.join(root,'styles.css'),'utf8').includes('ks-guide'),'guide CSS is not in shared styles.css');
 console.log('PASS Kanto surf guides: 9 /guides/{slug}/ pages, Kansai section order, self canonical/OG/JSON-LD, sources, bidirectional links, sitemap');
