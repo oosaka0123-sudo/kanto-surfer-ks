@@ -37,6 +37,11 @@ if (hasYuigahamaForecastMedia()) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
 }
+if (hasTaitoGuideMedia()) {
+    foreach (['taito-guide-hero-muted.mp4', 'taito-guide-hero-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
 if (hasOnjukuGuideMedia()) {
     foreach (['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -578,6 +583,23 @@ function buildYuigahamaHero(): string
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+// Approved Taito guide assets from PR #93; never substitute the forecast video.
+function hasTaitoGuideMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $expected = [
+        'taito-guide-hero-muted.mp4' => '1c33ae69108dbab2ce10bb65fccdbee87d3b85d91e292caad5a7917af376cbe1',
+        'taito-guide-hero-poster.jpg' => '528e37072eac245102c98212f18ef278da6256a992e48a7f05adfe9c368dd24d',
+    ];
+    $present = array_filter(array_keys($expected), static fn(string $name): bool => is_file($media . $name));
+    if ($present === []) return false;
+    if (count($present) !== count($expected)) fail('Incomplete Taito guide-only media');
+    foreach ($expected as $name => $sha) {
+        if (!hash_equals($sha, (string)hash_file('sha256', $media . $name))) fail('Taito guide media hash mismatch: ' . $name);
+    }
+    return true;
 }
 
 function hasOnjukuGuideMedia(): bool
@@ -1155,8 +1177,13 @@ function buildInfoPage(
     $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
     $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
     $extraHead = (string)($options['extra_head'] ?? '');
-    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', default => '' };
-    $guideOverlay = $guideSpot === 'onjuku' ? hasOnjukuGuideMedia() : ($guideSpot !== '' && hasFullOverlayMedia($guideSpot));
+    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', 'guides/taito' => 'taito', default => '' };
+    $guideOverlay = match ($guideSpot) {
+        'taito' => hasTaitoGuideMedia(),
+        'onjuku' => hasOnjukuGuideMedia(),
+        '' => false,
+        default => hasFullOverlayMedia($guideSpot),
+    };
     $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
     if ($guideOverlay) {
         $guideStyles = katakaiGuideOverlayStyles();
@@ -1165,6 +1192,12 @@ function buildInfoPage(
             $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
             $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
             $guideHero = deferYuigahamaVideo($guideHero, true);
+        } elseif ($guideSpot === 'taito') {
+            $guideStyles = str_replace('katakai', 'taito', $guideStyles);
+            $guideStyles = str_replace('taito-hero-poster.jpg', 'taito-guide-hero-poster.jpg', $guideStyles);
+            $guideHero = str_replace(['katakai', '片貝'], ['taito', '太東'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true, 'taito');
+            $guideHero = str_replace(['taito-hero-muted.mp4', 'taito-hero-poster.jpg'], ['taito-guide-hero-muted.mp4', 'taito-guide-hero-poster.jpg'], $guideHero);
         } elseif ($guideSpot === 'onjuku') {
             $guideStyles = str_replace(['katakai', 'onjuku-hero-poster.jpg'], ['onjuku', 'onjuku-guide-poster.jpg'], $guideStyles);
             $guideStyles = str_replace('onjuku-hero-poster.jpg', 'onjuku-guide-poster.jpg', $guideStyles);
