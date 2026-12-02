@@ -23,6 +23,9 @@ copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/style
 foreach (['favicon.svg', 'ks-scroll-motion-v1.css', 'ks-scroll-motion-v1.js'] as $asset) {
     copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
 }
+foreach (['scroll-effects.css', 'scroll-effects.js'] as $asset) {
+    copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
+}
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
@@ -1425,6 +1428,16 @@ function ensureDirectory(string $path): void
 
 function atomicWrite(string $path, string $contents): void
 {
+    // All generated HTML documents, including standalone 404 and thank-you.
+    // Verification files have no head and must remain byte-identical.
+    if (str_ends_with($path, '.html') && str_contains($contents, '</head>')) {
+        $source = dirname(__DIR__) . '/prototype/spot-forecast/';
+        $cssVersion = substr(hash_file('sha256', $source . 'scroll-effects.css'), 0, 12);
+        $jsVersion = substr(hash_file('sha256', $source . 'scroll-effects.js'), 0, 12);
+        $tags = '<link rel="stylesheet" href="/scroll-effects.css?v=' . $cssVersion . '">'
+            . '<script defer src="/scroll-effects.js?v=' . $jsVersion . '"></script>';
+        $contents = str_replace('</head>', $tags . "\n</head>", $contents);
+    }
     $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
     if (file_put_contents($tmp, $contents, LOCK_EX) === false) fail('Unable to write: ' . $tmp);
     if (!rename($tmp, $path)) { @unlink($tmp); fail('Unable to replace: ' . $path); }
