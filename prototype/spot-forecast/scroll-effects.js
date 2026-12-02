@@ -39,19 +39,22 @@
     if (motion.matches || !("IntersectionObserver" in window) ||
         !("animate" in Element.prototype) || !window.CSS ||
         !CSS.supports("translate", "0 15px")) return;
+    // The legacy overlay observer may still run; only the shared motion paints its targets.
+    document.documentElement.classList.add("ks-motion-ready");
     const selector = [
-      "main .ks-model-item", "main .ks-model-info", "main .ks-model-day > h3",
+      "main .ks-model-item", "main .ks-model-info", "main .ks-model-day > h2",
       "main .ks-slot", "main .spot-link", "main .section-title",
       "main .forecast-shell", "main .forecast-section",
       "main .spot-guide-link", "main .permanent-pages",
       "main .ks-guide-section", "main .ks-guide-section > h2",
+      "main .ks-guide-section img", "main .ks-guide-emergency", "main .ks-guide-actions",
       "main .ks-guide-cards > li", "main .ks-guide-plan", "main .ks-guide-facts",
       "main .ks-guide-toc", "main .ks-area", "main .ks-section",
       "main .ks-section > h2", "main .ks-value-grid > *",
       "main .ks-facts-grid > *", "main .ks-legal-section",
       "main .ks-contact-channels > *", "main .ks-inquiry-form",
       "main .ks-thankyou-card", "main .ks-end-cta", "main .ks-legal-end",
-      "main .ks-legal-toc", "main.info-page > p"
+      "main .ks-legal-toc", "main.info-page > p", "main.info-page > h1"
     ].join(",");
     const active = new Map();
     const observer = new IntersectionObserver(entries => {
@@ -70,7 +73,7 @@
             { opacity: 0, translate: "0 15px" },
             { opacity: getComputedStyle(el).opacity, translate: "none" }
           ], {
-            duration: 500, delay: Math.min(index, 4) * 55,
+            duration: 500, delay: Math.min(index, 3) * 55,
             easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards"
           });
           active.set(el, animation);

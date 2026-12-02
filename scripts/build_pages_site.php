@@ -21,7 +21,7 @@ resetDirectory($outputDir, $root);
 ensureDirectory($outputDir . '/data');
 copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
-foreach (['scroll-effects.css', 'scroll-effects.js'] as $asset) {
+foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg'] as $asset) {
     copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
 }
 ensureDirectory($outputDir . '/media');
@@ -62,7 +62,7 @@ atomicWrite(
 );
 atomicWrite(
     $outputDir . '/404.html',
-    '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>ページが見つかりません｜関東サーファーKS</title><link rel="stylesheet" href="/styles.css"></head><body><main class="info-page"><p class="beta-label">KANTO SURFER KS</p><h1>ページが見つかりません</h1><p>指定されたページは見つかりませんでした。</p><p><a class="back-home" href="/">ホームへ戻る</a></p></main></body></html>'
+    '<!doctype html><html lang="ja"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>ページが見つかりません｜関東サーファーKS</title><link rel="stylesheet" href="/styles.css"></head><body><main class="info-page"><p class="beta-label">KANTO SURFER KS</p><h1>ページが見つかりません</h1><p>指定されたページは見つかりませんでした。</p><p><a class="back-home" href="/">ホームへ戻る</a></p></main></body></html>'
 );
 
 $seenSlugs = [];
@@ -280,7 +280,7 @@ function buildForecastPage(
     $pageHtml = '<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082331">
   <meta name="robots" content="index,follow">
@@ -1210,7 +1210,7 @@ HTML
     return '<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082331">
   <meta name="robots" content="' . $robots . '">

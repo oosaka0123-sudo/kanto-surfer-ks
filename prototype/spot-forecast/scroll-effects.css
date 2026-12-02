@@ -14,3 +14,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ks-scroll-progress { transition: none; }
 }
+
+/* Prevent the original guide reveal transition from stacking with shared motion. */
+html.ks-motion-ready .ks-guide-overlay-page .ks-reveal-pending { opacity: 1; transform: none; transition: none; }
