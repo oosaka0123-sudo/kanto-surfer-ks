@@ -286,6 +286,7 @@ function buildForecastPage(
   <meta property="og:locale" content="ja_JP">
   <link rel="stylesheet" href="' . h($assetPrefix) . 'styles.css?v=' . h($styleVersion) . '">
   <script defer src="' . h($assetPrefix) . 'app.js?v=' . h($appVersion) . '"></script>
+  ' . ($homePage ? '' : '<style id="ks-guide-entry-neon">' . file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/guide-entry.css') . '</style>') . '
 </head>
 <body' . ($spotPilot ? ' class="kugenuma-landing' . ($yuigahamaPilot ? ' yuigahama-landing' : ($ibarakiPilot ? ' ibaraki-landing' : ($chibaPilot ? ' chiba-landing' : ''))) . '"' : '') . '>
   <header class="site-header">
