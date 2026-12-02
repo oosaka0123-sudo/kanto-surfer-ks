@@ -1262,7 +1262,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-.ks-guide-overlay-page .ks-uiverse-loader{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:60px;height:120px;font-size:5px;pointer-events:none;z-index:1}
+.ks-guide-overlay-page .ks-uiverse-loader{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:88px;height:176px;font-size:8px;pointer-events:none;z-index:1}
 .ks-guide-overlay-page .ks-uiverse-loader[hidden]{display:none}
 .ks-uiverse-loader .ks-uiverse-cubes{position:absolute;top:50%;left:50%;transform-style:preserve-3d}
 .ks-uiverse-loader .ks-uiverse-loop{transform:rotateX(-35deg) rotateY(-45deg) translateZ(1.5625em)}
@@ -1307,21 +1307,35 @@ MIT License, Copyright (c) gsperandio (Gustavo Sperandio) --><div class="ks-uive
 <script>(function(){
   var hero=document.querySelector(".ks-katakai-guide-hero"), video=hero.querySelector("video"), toggle=hero.querySelector("button");
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)"), manualPause=false;
-  // Non-blocking video loading indicator; never delays access to the guide.
-  var cubeLoader=hero.querySelector(".ks-uiverse-loader"), cubeShowTimer=0, cubeStopTimer=0;
-  function hideCubeLoader(){clearTimeout(cubeShowTimer);clearTimeout(cubeStopTimer);cubeShowTimer=0;cubeStopTimer=0;cubeLoader.hidden=true;}
+  // Brief, non-blocking entrance preview, then indicate actual video buffering.
+  var cubeLoader=hero.querySelector(".ks-uiverse-loader"), cubeShowTimer=0, cubeStopTimer=0, cubeIntroTimer=0, cubeIntro=false;
+  function hideCubeLoader(force){
+    clearTimeout(cubeShowTimer);cubeShowTimer=0;
+    if(cubeIntro&&force!==true)return;
+    clearTimeout(cubeStopTimer);clearTimeout(cubeIntroTimer);
+    cubeStopTimer=0;cubeIntroTimer=0;cubeIntro=false;cubeLoader.hidden=true;
+  }
   function showCubeLoader(){
     if(reduced.matches||video.paused||video.error||video.readyState>=3||cubeShowTimer||!cubeLoader.hidden)return;
     cubeShowTimer=setTimeout(function(){
       cubeShowTimer=0;
       if(reduced.matches||video.paused||video.error||video.readyState>=3)return;
       cubeLoader.hidden=false;
-      cubeStopTimer=setTimeout(hideCubeLoader,5000);
+      cubeStopTimer=setTimeout(function(){hideCubeLoader(true);},5000);
     },180);
   }
+  if(!reduced.matches){
+    cubeIntro=true;cubeLoader.hidden=false;
+    cubeIntroTimer=setTimeout(function(){
+      cubeIntro=false;cubeIntroTimer=0;
+      if(!video.paused&&!video.error&&video.readyState<3){
+        cubeStopTimer=setTimeout(function(){hideCubeLoader(true);},3800);
+      }else{hideCubeLoader(true);}
+    },1200);
+  }
   ["play","waiting"].forEach(function(name){video.addEventListener(name,showCubeLoader);});
-  ["playing","canplay","pause","ended","error","abort","emptied"].forEach(function(name){video.addEventListener(name,hideCubeLoader);});
-  if(reduced.addEventListener)reduced.addEventListener("change",hideCubeLoader);else if(reduced.addListener)reduced.addListener(hideCubeLoader);
+  ["playing","canplay","pause","ended","error","abort","emptied"].forEach(function(name){video.addEventListener(name,function(){hideCubeLoader(false);});});
+  if(reduced.addEventListener)reduced.addEventListener("change",function(){hideCubeLoader(true);});else if(reduced.addListener)reduced.addListener(function(){hideCubeLoader(true);});
   video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
   function sync(){toggle.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
   function apply(){toggle.hidden=reduced.matches;if(reduced.matches){video.pause();}else if(!manualPause){video.play().catch(sync);}sync();}
