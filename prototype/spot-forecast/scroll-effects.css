@@ -1,0 +1,16 @@
+/* Kanto Surfer: fixed scroll progress; no document flow changes. */
+.ks-scroll-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 4px;
+  background: var(--wave, #f45d43);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 90ms linear;
+  z-index: 10000;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks-scroll-progress { transition: none; }
+}
