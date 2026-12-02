@@ -17,3 +17,6 @@
 
 /* Prevent the original guide reveal transition from stacking with shared motion. */
 html.ks-motion-ready .ks-guide-overlay-page .ks-reveal-pending { opacity: 1; transform: none; transition: none; }
+
+/* Taito's legacy reveal observer adds an animation class; shared motion owns it. */
+html.ks-motion-ready .ks-taito-guide-overlay .ks-guide-reveal-in { animation: none; }
