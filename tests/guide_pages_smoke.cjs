@@ -13,6 +13,10 @@ const site='https://kanto.rss7.net/';
 // Kansai KS editorial order (白兎型); roadside is optional, the last three are generated for every guide.
 const order=['access','parking','wave','swell','level','caution','sightseeing','roadside','food_stay','course','faq','advertise','guides','sources'];
 const titles=new Set(),descriptions=new Set();
+const taitoMedia=['taito-guide-hero-muted.mp4','taito-guide-hero-poster.jpg'];
+const taitoPresent=taitoMedia.map(name=>fs.existsSync(path.join(repo,'media',name)));
+assert.equal(taitoPresent[0],taitoPresent[1],'Taito guide media pair');
+const taitoReady=taitoPresent[0];
 
 for(const spot of spots){
   const slug=spot.slug,name=spot.display_name;
@@ -39,6 +43,15 @@ for(const spot of spots){
   assert(!html.includes('og:image'),slug+' no unverified OG image');
   assert(!/<img\b/.test(html),slug+' no images without verified rights');
 
+  const taitoOverlay=slug==='taito'&&taitoReady;
+  assert.equal(html.includes('class="ks-taito-guide-hero"'),taitoOverlay,slug+' Taito guide overlay scope');
+  assert.equal(html.includes('taito-guide-hero-muted.mp4'),taitoOverlay,slug+' Taito guide video scope');
+  if(taitoOverlay){
+    assert(html.includes('data-src="../../media/taito-guide-hero-muted.mp4"'),'Taito deferred video');
+    assert(html.includes('poster="../../media/taito-guide-hero-poster.jpg"'),'Taito dedicated poster');
+    assert(html.includes('video.playbackRate=0.5;'),'Taito half speed');
+    assert(html.includes('href="#guide-content"')&&html.includes('id="guide-content"'),'Taito guide CTA');
+  }
   // Shared Kanto header/footer and scoped styles.
   assert(html.includes('class="site-header"')&&html.includes('class="site-footer"'),slug+' shared header/footer');
   assert(html.includes('id="ks-info-styles"')&&html.includes('id="ks-guide-styles"'),slug+' scoped CSS');
@@ -125,6 +138,12 @@ for(const spot of spots){
   assert(spotHtml.indexOf('class="spot-guide-link"')>spotHtml.indexOf('-access-map"'),slug+' guide link after access map');
 }
 
+for(const name of taitoMedia){
+  const deployed=path.join(root,'media',name);
+  assert.equal(fs.existsSync(deployed),taitoReady,'Taito asset copy scope '+name);
+  if(taitoReady) assert(fs.readFileSync(deployed).equals(fs.readFileSync(path.join(repo,'media',name))),name+' byte identity');
+}
+for(const spot of spots) assert(!fs.readFileSync(path.join(root,'spots',spot.slug,'index.html'),'utf8').includes('taito-guide-hero-muted.mp4'),'Taito guide video isolated '+spot.slug);
 // Sitemap: original 13 URLs first and unchanged, then 9 guides.
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
