@@ -73,7 +73,7 @@
             { opacity: 0, translate: "0 15px" },
             { opacity: getComputedStyle(el).opacity, translate: "none" }
           ], {
-            duration: 500, delay: Math.min(index, 4) * 55,
+            duration: 500, delay: Math.min(index, 3) * 55,
             easing: "cubic-bezier(.22,.61,.36,1)", fill: "backwards"
           });
           active.set(el, animation);
