@@ -295,6 +295,7 @@ function buildForecastPage(
   <meta property="og:locale" content="ja_JP">
   <link rel="stylesheet" href="' . h($assetPrefix) . 'styles.css?v=' . h($styleVersion) . '">
   <script defer src="' . h($assetPrefix) . 'app.js?v=' . h($appVersion) . '"></script>
+  ' . menuGuideBadgeStyles() . '
   ' . ($homePage ? '' : '<style id="ks-guide-entry-neon">' . file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/guide-entry.css') . '</style>') . '
 </head>
 <body' . ($spotPilot ? ' class="kugenuma-landing' . ($yuigahamaPilot ? ' yuigahama-landing' : ($ibarakiPilot ? ' ibaraki-landing' : ($chibaPilot ? ' chiba-landing' : ''))) . '"' : '') . '>
@@ -1099,6 +1100,23 @@ function buildDailySection(string $spotName, string $number = '05'): string
  * Shared collapsible navigation for all 13 public pages.
  * Reuses the existing nine internal spot URLs; the footer remains unchanged.
  */
+function menuGuideBadgeStyles(): string
+{
+    return <<<'HTML'
+<style id="ks-menu-guide-styles">
+/* Kansai menu GUIDE badge, using independent semantic links. */
+.site-menu .menu-spot-row{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line)}
+.site-menu .menu-spot-row .menu-forecast-link{flex:1;min-width:0;border:0;overflow-wrap:anywhere;min-height:44px;display:flex;align-items:center}
+.site-menu .menu-spot-row .menu-guide-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:60px;padding:0 8px!important;margin:0 6px 0 auto;border:0;background:transparent!important;color:#ef977d!important;font:700 10px/1 monospace!important;letter-spacing:.12em;white-space:nowrap;position:relative;isolation:isolate}
+.site-menu .menu-spot-row .menu-guide-badge::before{content:"";position:absolute;inset:8px 0;border:1px solid #ef977d;border-radius:4px;z-index:-1;transition:background .2s,color .2s}
+.site-menu .menu-spot-row .menu-guide-badge:hover,.site-menu .menu-spot-row .menu-guide-badge:focus-visible{color:#082331!important;outline:2px solid #ef977d;outline-offset:1px;border-radius:4px}
+.site-menu .menu-spot-row .menu-guide-badge:hover::before,.site-menu .menu-spot-row .menu-guide-badge:focus-visible::before{background:#ef977d}
+@media(max-width:759px){.site-menu .menu-spot-group:has(.menu-spot-row){display:block!important}}
+@media(prefers-reduced-motion:reduce){.site-menu .menu-guide-badge::before{transition:none}}
+</style>
+HTML;
+}
+
 function buildHeaderMenu(string $spotLinks, string $basePrefix): string
 {
     $base = $basePrefix === '' ? './' : $basePrefix;
@@ -1119,7 +1137,9 @@ function buildSpotNavigationLinks(array $spots, string $prefix, ?string $activeI
     $links = [];
     foreach ($spots as $spot) {
         $current = $activeId !== null && $activeId === (string)$spot['id'] ? ' aria-current="page"' : '';
-        $links[] = '<a href="' . h($prefix . 'spots/' . rawurlencode((string)$spot['slug']) . '/') . '"' . $current . '>' . h((string)$spot['display_name']) . '</a>';
+        $slug = rawurlencode((string)$spot['slug']);
+        $name = (string)$spot['display_name'];
+        $links[] = '<div class="menu-spot-row"><a class="menu-forecast-link" href="' . h($prefix . 'spots/' . $slug . '/') . '"' . $current . '>' . h($name) . '</a><a class="menu-guide-badge" href="' . h($prefix . 'guides/' . $slug . '/') . '" aria-label="' . h($name . 'ガイド') . '">GUIDE</a></div>';
     }
     return implode(PHP_EOL, $links);
 }
@@ -1219,6 +1239,7 @@ HTML
   <title>' . h($title) . '</title>
   <link rel="stylesheet" href="' . h($relativePrefix) . 'styles.css?v=' . h($styleVersion) . '">
   <style id="ks-info-styles">' . $infoCss . '</style>' . $extraHead . '
+  ' . menuGuideBadgeStyles() . '
   <script defer src="' . h($relativePrefix) . 'app.js?v=' . h(substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/app.js'), 0, 12)) . '"></script>
 </head>
 <body>
