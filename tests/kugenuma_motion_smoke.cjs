@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = process.argv[2];
+assert(root, 'site directory required');
+const read = rel => fs.readFileSync(path.join(root, rel, 'index.html'), 'utf8');
+const page = read('spots/kugenuma');
+for (const expected of ['class="ks-kugenuma-motion"', 'poster="../../media/kugenuma-hero-poster.jpg"', 'preload="none"', 'data-src="../../media/kugenuma-hero-muted.mp4"', 'video.defaultPlaybackRate=0.5;video.playbackRate=0.5;', 'prefers-reduced-motion: reduce', 'navigator.connection.saveData', '背景動画を再生', '背景動画を停止']) assert(page.includes(expected), expected);
+assert(!page.includes('<source src="../../media/kugenuma-hero-muted.mp4"'));
+assert(fs.statSync(path.join(root,'media/kugenuma-hero-poster.jpg')).size > 0);
+for(const slug of ['yuigahama','oarai-onuki','kashima-hirai','katakai','ichinomiya','taito','onjuku','kamogawa-maruki']) assert(!read('spots/'+slug).includes('class="ks-kugenuma-motion"'));
+for(const slug of ['kugenuma','yuigahama','oarai-onuki','kashima-hirai','katakai','ichinomiya','taito','onjuku','kamogawa-maruki']) assert(!read('guides/'+slug).includes('class="ks-kugenuma-motion"'));
+console.log('PASS: Kugenuma-only deferred 0.5x playback and poster contract');
