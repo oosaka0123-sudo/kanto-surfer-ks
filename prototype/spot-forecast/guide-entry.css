@@ -1,0 +1,9 @@
+/* From Uiverse.io by bhaveshxrawat - https://uiverse.io/bhaveshxrawat/dangerous-quail-58
+MIT License, Copyright (c) bhaveshxrawat (Bhavesh Rawat) */
+/* Only the forecast-to-guide entry card. */
+@property --ks-entry-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.ks-guide-entry-card{position:relative;isolation:isolate;border-radius:10px!important}
+.ks-guide-entry-card::before{content:"";position:absolute;inset:-1px;box-sizing:border-box;border-radius:inherit;padding:2px;background:conic-gradient(from var(--ks-entry-angle),#315364 0deg,#315364 65deg,#00b7ff 105deg,#315364 150deg,#315364 235deg,#ff30ff 285deg,#315364 330deg,#315364 360deg);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:ks-entry-neon-turn 3s linear infinite;pointer-events:none}
+@keyframes ks-entry-neon-turn{to{--ks-entry-angle:360deg}}
+.ks-guide-entry-card:focus-visible{outline:2px solid #b7ecf2;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.ks-guide-entry-card::before{animation:none}}

@@ -21,11 +21,25 @@ resetDirectory($outputDir, $root);
 ensureDirectory($outputDir . '/data');
 copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
+foreach (['scroll-effects.css', 'scroll-effects.js'] as $asset) {
+    copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
+}
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-if (hasTaitoHeroMedia()) {
-    foreach (['taito-hero-muted.mp4', 'taito-hero-poster.jpg'] as $asset) {
+foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'] as $heroSpot) {
+    if (!hasFullOverlayMedia($heroSpot)) continue;
+    foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
+if (hasYuigahamaForecastMedia()) {
+    foreach (['yuigahama-forecast-hero.mp4', 'yuigahama-forecast-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
+if (hasOnjukuGuideMedia()) {
+    foreach (['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
 }
@@ -281,6 +295,7 @@ function buildForecastPage(
   <meta property="og:locale" content="ja_JP">
   <link rel="stylesheet" href="' . h($assetPrefix) . 'styles.css?v=' . h($styleVersion) . '">
   <script defer src="' . h($assetPrefix) . 'app.js?v=' . h($appVersion) . '"></script>
+  ' . ($homePage ? '' : '<style id="ks-guide-entry-neon">' . file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/guide-entry.css') . '</style>') . '
 </head>
 <body' . ($spotPilot ? ' class="kugenuma-landing' . ($yuigahamaPilot ? ' yuigahama-landing' : ($ibarakiPilot ? ' ibaraki-landing' : ($chibaPilot ? ' chiba-landing' : ''))) . '"' : '') . '>
   <header class="site-header">
@@ -559,12 +574,64 @@ function buildYuigahamaHero(): string
     $camera = buildKugenumaTop();
     if (substr_count($markup, $camera) !== 1) fail('Yuigahama camera template mismatch');
     $markup = str_replace($camera, buildYuigahamaCamera(), $markup);
-    // There is no verified Yuigahama-owned hero video yet. Use the existing CSS ocean gradient.
-    $markup = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $markup, 1, $removed);
-    if ($removed !== 1) fail('Yuigahama hero fallback mismatch');
+    $markup = applySpotFullOverlay($markup, 'yuigahama');
+    if (hasFullOverlayMedia('yuigahama')) {
+        $markup = deferYuigahamaVideo($markup, false);
+        if (hasYuigahamaForecastMedia()) {
+            $markup = str_replace(['yuigahama-hero-muted.mp4', 'yuigahama-hero-poster.jpg'], ['yuigahama-forecast-hero.mp4', 'yuigahama-forecast-poster.jpg'], $markup);
+        }
+    }
     $markup = str_replace('鵠沼', '由比ヶ浜', $markup);
     $markup = str_replace('data-kugenuma-advice', 'data-spot-advice', $markup);
     return $markup;
+}
+
+function hasOnjukuGuideMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $video = is_file($media . 'onjuku-guide-hero.mp4');
+    $poster = is_file($media . 'onjuku-guide-poster.jpg');
+    if ($video !== $poster) fail('Incomplete Onjuku guide-only media');
+    return $video && $poster;
+}
+
+function hasYuigahamaForecastMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $video = is_file($media . 'yuigahama-forecast-hero.mp4');
+    $poster = is_file($media . 'yuigahama-forecast-poster.jpg');
+    if ($video !== $poster) fail('Incomplete Yuigahama forecast-only media');
+    return $video && $poster;
+}
+
+function deferYuigahamaVideo(string $html, bool $guide, string $spot = 'yuigahama'): string
+{
+    $html = str_replace([' autoplay muted', 'preload="metadata"', '<source src="../../media/' . $spot . '-hero-muted.mp4"'], [' muted', 'preload="none"', '<source data-src="../../media/' . $spot . '-hero-muted.mp4"'], $html);
+    $loader = <<<'JS'
+var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;
+function playDeferred(){
+  if(source&&source.dataset.src){source.src=source.dataset.src;delete source.dataset.src;video.load();}
+  video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+  return video.play();
+}
+function queueVideo(){
+  if(queued)return;queued=true;
+  function schedule(){
+    function start(){queued=false;if(!userInteracted&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!(navigator.connection&&navigator.connection.saveData)){playDeferred().catch(sync);}}
+    if("requestIdleCallback" in window)window.requestIdleCallback(start,{timeout:1500});else window.setTimeout(start,300);
+  }
+  if(document.readyState==="complete")schedule();else window.addEventListener("load",schedule,{once:true});
+}
+JS;
+    $html = str_replace('video.playbackRate=0.5;', 'video.playbackRate=0.5;' . "\n" . $loader, $html);
+    if ($guide) {
+        $html = str_replace('else if(!manualPause){video.play().catch(sync);}', 'else if(!manualPause){queueVideo();}', $html);
+        $html = str_replace('manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(sync);', 'userInteracted=true;manualPause=!video.paused;if(manualPause)video.pause();else playDeferred().catch(sync);', $html);
+    } else {
+        $html = str_replace('if(video.paused){video.play().catch(sync);}else{video.pause();}', 'userInteracted=true;if(video.paused){playDeferred().catch(sync);}else{video.pause();}', $html);
+        $html = str_replace('        preference();', '        preference();queueVideo();', $html);
+    }
+    return $html;
 }
 
 function buildYuigahamaCamera(): string
@@ -642,8 +709,14 @@ function buildIbarakiHero(array $spot): string
     $camera = buildKugenumaTop();
     if (substr_count($html, $camera) !== 1) fail('Ibaraki hero camera replacement mismatch');
     $html = str_replace($camera, buildIbarakiCamera($spot), $html);
-    $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $count);
-    if ($count !== 1) fail('Ibaraki hero must not reuse Kugenuma video');
+    $overlaySpot = (string)$spot['id'];
+    if ($overlaySpot === 'oarai_onuki' && hasFullOverlayMedia($overlaySpot)) {
+        $html = applySpotFullOverlay($html, $overlaySpot);
+        $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    } else {
+        $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $count);
+        if ($count !== 1) fail('Ibaraki hero must not reuse Kugenuma video');
+    }
     $html = str_replace('鵠沼（湘南）', h($name . '（' . $region . '）'), $html);
     $html = str_replace('鵠沼', h($name), $html);
     $html = str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
@@ -816,10 +889,11 @@ function chibaPageMeta(string $id): array
     return $lookup[$id];
 }
 
-function hasTaitoHeroMedia(): bool
+function hasFullOverlayMedia(string $id): bool
 {
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
-    return is_file($media . 'taito-hero-muted.mp4') && is_file($media . 'taito-hero-poster.jpg');
+    return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
 }
 
 function buildChibaHero(array $spot): string
@@ -837,7 +911,31 @@ function buildChibaHero(array $spot): string
       </div>
     </section>';
     $html = str_replace($camera, $cameraHtml, $html);
-    if ((string)$spot['id'] === 'taito' && hasTaitoHeroMedia()) {
+    $overlaySpot = (string)$spot['id'];
+    $html = applySpotFullOverlay($html, $overlaySpot);
+    if (in_array($overlaySpot, ['onjuku', 'ichinomiya'], true) && hasFullOverlayMedia($overlaySpot)) {
+        $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    }
+    if ($overlaySpot === 'ichinomiya' && hasFullOverlayMedia($overlaySpot)) {
+        $html = str_replace('</style>', <<<'CSS'
+        /* Portrait: moderate pullback with a continuous cinematic hero, not letterboxing. */
+        @media(max-width:767px) and (orientation:portrait){
+          .kugenuma-video-hero:after{height:82svh;background-position:76% center;background-size:cover;mask-image:linear-gradient(to bottom,#000 0%,#000 80%,transparent 100%)}
+          .kugenuma-video-hero video{inset:0 0 auto;width:100%;height:82svh;object-fit:cover;object-position:76% center;mask-image:linear-gradient(to bottom,#000 0%,#000 80%,transparent 100%)}
+          .kugenuma-video-hero:before{background:linear-gradient(180deg,rgba(2,14,23,.30),rgba(2,14,23,.24) 42%,rgba(2,14,23,.62) 80%,#082331)}
+        }
+        </style>
+CSS
+        , $html);
+    }
+    $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
+    $html = str_replace('鵠沼', h($name), $html);
+    return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
+}
+
+function applySpotFullOverlay(string $html, string $overlaySpot): string
+{
+    if (hasFullOverlayMedia($overlaySpot)) {
         $html = str_replace(
             ['kugenuma-hero-muted.mp4', '<video autoplay muted loop playsinline', '</style>', '<p class="kugenuma-video-hero__eyebrow">'],
             ['taito-hero-muted.mp4', '<video poster="../../media/taito-hero-poster.jpg" autoplay muted loop playsinline', '
@@ -917,13 +1015,13 @@ function buildChibaHero(array $spot): string
             ['<div class="taito-opening"><h1 class="kugenuma-video-hero__title">', '<a class="taito-opening-scroll" href="#advice-title">今日の波情報を見る <span aria-hidden="true">↓</span></a></div><div class="kugenuma-video-hero__advice">'],
             $html
         );
+        // Keep each point's media and CSS hooks isolated; the Daito markup remains unchanged.
+        if ($overlaySpot !== 'taito') $html = str_replace('taito-', $overlaySpot . '-', $html);
     } else {
         $html = preg_replace('~<video autoplay muted loop playsinline.*?</video>~s', '', $html, 1, $removed);
         if ($removed !== 1) fail('Chiba hero video removal failed');
     }
-    $html = str_replace('鵠沼（湘南）', h($name . '（' . $spot['region'] . '）'), $html);
-    $html = str_replace('鵠沼', h($name), $html);
-    return str_replace('data-kugenuma-advice', 'data-spot-advice', $html);
+    return $html;
 }
 
 function buildChibaWindy(array $spot): string
@@ -1063,6 +1161,36 @@ function buildInfoPage(
     $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
     $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
     $extraHead = (string)($options['extra_head'] ?? '');
+    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', default => '' };
+    $guideOverlay = $guideSpot === 'onjuku' ? hasOnjukuGuideMedia() : ($guideSpot !== '' && hasFullOverlayMedia($guideSpot));
+    $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
+    if ($guideOverlay) {
+        $guideStyles = katakaiGuideOverlayStyles();
+        $guideHero = katakaiGuideOverlay($heading, $relativePrefix);
+        if ($guideSpot === 'yuigahama') {
+            $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
+            $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true);
+        } elseif ($guideSpot === 'onjuku') {
+            $guideStyles = str_replace(['katakai', 'onjuku-hero-poster.jpg'], ['onjuku', 'onjuku-guide-poster.jpg'], $guideStyles);
+            $guideStyles = str_replace('onjuku-hero-poster.jpg', 'onjuku-guide-poster.jpg', $guideStyles);
+            $guideStyles = str_replace('</style>', <<<'HTML'
+@media(prefers-reduced-motion:no-preference){
+  .ks-onjuku-guide-hero video{animation:onjuku-guide-pan-right 32s ease-in-out infinite alternate;animation-play-state:paused;transform:translateX(-3%) scale(1.08);will-change:transform}
+  .ks-onjuku-guide-hero.ks-video-playing video{animation-play-state:running}
+  @keyframes onjuku-guide-pan-right{from{transform:translateX(-3%) scale(1.08)}to{transform:translateX(3%) scale(1.08)}}
+}
+</style>
+HTML
+, $guideStyles);
+            $guideHero = str_replace(['katakai', '片貝'], ['onjuku', '御宿'], $guideHero);
+            $guideHero = deferYuigahamaVideo($guideHero, true, 'onjuku');
+            $guideHero = str_replace(['onjuku-hero-muted.mp4', 'onjuku-hero-poster.jpg'], ['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'], $guideHero);
+            $guideHero = str_replace('function sync(){toggle.textContent=', 'function sync(){hero.classList.toggle("ks-video-playing",!video.paused);toggle.textContent=', $guideHero);
+        }
+        $extraHead .= $guideStyles;
+        $mainContent = $guideHero . '<div id="guide-content" tabindex="-1">' . $leadNav . $body . '</div>';
+    }
     $spotNavLinks = buildSpotNavigationLinks($spots, $relativePrefix);
     $styleVersion = substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/styles.css'), 0, 12);
     $canonicalUrl = 'https://kanto.rss7.net/' . implode('/', array_map('rawurlencode', explode('/', $slug))) . '/';
@@ -1095,12 +1223,150 @@ function buildInfoPage(
 </head>
 <body>
   <header class="site-header"><a class="brand" href="' . h($relativePrefix) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>' . buildKantoSnsLinks() . buildHeaderMenu($spotNavLinks, $relativePrefix) . '</header>
-  <main class="info-page ks-info-page">' . $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body . '</main>
+  <main class="info-page ks-info-page' . ($guideOverlay ? ' ks-guide-overlay-page' : '') . '">' . $mainContent . '</main>
   <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav><nav class="trust-links" aria-label="サイト情報"><a href="' . h($relativePrefix) . 'about/">サイト概要</a><a href="' . h($relativePrefix) . 'contact/">お問い合わせ</a><a href="' . h($relativePrefix) . 'privacy/">プライバシー</a></nav></footer>
   ' . $contactScript . '
 </body>
 </html>
 ';
+}
+
+function katakaiGuideOverlayStyles(): string
+{
+    return <<<'HTML'
+<style id="ks-katakai-guide-overlay">
+body:has(.ks-guide-overlay-page) .site-header{position:fixed;top:0;left:0;right:0;z-index:100;background:linear-gradient(180deg,rgba(2,14,23,.68),transparent);border-color:transparent}
+body:has(.ks-guide-overlay-page) .site-header .site-menu:not([hidden]){position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;padding:100px clamp(24px,8vw,120px) 32px;border:0;border-radius:0;box-shadow:none;overflow-y:auto;overscroll-behavior:contain;background:#082331;z-index:1}
+body:has(.ks-guide-overlay-page) .site-header .menu-button{position:relative;z-index:2}
+body:has(.ks-guide-overlay-page) .site-header:has(.menu-button[aria-expanded="true"]) .brand{position:relative;z-index:2}
+body:has(.ks-guide-overlay-page) .site-menu a{min-height:44px;padding:12px 8px}
+main.ks-guide-overlay-page{width:100%;max-width:none;padding:0 0 72px;margin:0}
+.ks-guide-overlay-page #guide-content{width:min(calc(100% - 32px),760px);margin:0 auto;padding-top:36px;scroll-margin-top:84px}
+.ks-katakai-guide-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;box-sizing:border-box;padding:100px 20px 44px;text-align:center;color:#fff;overflow:hidden;background:#082331 url("../../media/katakai-hero-poster.jpg") center/cover no-repeat}
+.ks-katakai-guide-hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ks-katakai-guide-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(2,14,23,.38),rgba(2,14,23,.28) 45%,rgba(2,14,23,.72))}
+.ks-katakai-guide-hero h1{margin:0 0 20px;color:#fff;line-height:1.2;font-size:clamp(34px,7vw,72px);font-weight:600;text-shadow:0 2px 24px #000}
+.ks-katakai-guide-hero .ks-overlay-eyebrow{color:#fff;font-size:12px;letter-spacing:.16em}
+.ks-katakai-guide-hero .ks-overlay-note{color:#fff;font-size:12px;text-shadow:0 1px 5px #000}
+.ks-katakai-guide-hero .ks-overlay-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ks-katakai-guide-hero a,.ks-katakai-guide-hero button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid #fff;border-radius:3px;background:rgba(5,29,40,.72);color:#fff;font:600 14px/1.4 "Yu Gothic",sans-serif;text-decoration:none;cursor:pointer}
+.ks-katakai-guide-hero button[hidden]{display:none}
+.ks-katakai-guide-hero a:focus-visible,.ks-katakai-guide-hero button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){.ks-katakai-guide-hero h1,.ks-katakai-guide-hero .ks-overlay-eyebrow{animation:katakai-guide-enter .8s ease-out both}@keyframes katakai-guide-enter{from{opacity:.2;transform:translateY(14px)}to{opacity:1;transform:none}}.ks-guide-overlay-page .ks-reveal-pending{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}.ks-guide-overlay-page .ks-reveal-pending.ks-revealed{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ks-katakai-guide-hero video,.ks-katakai-guide-hero button{display:none}}
+/* From Uiverse.io by gsperandio - https://uiverse.io/gsperandio/shaggy-kangaroo-12
+MIT License, Copyright (c) gsperandio (Gustavo Sperandio)
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+.ks-guide-overlay-page .ks-uiverse-loader{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:88px;height:176px;font-size:8px;pointer-events:none;z-index:1}
+.ks-guide-overlay-page .ks-uiverse-loader[hidden]{display:none}
+.ks-uiverse-loader .ks-uiverse-cubes{position:absolute;top:50%;left:50%;transform-style:preserve-3d}
+.ks-uiverse-loader .ks-uiverse-loop{transform:rotateX(-35deg) rotateY(-45deg) translateZ(1.5625em)}
+@keyframes ks-uiverse-cube-scale{to{transform:scale3d(.2,.2,.2)}}
+.ks-uiverse-loader .ks-uiverse-item{margin:-1.5625em;width:3.125em;height:3.125em;transform-origin:50% 50% -1.5625em;box-shadow:0 0 .125em currentColor;background:currentColor;animation:ks-uiverse-cube-scale .6s cubic-bezier(.45,.03,.51,.95) infinite alternate}
+.ks-uiverse-loader .ks-uiverse-item:before,.ks-uiverse-loader .ks-uiverse-item:after{position:absolute;width:inherit;height:inherit;transform-origin:0 100%;box-shadow:inherit;background:currentColor;content:""}
+.ks-uiverse-loader .ks-uiverse-item:before{bottom:100%;transform:rotateX(90deg)}
+.ks-uiverse-loader .ks-uiverse-item:after{left:100%;transform:rotateY(90deg)}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1){margin-top:6.25em;color:#fe1e52;animation-delay:-1.2s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1):before{color:#ff6488}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(1):after{color:#ff416d}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2){margin-top:3.125em;color:#fe4252;animation-delay:-1s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2):before{color:#ff8892}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(2):after{color:#ff6572}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3){margin-top:0em;color:#fe6553;animation-delay:-0.8s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3):before{color:#ffa499}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(3):after{color:#ff8476}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4){margin-top:-3.125em;color:#fe8953;animation-delay:-0.6s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4):before{color:#ffb999}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(4):after{color:#ffa176}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5){margin-top:-6.25em;color:#feac54;animation-delay:-0.4s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5):before{color:#ffce9a}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(5):after{color:#ffbd77}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6){margin-top:-9.375em;color:#fed054;animation-delay:-0.2s}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6):before{color:#ffe49a}
+.ks-uiverse-loader .ks-uiverse-item:nth-child(6):after{color:#ffda77}
+@media(prefers-reduced-motion:reduce){.ks-guide-overlay-page .ks-uiverse-loader{display:none}}
+</style>
+HTML;
+}
+
+function katakaiGuideOverlay(string $heading, string $relativePrefix): string
+{
+    $hero = '<section class="ks-katakai-guide-hero" aria-label="片貝サーフィンガイド">'
+        . '<video muted loop playsinline preload="none" poster="../../media/katakai-hero-poster.jpg" aria-hidden="true" disablepictureinpicture><source src="../../media/katakai-hero-muted.mp4" type="video/mp4"></video>'
+        . '<!-- From Uiverse.io by gsperandio - https://uiverse.io/gsperandio/shaggy-kangaroo-12
+MIT License, Copyright (c) gsperandio (Gustavo Sperandio) --><div class="ks-uiverse-loader" hidden aria-hidden="true"><div class="ks-uiverse-loop ks-uiverse-cubes"><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div><div class="ks-uiverse-item ks-uiverse-cubes"></div></div></div>'
+        . '<p class="ks-overlay-eyebrow">KANTO SURFER KS / SURF GUIDE</p><h1>' . h($heading) . '</h1>'
+        . '<div class="ks-overlay-links"><a href="#guide-content">ガイドを見る ↓</a><a href="' . h($relativePrefix) . 'spots/katakai/">波予報を見る →</a></div>'
+        . '<p class="ks-overlay-note">背景はイメージ映像（ライブではありません）</p><button type="button" hidden>背景動画を再生</button></section>';
+    return $hero . <<<'HTML'
+<script>(function(){
+  var hero=document.querySelector(".ks-katakai-guide-hero"), video=hero.querySelector("video"), toggle=hero.querySelector("button");
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)"), manualPause=false;
+  // Brief, non-blocking entrance preview, then indicate actual video buffering.
+  var cubeLoader=hero.querySelector(".ks-uiverse-loader"), cubeShowTimer=0, cubeStopTimer=0, cubeIntroTimer=0, cubeIntro=false;
+  function hideCubeLoader(force){
+    clearTimeout(cubeShowTimer);cubeShowTimer=0;
+    if(cubeIntro&&force!==true)return;
+    clearTimeout(cubeStopTimer);clearTimeout(cubeIntroTimer);
+    cubeStopTimer=0;cubeIntroTimer=0;cubeIntro=false;cubeLoader.hidden=true;
+  }
+  function showCubeLoader(){
+    if(reduced.matches||video.paused||video.error||video.readyState>=3||cubeShowTimer||!cubeLoader.hidden)return;
+    cubeShowTimer=setTimeout(function(){
+      cubeShowTimer=0;
+      if(reduced.matches||video.paused||video.error||video.readyState>=3)return;
+      cubeLoader.hidden=false;
+      cubeStopTimer=setTimeout(function(){hideCubeLoader(true);},5000);
+    },180);
+  }
+  if(!reduced.matches){
+    cubeIntro=true;cubeLoader.hidden=false;
+    cubeIntroTimer=setTimeout(function(){
+      cubeIntro=false;cubeIntroTimer=0;
+      if(!video.paused&&!video.error&&video.readyState<3){
+        cubeStopTimer=setTimeout(function(){hideCubeLoader(true);},3800);
+      }else{hideCubeLoader(true);}
+    },1200);
+  }
+  ["play","waiting"].forEach(function(name){video.addEventListener(name,showCubeLoader);});
+  ["playing","canplay","pause","ended","error","abort","emptied"].forEach(function(name){video.addEventListener(name,function(){hideCubeLoader(false);});});
+  if(reduced.addEventListener)reduced.addEventListener("change",function(){hideCubeLoader(true);});else if(reduced.addListener)reduced.addListener(function(){hideCubeLoader(true);});
+  video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+  function sync(){toggle.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
+  function apply(){toggle.hidden=reduced.matches;if(reduced.matches){video.pause();}else if(!manualPause){video.play().catch(sync);}sync();}
+  toggle.addEventListener("click",function(){manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(sync);});
+  video.addEventListener("play",sync);video.addEventListener("pause",sync);
+  if(reduced.addEventListener)reduced.addEventListener("change",apply);else if(reduced.addListener)reduced.addListener(apply);
+  apply();
+  document.addEventListener("DOMContentLoaded",function(){
+    if(!reduced.matches&&"IntersectionObserver" in window){
+      var observer=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ks-revealed");observer.unobserve(e.target);}});},{threshold:.08});
+      document.querySelectorAll(".ks-guide-section h2,.ks-guide-section img").forEach(function(el){el.classList.add("ks-reveal-pending");observer.observe(el);});
+    }
+    var menu=document.getElementById("site-menu"), trigger=document.querySelector(".menu-button");
+    if(!menu||!trigger)return;
+    var open=false,previous="",blocked=[];
+    function update(){var next=!menu.hidden;if(next===open)return;open=next;if(open){previous=document.documentElement.style.overflow;document.documentElement.style.overflow="hidden";blocked=Array.from(document.querySelectorAll("main,footer,.site-header .brand,.site-header .sns-buttons")).map(function(el){var old=el.inert;el.inert=true;return [el,old];});(menu.querySelector("a[href]")||trigger).focus({preventScroll:true});}else{document.documentElement.style.overflow=previous;blocked.forEach(function(p){p[0].inert=p[1];});blocked=[];trigger.focus({preventScroll:true});}}
+    new MutationObserver(update).observe(menu,{attributes:true,attributeFilter:["hidden"]});
+    document.addEventListener("keydown",function(e){if(!open||e.key!=="Tab")return;var nodes=[trigger].concat(Array.from(menu.querySelectorAll("a[href]")));var index=nodes.indexOf(document.activeElement);if(index<0||(!e.shiftKey&&index===nodes.length-1)||(e.shiftKey&&index===0)){e.preventDefault();nodes[e.shiftKey?nodes.length-1:0].focus();}});
+  });
+})();</script>
+HTML;
 }
 
 function parseOptions(array $argv): array
@@ -1165,6 +1431,16 @@ function ensureDirectory(string $path): void
 
 function atomicWrite(string $path, string $contents): void
 {
+    // All generated HTML documents, including standalone 404 and thank-you.
+    // Verification files have no head and must remain byte-identical.
+    if (str_ends_with($path, '.html') && str_contains($contents, '</head>')) {
+        $source = dirname(__DIR__) . '/prototype/spot-forecast/';
+        $cssVersion = substr(hash_file('sha256', $source . 'scroll-effects.css'), 0, 12);
+        $jsVersion = substr(hash_file('sha256', $source . 'scroll-effects.js'), 0, 12);
+        $tags = '<link rel="stylesheet" href="/scroll-effects.css?v=' . $cssVersion . '">'
+            . '<script defer src="/scroll-effects.js?v=' . $jsVersion . '"></script>';
+        $contents = str_replace('</head>', $tags . "\n</head>", $contents);
+    }
     $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
     if (file_put_contents($tmp, $contents, LOCK_EX) === false) fail('Unable to write: ' . $tmp);
     if (!rename($tmp, $path)) { @unlink($tmp); fail('Unable to replace: ' . $path); }
