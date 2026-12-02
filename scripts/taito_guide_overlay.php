@@ -109,7 +109,7 @@ CSS;
         if(index<0||(!e.shiftKey&&index===nodes.length-1)||(e.shiftKey&&index===0)){e.preventDefault();nodes[e.shiftKey?nodes.length-1:0].focus();}
       });
     }
-    if(!motion.matches&&"IntersectionObserver" in window){
+    if(!document.querySelector('script[src*="scroll-effects.js"]')&&!motion.matches&&"IntersectionObserver" in window){
       var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add("ks-guide-reveal-in");observer.unobserve(entry.target);}});},{threshold:.1});
       document.querySelectorAll(".ks-guide-section h2,.ks-guide-cards,.ks-guide-plans").forEach(function(el){observer.observe(el);});
     }
