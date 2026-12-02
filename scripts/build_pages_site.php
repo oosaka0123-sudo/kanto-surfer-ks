@@ -302,7 +302,7 @@ function buildForecastPage(
   <header class="site-header">
     <a class="brand" href="' . h($homeHref) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>
     ' . buildKantoSnsLinks() . '
-    ' . buildHeaderMenu($spotNavLinks, $assetPrefix) . '
+    ' . buildHeaderMenu(buildSpotNavigationLinks($spots, $assetPrefix, $homePage ? null : $id, true), $assetPrefix) . '
   </header>
   <main>
     ' . $hero . '
@@ -1132,13 +1132,17 @@ function buildHeaderMenu(string $spotLinks, string $basePrefix): string
         . '</nav>';
 }
 
-function buildSpotNavigationLinks(array $spots, string $prefix, ?string $activeId = null): string
+function buildSpotNavigationLinks(array $spots, string $prefix, ?string $activeId = null, bool $includeGuides = false): string
 {
     $links = [];
     foreach ($spots as $spot) {
         $current = $activeId !== null && $activeId === (string)$spot['id'] ? ' aria-current="page"' : '';
         $slug = rawurlencode((string)$spot['slug']);
         $name = (string)$spot['display_name'];
+        if (!$includeGuides) {
+            $links[] = '<a href="' . h($prefix . 'spots/' . $slug . '/') . '"' . $current . '>' . h($name) . '</a>';
+            continue;
+        }
         $links[] = '<div class="menu-spot-row"><a class="menu-forecast-link" href="' . h($prefix . 'spots/' . $slug . '/') . '"' . $current . '>' . h($name) . '</a><a class="menu-guide-badge" href="' . h($prefix . 'guides/' . $slug . '/') . '" aria-label="' . h($name . 'ガイド') . '">GUIDE</a></div>';
     }
     return implode(PHP_EOL, $links);
@@ -1243,7 +1247,7 @@ HTML
   <script defer src="' . h($relativePrefix) . 'app.js?v=' . h(substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/app.js'), 0, 12)) . '"></script>
 </head>
 <body>
-  <header class="site-header"><a class="brand" href="' . h($relativePrefix) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>' . buildKantoSnsLinks() . buildHeaderMenu($spotNavLinks, $relativePrefix) . '</header>
+  <header class="site-header"><a class="brand" href="' . h($relativePrefix) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>' . buildKantoSnsLinks() . buildHeaderMenu(buildSpotNavigationLinks($spots, $relativePrefix, null, true), $relativePrefix) . '</header>
   <main class="info-page ks-info-page' . ($guideOverlay ? ' ks-guide-overlay-page' : '') . '">' . $mainContent . '</main>
   <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav><nav class="trust-links" aria-label="サイト情報"><a href="' . h($relativePrefix) . 'about/">サイト概要</a><a href="' . h($relativePrefix) . 'contact/">お問い合わせ</a><a href="' . h($relativePrefix) . 'privacy/">プライバシー</a></nav></footer>
   ' . $contactScript . '
