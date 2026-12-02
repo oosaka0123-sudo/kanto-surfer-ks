@@ -1,0 +1,47 @@
+name: Verify menu-only HTML
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/build_pages_site.php'
+      - 'tests/guide_pages_smoke.cjs'
+      - '.github/workflows/verify-menu-html.yml'
+permissions:
+  contents: read
+jobs:
+  verify-menu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Load existing public forecast snapshot for HTML tests only
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,json,urllib.request,concurrent.futures
+          out=Path(os.environ['RUNNER_TEMP'])/'public';out.mkdir()
+          ids=[s['id'] for s in json.loads(Path('config/representative-spots.json').read_text())['spots']]
+          def fetch(name):
+              with urllib.request.urlopen('https://kanto.rss7.net/data/'+name+'.json',timeout=25) as r:
+                  raw=r.read();obj=json.loads(raw)
+              if name!='index':assert obj['spot']['id']==name
+              (out/(name+'.json')).write_bytes(raw)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(fetch,['index']+ids))
+          PY
+      - name: Verify generated menus and regression tests
+        run: |
+          php -l scripts/build_pages_site.php
+          php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site"
+          node tests/sns_links_smoke.cjs "$RUNNER_TEMP/site"
+          node tests/guide_pages_smoke.cjs "$RUNNER_TEMP/site"
+          node tests/info_pages_smoke.cjs "$RUNNER_TEMP/site"
+          node tests/thank_you_smoke.cjs "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
