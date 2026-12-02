@@ -385,7 +385,7 @@ function buildSpotGuideLink(array $spot, string $prefix): string
     $name = (string)$spot['display_name'];
     $href = $prefix . 'guides/' . rawurlencode((string)$spot['slug']) . '/';
     return '<nav class="spot-guide-link" aria-label="' . h($name . 'サーフィンガイド') . '" style="width:min(calc(100% - 16px),var(--max));margin:28px auto 0">'
-        . '<a href="' . h($href) . '" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;background:rgba(5,29,40,.28);font:700 15px/1.5 &quot;Yu Gothic&quot;,sans-serif">'
+        . '<a class="ks-guide-entry-card" href="' . h($href) . '" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;background:rgba(5,29,40,.28);font:700 15px/1.5 &quot;Yu Gothic&quot;,sans-serif">'
         . '<span><small style="display:block;color:var(--muted);font:700 10px/1.5 system-ui,sans-serif;letter-spacing:.14em">SURF GUIDE</small>' . h($name) . 'サーフィンガイド（駐車場・アクセス・周辺情報）</span><span aria-hidden="true">→</span></a></nav>';
 }
 
