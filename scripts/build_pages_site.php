@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/guide_pages.php';
+require_once __DIR__ . '/taito_guide_overlay.php';
 
 $root = dirname(__DIR__);
 $options = parseOptions($argv);
@@ -135,6 +136,9 @@ atomicWrite(
     )
 );
 
+$taitoGuideMedia = taitoGuideOverlayMedia($root);
+foreach ($taitoGuideMedia as $asset) copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+
 // Surf guides /guides/{slug}/ — one per representative spot, content in content/guides/{slug}.json.
 $guidePages = buildGuidePages($spots, $root . '/content/guides');
 ensureDirectory($outputDir . '/guides');
@@ -143,7 +147,8 @@ foreach ($guidePages as $slug => $page) {
     ensureDirectory($dir);
     atomicWrite(
         $dir . '/index.html',
-        buildInfoPage(
+        ($slug === 'taito' && $taitoGuideMedia !== [] ? 'applyTaitoGuideOverlay' : static fn(string $html): string => $html)(
+            buildInfoPage(
             $spots,
             'guides/' . $slug,
             $page['title'],
@@ -153,6 +158,7 @@ foreach ($guidePages as $slug => $page) {
             '../../',
             false,
             ['eyebrow' => 'KANTO SURFER KS / SURF GUIDE', 'lead_nav' => $page['lead_nav'], 'extra_head' => $page['extra_head']]
+        )
         )
     );
 }
