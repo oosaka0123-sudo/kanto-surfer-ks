@@ -26,6 +26,7 @@ foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg'] as $asset) {
 }
 ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
+copyRequired($root . '/media/kugenuma-hero-poster.jpg', $outputDir . '/media/kugenuma-hero-poster.jpg');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
 foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
@@ -230,7 +231,7 @@ function buildForecastPage(
     $chibaPilot = !$homePage && in_array($id, ['katakai', 'ichinomiya', 'taito', 'onjuku', 'kamogawa_maruki'], true);
     $spotPilot = $kugenumaPilot || $yuigahamaPilot || $ibarakiPilot || $chibaPilot;
     $pilotTop = ''; // Daily research v2 replaces the old fixed-date preview.
-    $hero = $kugenumaPilot ? buildKugenumaVideoHero() :
+    $hero = $kugenumaPilot ? enhanceKugenumaVideoHero(buildKugenumaVideoHero()) :
         ($yuigahamaPilot ? buildYuigahamaHero() : ($ibarakiPilot ? buildIbarakiHero($activeSpot) : ($chibaPilot ? buildChibaHero($activeSpot) : '')));
     $pilotBottom = $kugenumaPilot ? buildKugenumaBottom($context) :
         ($yuigahamaPilot ? buildYuigahamaBottom($context) : ($ibarakiPilot ? buildIbarakiBottom($activeSpot, $context) : ($chibaPilot ? buildChibaBottom($activeSpot, $context) : '')));
@@ -465,6 +466,43 @@ function buildKugenumaVideoHero(): string
 /** 鵠沼限定の個別ページ試作。既存グラフとデータ処理は変更しない。 */
 /** 鵠沼のみ：APIキー不要のGoogleマップ表示。外部配信が失敗する場合は経路案内リンクへ誘導。 */
 /** 鵠沼のみ：04の下にWindy公式マップ（初期表示は風、波に切替可）を追加。 */
+/** Kugenuma-only playback enhancement; other spots reuse the unmodified template. */
+function enhanceKugenumaVideoHero(string $html): string
+{
+    $html = str_replace(
+        ['<video autoplay muted loop playsinline preload="metadata"', '<source src="../../media/kugenuma-hero-muted.mp4"', '</style>', '<div class="kugenuma-video-hero__advice">'],
+        ['<video poster="../../media/kugenuma-hero-poster.jpg" muted loop playsinline preload="none"', '<source data-src="../../media/kugenuma-hero-muted.mp4"', '
+        .kugenuma-video-hero{background:#082331 url("../../media/kugenuma-hero-poster.jpg") center/cover no-repeat}
+        .ks-kugenuma-motion{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 0;color:#fff;font-size:12px}
+        .ks-kugenuma-motion button{min-height:44px;padding:6px 12px;border:1px solid #fff;border-radius:4px;background:#102d3a;color:#fff;font:inherit;cursor:pointer}
+        .ks-kugenuma-motion button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+        </style>', '<div class="ks-kugenuma-motion"><span>背景はイメージ映像（ライブではありません）</span><button type="button" hidden>背景動画を再生</button></div><div class="kugenuma-video-hero__advice">'],
+        $html
+    );
+    return $html . <<<'HTML'
+<script>(function(){
+  const hero=document.querySelector(".kugenuma-video-hero"), video=hero&&hero.querySelector("video"), button=hero&&hero.querySelector(".ks-kugenuma-motion button");
+  if(!video||!button)return;
+  const source=video.querySelector("source[data-src]"), reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  let manual=false;
+  function sync(){button.textContent=video.paused?"背景動画を再生":"背景動画を停止";}
+  function play(){
+    if(reduced.matches)return;
+    if(source&&source.dataset.src){source.src=source.dataset.src;delete source.dataset.src;video.load();}
+    video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+    video.play().catch(sync);
+  }
+  function preference(){button.hidden=reduced.matches;if(reduced.matches)video.pause();sync();}
+  button.addEventListener("click",()=>{manual=true;if(video.paused)play();else video.pause();});
+  video.addEventListener("play",sync);video.addEventListener("pause",sync);
+  video.addEventListener("error",sync);reduced.addEventListener("change",preference);
+  preference();
+  function schedule(){const start=()=>{if(!manual&&!reduced.matches&&!(navigator.connection&&navigator.connection.saveData))play();};if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:1500});else setTimeout(start,300);}
+  if(document.readyState==="complete")schedule();else window.addEventListener("load",schedule,{once:true});
+})();</script>
+HTML;
+}
+
 function buildKugenumaWindy(): string
 {
     return '<!-- KUGENUMA_WINDY_START -->

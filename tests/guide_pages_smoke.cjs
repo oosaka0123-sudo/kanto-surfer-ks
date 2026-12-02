@@ -179,3 +179,5 @@ for(const page of ['index.html',...spots.flatMap(s=>['spots/'+s.slug+'/index.htm
 
 assert(!fs.readFileSync(path.join(root,'styles.css'),'utf8').includes('ks-guide'),'guide CSS is not in shared styles.css');
 console.log('PASS Kanto surf guides: 9 /guides/{slug}/ pages, Kansai section order, self canonical/OG/JSON-LD, sources, bidirectional links, sitemap');
+
+require("./kugenuma_motion_smoke.cjs");
