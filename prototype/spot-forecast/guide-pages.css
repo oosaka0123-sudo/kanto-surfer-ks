@@ -79,3 +79,17 @@
 .ks-info-page .ks-guide-card-link:focus-visible::after{outline:2px solid #f4b49e;outline-offset:3px}
 @media(hover:hover){.ks-info-page .ks-guide-card-tappable:hover{border-color:#83bdca;background:rgba(13,56,68,.9)}}
 .ks-info-page .ks-guide-card-tappable:active{border-color:#b7ecf2}
+
+/* From Uiverse.io by bhaveshxrawat - https://uiverse.io/bhaveshxrawat/dangerous-quail-58
+MIT License, Copyright (c) bhaveshxrawat (Bhavesh Rawat) */
+/* KS guide card decoration: scoped to sightseeing, roadside and food/stay cards. */
+.ks-info-page .ks-guide-cards>li{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:14px;background:#315364;padding:19px 19px 17px;min-height:124px}
+.ks-info-page .ks-guide-cards>li::before{content:"";position:absolute;top:50%;left:50%;width:100px;height:max(150%,1100px);background:linear-gradient(180deg,#00b7ff 0%,#00b7ff 40%,#ff30ff 60%,#ff30ff 100%);transform:translate(-50%,-50%) rotate(0deg);animation:ks-guide-neon-rotate 3s linear infinite;z-index:-2;pointer-events:none}
+.ks-info-page .ks-guide-cards>li::after{content:"";position:absolute;inset:3px;border-radius:11px;background:#07182e;z-index:-1;pointer-events:none}
+@keyframes ks-guide-neon-rotate{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.ks-info-page .ks-guide-cards>li:nth-child(2n)::before{animation-delay:-.75s}
+.ks-info-page .ks-guide-cards>li:nth-child(3n)::before{animation-delay:-1.5s}
+.ks-info-page .ks-guide-cards .ks-guide-card-link:focus-visible::after{outline-offset:-4px;border-radius:14px}
+@media(hover:hover){.ks-info-page .ks-guide-cards .ks-guide-card-tappable:hover::after{background:#102c40}}
+.ks-info-page .ks-guide-cards .ks-guide-card-tappable:active::after{background:#12364a}
+@media(prefers-reduced-motion:reduce){.ks-info-page .ks-guide-cards>li::before{animation:none;transform:translate(-50%,-50%) rotate(40deg)}}
