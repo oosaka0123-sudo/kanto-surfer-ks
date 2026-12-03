@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/guide_pages.php';
+require_once __DIR__ . '/kanto_web_app.php';
 require_once __DIR__ . '/taito_guide_overlay.php';
 
 $root = dirname(__DIR__);
@@ -162,6 +163,22 @@ foreach ($guidePages as $slug => $page) {
         )
         )
     );
+}
+
+if (!isset($options['without-web-app'])) {
+    $appSource = $root . '/prototype/spot-forecast';
+    copyRequired($appSource . '/kanto.webmanifest', $outputDir . '/kanto.webmanifest');
+    ensureDirectory($outputDir . '/app-icons');
+    foreach ([180, 192, 512] as $size) {
+        $icon = '/app-icons/icon-' . $size . '.png';
+        copyRequired($appSource . $icon, $outputDir . $icon);
+    }
+    ensureDirectory($outputDir . '/app');
+    atomicWrite($outputDir . '/app/index.html', buildInfoPage(
+        $spots, 'app', 'アプリとして追加｜関東サーファーKS',
+        '関東サーファーKSをスマートフォンのホーム画面に追加する方法をご案内します。',
+        'アプリとして追加', buildKantoAppHelp(), '../', true
+    ));
 }
 
 $sitemapUrls = ['https://kanto.rss7.net/'];
@@ -1510,6 +1527,12 @@ function atomicWrite(string $path, string $contents): void
         $tags = '<link rel="stylesheet" href="/scroll-effects.css?v=' . $cssVersion . '">'
             . '<script defer src="/scroll-effects.js?v=' . $jsVersion . '"></script>';
         $contents = str_replace('</head>', $tags . "\n</head>", $contents);
+        if (!isset($GLOBALS['options']['without-web-app'])) {
+            $contents = str_replace('</head>', kantoAppHead() . "\n</head>", $contents);
+            if (str_contains($contents, 'class="trust-links"')) {
+                $contents = str_replace('</a></nav></footer>', '</a><a href="/app/">アプリとして追加</a></nav></footer>', $contents);
+            }
+        }
     }
     $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
     if (file_put_contents($tmp, $contents, LOCK_EX) === false) fail('Unable to write: ' . $tmp);
