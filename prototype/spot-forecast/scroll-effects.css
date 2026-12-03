@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0 auto auto 0;
   width: 100%;
-  height: 4px;
+  height: 3px;
   background: var(--wave, #f45d43);
   transform: scaleX(0);
   transform-origin: left center;
