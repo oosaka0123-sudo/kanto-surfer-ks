@@ -223,12 +223,12 @@ function buildForecastPage(
     $spotNavLinks = buildSpotNavigationLinks($spots, $assetPrefix, $homePage ? null : $id);
 
     $title = $homePage
-        ? '関東の波情報・予報 BEST9｜関東サーファーKS'
+        ? '関東の波情報・波予報｜茨城・千葉・湘南｜関東サーファーKS'
         : $name . ' 波情報.予報.ライブカメラ.関東サーファーKS';
     $description = $homePage
-        ? '湘南・茨城・千葉の9地点を比較できる今日・明日のモデル波予想ランキング。各ポイントの波高・風・参考潮位・10日間予報と外部ライブカメラ案内（周辺・会員制を含む）。'
+        ? '茨城・千葉・湘南の主要サーフポイント9地点の波情報を毎日更新。今日・明日のモデル波予想ランキング、波高・周期・風向風速・参考潮位・10日間予報と外部ライブカメラ案内（周辺・会員制を含む）。'
         : $name . '（' . $region . '）の今日・明日の波情報、時間別・10日間の波予報。Open-Meteoのモデル波高・風向風速、参考潮位、外部ライブカメラ案内（周辺・会員制を含む）を掲載。';
-    $heading = $homePage ? '関東9地点の波予報' : $name . ($id === 'kugenuma' ? 'の波情報' : 'の波予報');
+    $heading = $homePage ? '茨城・千葉・湘南のサーフィン波情報・波予報' : $name . ($id === 'kugenuma' ? 'の波情報' : 'の波予報');
     $intro = $homePage
         ? '関東9地点の波サイズ参考予想と100字記事を掲載。波・風グラフと10日間予報は各スポットページからご覧ください。'
         : $name . '（' . $region . '）のモデル予報です。モデル波高は実際のブレイクサイズを直接示す値ではありません。';
@@ -368,7 +368,7 @@ function buildForecastPage(
         if (!str_contains($legacy, 'id="daily-forecast"') || !str_contains($legacy, 'data-forecast')) {
             throw new RuntimeException('Unexpected home forecast layout; refusing unsafe removal');
         }
-        $pageHtml = substr($pageHtml, 0, $begin) . substr($pageHtml, $end);
+        $pageHtml = substr($pageHtml, 0, $begin) . buildHomeRegionalArticle() . substr($pageHtml, $end);
     }
     return $pageHtml;
 }
@@ -377,6 +377,22 @@ function buildForecastPage(
  * Only explicitly approved, source-backed articles are displayed.
  * Scheduled drafts under test-only/ are deliberately excluded.
  */
+function buildHomeRegionalArticle(): string
+{
+    return <<<'HTML'
+<!-- KS-HOME-REGION:START --><section class="beta-intro" id="ks-home-region" aria-labelledby="ks-home-region-title">
+<h2 id="ks-home-region-title">関東サーファーのための無料波情報ポータル</h2>
+<p>関東サーファーKSは、茨城・千葉北・千葉南・神奈川（湘南）の主要サーフポイント9地点をカバーする無料波情報サイトです。今日・明日の波予想ランキング、波高・周期・風向・風速・参考潮位・10日間予報を掲載。サーフィンのポイント選びや週末のサーフトリップに活用できます。</p>
+<h3>主要カバーポイント</h3>
+<p><strong>茨城：</strong><a href="/spots/oarai-onuki/">大洗・大貫</a>、<a href="/spots/kashima-hirai/">鹿嶋・平井</a>。東寄りのうねりと風向を比較したいエリアです。</p>
+<p><strong>千葉北：</strong><a href="/spots/katakai/">片貝</a>、<a href="/spots/ichinomiya/">一宮</a>、<a href="/spots/taito/">太東</a>。九十九里周辺の波と風の条件を比較できます。</p>
+<p><strong>千葉南：</strong><a href="/spots/onjuku/">御宿</a>、<a href="/spots/kamogawa-maruki/">鴨川・マルキ</a>。海岸の向きやうねりの違いを確認できます。</p>
+<p><strong>神奈川・湘南：</strong><a href="/spots/kugenuma/">鵠沼</a>、<a href="/spots/yuigahama/">由比ヶ浜</a>。南寄りのうねりや風向を比較できます。</p>
+<p>予報は海洋・気象モデルに基づく参考情報です。実際の波のサイズや流れは現地で確認し、警報・注意報にもご注意ください。</p>
+</section><!-- KS-HOME-REGION:END -->
+HTML;
+}
+
 function buildApprovedKugenumaArticle(string $root): string
 {
     $path = $root . '/content/approved/kugenuma.json';

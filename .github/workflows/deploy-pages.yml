@@ -167,7 +167,7 @@ jobs:
           expected_spots=[('kugenuma','鵠沼','湘南'),('yuigahama','由比ヶ浜','湘南'),('oarai-onuki','大洗・大貫','茨城'),('kashima-hirai','鹿嶋・平井','茨城'),('katakai','片貝','千葉北'),('ichinomiya','一宮','千葉北'),('taito','太東','千葉北'),('onjuku','御宿','千葉南'),('kamogawa-maruki','鴨川・マルキ','千葉南')]
           spots=json.loads(Path('config/representative-spots.json').read_text(encoding='utf-8'))['spots']
           assert sorted((s['slug'],s['display_name'],s['region']) for s in spots)==sorted(expected_spots)
-          cases=[('', '関東の波情報・予報 BEST9｜関東サーファーKS','湘南・茨城・千葉の9地点を比較できる今日・明日のモデル波予想ランキング。各ポイントの波高・風・参考潮位・10日間予報と外部ライブカメラ案内（周辺・会員制を含む）。')]
+          cases=[('', '関東の波情報・波予報｜茨城・千葉・湘南｜関東サーファーKS','茨城・千葉・湘南の主要サーフポイント9地点の波情報を毎日更新。今日・明日のモデル波予想ランキング、波高・周期・風向風速・参考潮位・10日間予報と外部ライブカメラ案内（周辺・会員制を含む）。')]
           cases += [('spots/'+slug+'/',name+' 波情報.予報.ライブカメラ.関東サーファーKS',name+'（'+region+'）の今日・明日の波情報、時間別・10日間の波予報。Open-Meteoのモデル波高・風向風速、参考潮位、外部ライブカメラ案内（周辺・会員制を含む）を掲載。') for slug,name,region in expected_spots]
           assert len(cases)==10
           for rel,title,desc in cases:
@@ -178,7 +178,15 @@ jobs:
               assert p.meta.get('description')==[desc],rel
               for key,val in {'og:title':title,'og:description':desc,'og:url':url,'og:type':'website','og:site_name':'関東サーファーKS','og:locale':'ja_JP'}.items():
                   assert p.meta.get(key)==[val],(rel,key)
-          print('PASS: exact titles, descriptions, canonical and OGP for 10 pages')
+          home=(root/'index.html').read_text(encoding='utf-8')
+          assert home.count('<h1>茨城・千葉・湘南のサーフィン波情報・波予報</h1>')==1
+          start='<!-- KS-HOME-REGION:START -->'; end='<!-- KS-HOME-REGION:END -->'
+          assert home.count(start)==home.count(end)==1
+          article=home.split(start)[1].split(end)[0]
+          assert all('href="/spots/'+slug+'/"' in article and name in article for slug,name,_ in expected_spots)
+          assert home.index('<!-- KS-MODEL:ranking:END -->')<home.index(start)
+          assert all(start not in (root/rel/'index.html').read_text(encoding='utf-8') for rel,_,_ in cases if rel)
+          print('PASS: exact titles, descriptions, canonical and OGP for 10 pages; homepage regional article and nine links')
           PY
           node tests/sns_links_smoke.cjs "$RUNNER_TEMP/site"
           node tests/guide_pages_smoke.cjs "$RUNNER_TEMP/site"
