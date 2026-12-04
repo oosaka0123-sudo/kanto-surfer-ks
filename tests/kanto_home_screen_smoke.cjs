@@ -60,7 +60,7 @@ const vm = require('node:vm');
 const script = help.match(/<!-- kanto-install:start -->[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
 function simulate({ua='Android',route='/',stored={},storageFails=false,standalone=false}={}) {
     const listeners={}, docListeners={}, nodes={}, fields={};
-    function node() { return {hidden:false,events:{},addEventListener(k,v){this.events[k]=v;},setAttribute(){},appendChild(x){nodes[x.id]=x;},querySelector(k){return fields[k]||(fields[k]=node());}}; }
+    function node() { return {hidden:false,events:{},addEventListener(k,v){this.events[k]=v;},setAttribute(){},prepend(x){this.firstChild=x;},appendChild(x){nodes[x.id]=x;},querySelector(k){return fields[k]||(fields[k]=node());}}; }
     const group=node(), body=node(), doc={readyState:'complete',hidden:false,body,querySelector:()=>group,createElement:node,addEventListener(k,v){docListeners[k]=v;}};
     let timer, navigated;
     const window={matchMedia:q=>({matches:standalone&&q.includes('standalone'),addEventListener(){}}),addEventListener(k,v){listeners[k]=v;},setTimeout(f){timer=f;}};
@@ -69,7 +69,7 @@ function simulate({ua='Android',route='/',stored={},storageFails=false,standalon
     return {listeners,nodes,fields,tick:()=>timer(),stored,navigation:()=>navigated};
 }
 async function checkInstall(){
-    let s=simulate();const banner=s.nodes['ks-install-banner'];assert(banner.hidden);s.tick();assert(!banner.hidden);
+    let s=simulate();const banner=s.nodes['ks-install-banner'];assert(banner.hidden);assert.equal(s.fields['.ks-install-top'].firstChild.src,'/app-icons/icon-192.png');s.tick();assert(!banner.hidden);
     assert.equal(s.fields['.ks-install-action'].textContent,'追加方法を見る');
     let prompted=0, prevented=0;
     s.listeners.beforeinstallprompt({preventDefault(){prevented++;},prompt(){prompted++;},userChoice:Promise.resolve({outcome:'dismissed'})});
