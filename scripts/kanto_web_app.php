@@ -29,7 +29,7 @@ function kantoInstallPrompt(): string
 (function(){
 'use strict';
 var KEY='ks.install.dismiss.v1', INSTALLED='ks.install.done.v1', WEEK=7*86400000;
-var pending=null, banner=null, menu=null, ready=false, delayed=false, suppressed=false, installed=false;
+var pending=null, banner=null, menu=null, ready=false, delayed=false, suppressed=false, installed=false, busy=false;
 var standalone=window.matchMedia('(display-mode: standalone)');
 var appMode=function(){return standalone.matches||navigator.standalone===true||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches;};
 var read=function(k){try{return localStorage.getItem(k);}catch(e){return null;}};
@@ -44,7 +44,7 @@ function refresh(){
  if(!banner)return;
  var action=banner.querySelector('.ks-install-action');
  action.textContent=pending?'アプリをインストール':'追加方法を見る';
- banner.hidden=!(home&&ready&&delayed&&!hidden()&&!dismissed()&&(pending||mobile)&&!document.hidden);
+ banner.hidden=!(home&&ready&&delayed&&!hidden()&&!dismissed()&&!busy&&(pending||mobile)&&!document.hidden);
 }
 function dismiss(){suppressed=true;write(KEY,String(Date.now()+WEEK));refresh();}
 function done(){installed=true;pending=null;write(INSTALLED,'1');refresh();}
@@ -55,15 +55,17 @@ document.addEventListener('visibilitychange',refresh);
 if(standalone.addEventListener)standalone.addEventListener('change',refresh);
 else if(standalone.addListener)standalone.addListener(refresh);
 async function activate(e){
+ if(busy){e.preventDefault();return;}
  if(!pending||hidden())return;
  e.preventDefault();
- var current=pending;pending=null;
+ var current=pending;pending=null;busy=true;refresh();
  try{
    await current.prompt();
    var choice=await current.userChoice;
    if(choice&&choice.outcome==='dismissed')dismiss();
    else {suppressed=true;refresh();}
  }catch(err){location.assign('/app/');}
+ finally{busy=false;refresh();}
 }
 function init(){
  var group=document.querySelector('#site-menu .menu-info-group')||document.querySelector('#site-menu');
@@ -73,7 +75,9 @@ function init(){
  }
  if(home){
    banner=document.createElement('aside');banner.id='ks-install-banner';banner.hidden=true;banner.setAttribute('aria-label','関東サーファーKS アプリのご案内');
-   banner.innerHTML='<div class="ks-install-top"><img src="/app-icons/icon-192.png" width="44" height="44" alt=""><strong>関東サーファーKS</strong><button class="ks-install-close" type="button" aria-label="案内を閉じる">×</button></div><p><strong>波情報をもっと手軽に。</strong></p><p>ホーム画面に追加して、毎日の波予報・ランキング・ライブカメラをすぐにチェック。無料・アプリストア不要。</p><div class="ks-install-actions"><a class="ks-install-action" href="/app/">追加方法を見る</a><button class="ks-install-later" type="button">今はしない</button></div>';
+   banner.innerHTML='<div class="ks-install-top"><strong>関東サーファーKS</strong><button class="ks-install-close" type="button" aria-label="案内を閉じる">×</button></div><p><strong>波情報をもっと手軽に。</strong></p><p>ホーム画面に追加して、毎日の波予報・ランキング・ライブカメラをすぐにチェック。無料・アプリストア不要。</p><div class="ks-install-actions"><a class="ks-install-action" href="/app/">追加方法を見る</a><button class="ks-install-later" type="button">今はしない</button></div>';
+   var logo=document.createElement('img');logo.src='/app-icons/icon-192.png';logo.width=44;logo.height=44;logo.alt='';
+   banner.querySelector('.ks-install-top').prepend(logo);
    banner.querySelector('.ks-install-action').addEventListener('click',activate);
    banner.querySelector('.ks-install-close').addEventListener('click',dismiss);
    banner.querySelector('.ks-install-later').addEventListener('click',dismiss);
