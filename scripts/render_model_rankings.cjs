@@ -188,15 +188,27 @@ function sourceStamp(){
  const jst=new Date(Date.parse(model.generated_at)+9*3600000).toISOString().slice(0,16).replace('T',' ');
  return '<p class="ks-model-info">予報データ生成：<time datetime="'+esc(model.generated_at)+'">'+esc(jst)+' JST</time>｜対象日・時刻をご確認ください。</p>';
 }
+const modelNotice='<p class="ks-model-info">Open-Meteoの朝9時（JST）のモデル値を比較しています。順位・おすすめは付けていません。沖合の波高は現地の波サイズではなく、潮と実際の波・風は現地でご確認ください。独立調査の有無と出典は下の別欄に表示します。</p>';
+function comparison(e){
+ const label='朝9時の沖合モデル：波高 '+round(e.model_wave_min_m,2)+' m ／ 周期 '+round(e.model_period_s,1)+' 秒 ／ 風 '+e.wind.label+' '+round(e.wind.speed,1)+' m/s';
+ return '<p>'+esc(label)+'</p>'+(e.tide?'<p class="ks-model-info">'+esc(e.tide)+'。</p>':'');
+}
 function blockDay(d,label,id){
- if(d.status!=='model_reference')return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 波情報（'+esc(d.date)+'）</h2><p>9地点の比較可能なモデル予報が揃っていないため、参考ランキングは保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
- const lis=d.entries.map(e=>'<li class="ks-model-item"><h3>'+e.rank+'位 <a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3><span class="ks-surf-size">波サイズ予想：'+esc(e.surf_size.label)+'（試験推定）</span><p>'+esc(e.home)+'</p></li>').join('');
- return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 KSモデル参考ランキング BEST9（'+esc(d.date)+'）</h2><p class="ks-model-info">朝7〜10時の目安として、共通の9時の海上モデル波高・周期・風と海岸向きを比較。波サイズは沖の波高・周期・波向きと海岸向きからの未較正の試験推定で、実際のブレイクサイズや安全性を保証しません。</p><ol class="ks-model-list">'+lis+'</ol></div>';
+ const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 9地点のモデル予報比較（'+esc(d.date)+'）</h2>';
+ if(d.status!=='model_reference')return open+'<p>9地点の比較可能なモデル予報が揃わなかったため、比較を見送ります。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
+ // Use configuration/guide order, not the score order retained in the private build manifest.
+ const byId=new Map(d.entries.map(e=>[e.id,e]));
+ const lis=spots.map(s=>{
+  const e=byId.get(s.id);
+  return '<li class="ks-model-item"><h3><a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3>'+comparison(e)+'</li>';
+ }).join('');
+ return open+modelNotice+'<ul class="ks-model-list">'+lis+'</ul></div>';
 }
 function spotDay(d,s,label){
  const e=d.entries.find(x=>x.id===s.id);
- if(!e)return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p>比較可能なモデルデータが不足しているため、この日の短文予報は保留です。</p></div>';
- return '<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の波の狙い方（'+esc(d.date)+'）</h2><p class="ks-model-info">KSモデル参考 '+e.rank+'位／9地点・朝9時代表値</p><span class="ks-surf-size">波サイズ予想：'+esc(e.surf_size.label)+'（試験推定）</span><p>'+esc(e.detail)+'</p><p class="ks-surf-disclaimer">未較正のモデル換算目安です。現地の波サイズではありません。</p></div>';
+ const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'のモデル予報（'+esc(d.date)+'）</h2>';
+ if(!e)return open+'<p>比較可能なモデルデータが不足しています。</p></div>';
+ return open+modelNotice+comparison(e)+'</div>';
 }
 function inject(file,id,body){
  let html=fs.readFileSync(file,'utf8');
