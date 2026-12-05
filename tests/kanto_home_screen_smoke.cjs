@@ -58,10 +58,11 @@ if (before) {
 }
 const vm = require('node:vm');
 const script = help.match(/<!-- kanto-install:start -->[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
-function simulate({ua='Android',route='/',stored={},storageFails=false,standalone=false}={}) {
+function simulate({ua='Android',route='/',stored={},storageFails=false,standalone=false,overlay=false}={}) {
     const listeners={}, docListeners={}, nodes={}, fields={};
     function node() { return {hidden:false,events:{},addEventListener(k,v){this.events[k]=v;},setAttribute(){},prepend(x){this.firstChild=x;},appendChild(x){nodes[x.id]=x;},querySelector(k){return fields[k]||(fields[k]=node());}}; }
-    const group=node(), body=node(), doc={readyState:'complete',hidden:false,body,querySelector:()=>group,createElement:node,addEventListener(k,v){docListeners[k]=v;}};
+    const group=node(), overlayGroup=node(), body=node(), doc={readyState:'complete',hidden:false,body,querySelector:selector=>selector.startsWith('#ko-full-menu')?(overlay?overlayGroup:null):group,createElement:node,addEventListener(k,v){docListeners[k]=v;}};
+    group.appendChild=child=>{nodes[child.id]=child;child.menuTarget='standard';}; overlayGroup.appendChild=child=>{nodes[child.id]=child;child.menuTarget='overlay';};
     let timer, navigated;
     const window={matchMedia:q=>({matches:standalone&&q.includes('standalone'),addEventListener(){}}),addEventListener(k,v){listeners[k]=v;},setTimeout(f){timer=f;}};
     const localStorage={getItem(k){if(storageFails)throw Error('blocked');return stored[k]||null;},setItem(k,v){if(storageFails)throw Error('blocked');stored[k]=v;}};
@@ -69,6 +70,8 @@ function simulate({ua='Android',route='/',stored={},storageFails=false,standalon
     return {listeners,nodes,fields,tick:()=>timer(),stored,navigation:()=>navigated};
 }
 async function checkInstall(){
+    assert.equal(simulate({overlay:true}).nodes["ks-install-menu"].menuTarget,"overlay");
+    assert.equal(simulate().nodes["ks-install-menu"].menuTarget,"standard");
     let s=simulate();const banner=s.nodes['ks-install-banner'];assert(banner.hidden);assert.equal(s.fields['.ks-install-top'].firstChild.src,'/app-icons/icon-192.png');s.tick();assert(!banner.hidden);
     assert.equal(s.fields['.ks-install-action'].textContent,'追加方法を見る');
     let prompted=0, prevented=0;
