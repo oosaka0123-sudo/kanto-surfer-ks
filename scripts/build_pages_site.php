@@ -22,7 +22,7 @@ resetDirectory($outputDir, $root);
 ensureDirectory($outputDir . '/data');
 copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
-foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg'] as $asset) {
+foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg', 'page-share.css', 'page-share.js'] as $asset) {
     copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
 }
 ensureDirectory($outputDir . '/media');
@@ -1542,6 +1542,19 @@ function atomicWrite(string $path, string $contents): void
         $jsVersion = substr(hash_file('sha256', $source . 'scroll-effects.js'), 0, 12);
         $tags = '<link rel="stylesheet" href="/scroll-effects.css?v=' . $cssVersion . '">'
             . '<script defer src="/scroll-effects.js?v=' . $jsVersion . '"></script>';
+
+        // The public page share control is independent of social profile links.
+        // A 404 or private acknowledgement is not a shareable destination.
+        if (str_contains($contents, 'class="footer-sns"') && !str_ends_with(str_replace('\\', '/', $path), '/contact/thanks/index.html')) {
+            $shareCss = substr(hash_file('sha256', $source . 'page-share.css'), 0, 12);
+            $shareJs = substr(hash_file('sha256', $source . 'page-share.js'), 0, 12);
+            $tags .= '<link rel="stylesheet" href="/page-share.css?v=' . $shareCss . '">'
+                . '<script defer src="/page-share.js?v=' . $shareJs . '"></script>';
+            $button = '<button type="button" class="ks-page-share" aria-label="このページを共有" title="このページを共有">'
+                . '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/><circle cx="5.5" cy="12" r="3"/><circle cx="18.5" cy="4.5" r="3"/><circle cx="18.5" cy="19.5" r="3"/></svg></button><span class="ks-page-share-status" role="status" aria-live="polite"></span>';
+            $contents = str_replace('</nav><nav class="footer-spot-nav"', $button . '</nav><nav class="footer-spot-nav"', $contents);
+            $contents = str_replace('class="footer-sns" aria-label="SNSリンク"', 'class="footer-sns" aria-label="SNSリンク・ページ共有"', $contents);
+        }
         $contents = str_replace('</head>', $tags . "\n</head>", $contents);
         if (!isset($GLOBALS['options']['without-web-app'])) {
             $contents = str_replace('</head>', kantoAppHead() . "\n</head>", $contents);
