@@ -7,7 +7,7 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ks-model-v3-')),site=path.join(t
 const pages=[{id:'ranking',path:'index.html'},...spots.map(s=>({id:s.id,path:'spots/'+s.slug+'/index.html'}))];
 const editorialDir=path.join(tmp,'editorial');
 const original='<html><main><section class="forecast-section" data-forecast><h2>Wave</h2></section></main></html>';
-const homeOriginal='<html><main><p>Ranking only; no default spot chart.</p></main></html>';
+const homeOriginal='<html><main><!-- KS-RESEARCH:ranking:START --><details>独立調査未保存</details><!-- KS-RESEARCH:ranking:END --><p>No default spot chart.</p></main></html>';
 const today='2026-11-27',tomorrow='2026-11-28',gen='2026-11-27T07:20:00+09:00';
 for(const p of pages){const f=path.join(site,p.path);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,p.id==='ranking'?homeOriginal:original);}
 for(const [i,s] of spots.entries()){
@@ -53,8 +53,15 @@ try{
 
   assert.ok(html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）'),'absolute dates on '+p.id);
   assert.ok(html.includes('<time datetime="'+gen+'">2026-11-27 07:20 JST</time>'),'JST generation time on '+p.id);
-  if(i===0){assert.equal((html.match(/<li class="ks-model-item">/g)||[]).length,18);}
-  else{assert.ok(html.includes('今日の波の狙い方'));assert.ok(html.includes('明日の波の狙い方'));}
+  const modelMarkup=html.slice(html.indexOf('<!-- KS-MODEL:'), html.indexOf('<!-- KS-MODEL:'+p.id+':END -->')).replace(/<style[^>]*>[\s\S]*?<\/style>/g,'');
+  assert.doesNotMatch(modelMarkup,/BEST9|参考ランキング|[1-9]位|試験推定|波サイズ予想|<ol/);
+  assert.match(modelMarkup,/順位・おすすめは付けていません/);
+  assert.match(modelMarkup,/朝9時の沖合モデル：波高 [0-9.]+ m ／ 周期 [0-9.]+ 秒 ／ 風/);
+  if(i===0){
+   assert.equal((modelMarkup.match(/<li class="ks-model-item">/g)||[]).length,18);
+   assert.deepEqual([...modelMarkup.matchAll(/<h3><a href="spots\/([^/]+)\/"/g)].map(m=>m[1]),[...spots,...spots].map(s=>s.slug));
+   assert.ok(html.indexOf('KS-MODEL:ranking:END')<html.indexOf('KS-RESEARCH:ranking:START'));
+  }else{assert.ok(html.includes('今日のモデル予報'));assert.ok(html.includes('明日のモデル予報'));}
  }
  render();assert.deepEqual(snap(),before,'Idempotent rendering');
  // Verified editorial should replace only the articles, never ranks or forecast metadata.
@@ -131,8 +138,8 @@ try{
  render();
  const held=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
  assert.equal(held.today.status,'held');assert.equal(held.tomorrow.status,'held');
- assert.ok(snap()[0].includes('ランキングは保留'));
+ assert.ok(snap()[0].includes('比較を見送ります'));
  assert.ok(snap().every(html=>html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）')),'held dates remain visible');
  assert.ok(!snap()[0].includes('KSモデル参考ランキング BEST9'));
- console.log('PASS model: same-hour comparison, 18x2 ~100-char articles, 9 rankings, escaping, idempotence, held fallback');
+ console.log('PASS model: unranked same-hour public comparison, intact internal artifacts, baseline preservation, idempotence, held fallback');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
