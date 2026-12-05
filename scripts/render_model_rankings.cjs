@@ -189,9 +189,15 @@ function sourceStamp(){
  return '<p class="ks-model-info">予報データ生成：<time datetime="'+esc(model.generated_at)+'">'+esc(jst)+' JST</time>｜対象日・時刻をご確認ください。</p>';
 }
 const modelNotice='<p class="ks-model-info">Open-Meteoの朝9時（JST）のモデル値を比較しています。順位・おすすめは付けていません。沖合の波高は現地の波サイズではなく、潮と実際の波・風は現地でご確認ください。独立調査の有無と出典は下の別欄に表示します。</p>';
-function comparison(e){
+function reviewedProse(e,key){
+ const text=e.editorial==='reviewed' && e[key];
+ // Public editorial is model commentary only; never restore implied ranks or shore sizes.
+ if(typeof text!=='string'||/(?:[0-9０-９一二三四五六七八九十]+\s*位|\b(?:BEST|TOP)\s*[0-9０-９]+|スネ|ヒザ|モモ|コシ|ハラ|ムネ|アタマ|安全です|安全に入)/iu.test(text))return '';
+ return '<p class="ks-model-editorial">'+esc(text)+'</p>';
+}
+function comparison(e,key){
  const label='朝9時の沖合モデル：波高 '+round(e.model_wave_min_m,2)+' m ／ 周期 '+round(e.model_period_s,1)+' 秒 ／ 風 '+e.wind.label+' '+round(e.wind.speed,1)+' m/s';
- return '<p>'+esc(label)+'</p>'+(e.tide?'<p class="ks-model-info">'+esc(e.tide)+'。</p>':'');
+ return '<p>'+esc(label)+'</p>'+reviewedProse(e,key)+(e.tide?'<p class="ks-model-info">'+esc(e.tide)+'。</p>':'');
 }
 function blockDay(d,label,id){
  const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 9地点のモデル予報比較（'+esc(d.date)+'）</h2>';
@@ -200,7 +206,7 @@ function blockDay(d,label,id){
  const byId=new Map(d.entries.map(e=>[e.id,e]));
  const lis=spots.map(s=>{
   const e=byId.get(s.id);
-  return '<li class="ks-model-item"><h3><a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3>'+comparison(e)+'</li>';
+  return '<li class="ks-model-item"><h3><a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3>'+comparison(e,'home')+'</li>';
  }).join('');
  return open+modelNotice+'<ul class="ks-model-list">'+lis+'</ul></div>';
 }
@@ -208,7 +214,7 @@ function spotDay(d,s,label){
  const e=d.entries.find(x=>x.id===s.id);
  const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'のモデル予報（'+esc(d.date)+'）</h2>';
  if(!e)return open+'<p>比較可能なモデルデータが不足しています。</p></div>';
- return open+modelNotice+comparison(e)+'</div>';
+ return open+modelNotice+comparison(e,'detail')+'</div>';
 }
 function inject(file,id,body){
  let html=fs.readFileSync(file,'utf8');

@@ -78,6 +78,12 @@ try{
  render();
  let updated=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
  assert.ok(updated.today.entries.every(e=>e.editorial==='reviewed'));
+ const renderedHome=fs.readFileSync(path.join(site,'index.html'),'utf8');
+ assert.equal((renderedHome.match(/class="ks-model-editorial"/g)||[]).length,9,'reviewed home editorial must actually render');
+ for(const p of pages.filter(p=>p.id!=='ranking')){
+  const rendered=fs.readFileSync(path.join(site,p.path),'utf8');
+  assert.equal((rendered.match(/class="ks-model-editorial"/g)||[]).length,1,'reviewed detail editorial must actually render');
+ }
  assert.deepEqual(updated.today.entries.map(e=>e.rank),ranking.today.entries.map(e=>e.rank));
  // Drift in a single spot rejects all editorial entries and keeps verified fallback.
  edited.articles[spots[0].id].wave_9_m+=1;
