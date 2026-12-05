@@ -25,6 +25,8 @@ on:
       - 'tests/kugenuma_hourly_smoke.cjs'
       - 'data/tide-jma/**'
       - 'scripts/build_pages_site.php'
+      - 'scripts/kanto_web_app.php'
+      - 'tests/kanto_home_screen_smoke.cjs'
       - 'scripts/guide_pages.php'
       - 'content/guides/**'
       - 'tests/guide_pages_smoke.cjs'
@@ -58,6 +60,8 @@ on:
       - 'tests/kugenuma_hourly_smoke.cjs'
       - 'data/tide-jma/**'
       - 'scripts/build_pages_site.php'
+      - 'scripts/kanto_web_app.php'
+      - 'tests/kanto_home_screen_smoke.cjs'
       - 'scripts/guide_pages.php'
       - 'content/guides/**'
       - 'tests/guide_pages_smoke.cjs'
@@ -101,6 +105,8 @@ jobs:
           php -l scripts/tide_jma.php
           php tests/tide_jma_smoke.php
           php -l scripts/build_pages_site.php
+          php -l scripts/kanto_web_app.php
+          node --check tests/kanto_home_screen_smoke.cjs
           php -l scripts/guide_pages.php
           node --check tests/guide_pages_smoke.cjs
           php -l scripts/info_pages.php
@@ -132,6 +138,11 @@ jobs:
 
       - name: Build Pages site
         run: php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site"
+
+      - name: Verify install invitation and isolated baseline
+        run: |
+          php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site-base" --without-web-app
+          node tests/kanto_home_screen_smoke.cjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/site-base"
 
       - name: Insert validated morning and evening research
         run: node scripts/render_research_v2.cjs --root "$RUNNER_TEMP/site" --research-dir content/research --config config/representative-spots.json
