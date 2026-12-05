@@ -68,7 +68,7 @@ async function activate(e){
  finally{busy=false;refresh();}
 }
 function init(){
- var group=document.querySelector('#site-menu .menu-info-group')||document.querySelector('#site-menu');
+ var group=document.querySelector('#ko-full-menu .ko-menu-links .menu-info-group')||document.querySelector('#ko-full-menu .ko-menu-links')||document.querySelector('#site-menu .menu-info-group')||document.querySelector('#site-menu');
  if(group){
    menu=document.createElement('a');menu.id='ks-install-menu';menu.href='/app/';menu.textContent='アプリを追加';
    menu.addEventListener('click',activate);group.appendChild(menu);
