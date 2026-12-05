@@ -256,6 +256,8 @@ jobs:
           for place in kugenuma yuigahama oarai-onuki kashima-hirai katakai ichinomiya taito onjuku kamogawa-maruki; do
             grep -q 'id="forecast-title"' "$RUNNER_TEMP/site/spots/$place/index.html"
             grep -q 'id="daily-forecast"' "$RUNNER_TEMP/site/spots/$place/index.html"
+            grep -Eq 'data-ks-heading-icon="forecast"><path[^<]+/></svg></span><h2 id="forecast-title"' "$RUNNER_TEMP/site/spots/$place/index.html"
+            grep -Eq 'data-ks-heading-icon="daily"><rect[^<]+/><path[^<]+/></svg></span><h2 id="daily-title"' "$RUNNER_TEMP/site/spots/$place/index.html"
             grep -q '朝9時の沖合モデル：波高' "$RUNNER_TEMP/site/spots/$place/index.html"
             ! grep -q 'KSモデル参考 [0-9]位' "$RUNNER_TEMP/site/spots/$place/index.html"
           done
