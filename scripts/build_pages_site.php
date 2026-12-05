@@ -333,7 +333,7 @@ function buildForecastPage(
     ' . $pilotTop . '
     <section class="forecast-section" aria-labelledby="forecast-title">
       <p class="current-spot">SPOT <strong data-spot-name>' . h($name) . '</strong></p>
-      <div class="section-title"><span class="section-number">' . ($spotPilot ? '03' : '04') . '</span><span class="section-icon" aria-hidden="true">⌁</span><h2 id="forecast-title">波・風</h2></div>
+      <div class="section-title"><span class="section-number">' . ($spotPilot ? '03' : '04') . '</span><span class="section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" data-ks-heading-icon="forecast"><path d="M2 7c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2M2 12c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2"/></svg></span><h2 id="forecast-title">波・風</h2></div>
       <div class="forecast-shell" data-forecast' . $compactAttrs . ' data-data-base="' . h($dataBase) . '" data-default-spot="' . h($id) . '">
         <div class="forecast-panel" id="panel-forecast" aria-labelledby="forecast-title">' . $compactDays . '
           <div class="forecast-legend" aria-label="グラフ凡例"><span><i class="legend-wave"></i><span data-wave-label>モデル波高(m)</span></span><span><i class="legend-wind"></i>風(m/s)</span><span class="data-state" data-state>読み込み中</span></div>
@@ -1153,7 +1153,7 @@ function buildChibaBottom(array $spot, string $context): string
 function buildDailySection(string $spotName, string $number = '05'): string
 {
     return '<section class="forecast-section daily-section" id="daily-forecast" aria-labelledby="daily-title" data-daily>
-      <div class="section-title"><span class="section-number">' . h($number) . '</span><span class="section-icon" aria-hidden="true">⌁</span><h2 id="daily-title">10日間の波・風予報</h2></div>
+      <div class="section-title"><span class="section-number">' . h($number) . '</span><span class="section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-ks-heading-icon="daily"><rect x="3" y="4.5" width="12" height="10.5" rx="1.5"/><path d="M6 3v3m6-3v3M3 8h12"/></svg></span><h2 id="daily-title">10日間の波・風予報</h2></div>
       <p class="daily-subtitle"><span data-daily-spot>' . h($spotName) . '</span>｜5:00〜17:00</p>
       <div class="daily-table-wrap">
         <table class="daily-table" aria-label="' . h($spotName) . ' 10日間の波と風の予報">
