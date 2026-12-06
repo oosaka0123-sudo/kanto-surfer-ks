@@ -1,0 +1,335 @@
+{
+  "schema_version": 2,
+  "status": "partial",
+  "slot": "morning",
+  "date": "2026-12-06",
+  "generated_at": "2026-12-06T14:30:40+09:00",
+  "reports": {
+    "kugenuma": {
+      "title": "鵠沼の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。南寄りの波向きですが南西風の影響を受けやすい条件です。",
+      "wave": "朝9時の沖合モデル波高 0.78m、周期 6.5秒（実況ではない）",
+      "wind": "朝9時モデル 南西 6.9m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "引地川河口付近など地形による割れ方の違いを確認してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "湘南の沿岸情報では強風・波浪注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "湘南の沿岸情報では強風・波浪注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/kugenuma.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "yuigahama": {
+      "title": "由比ヶ浜の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。湾内へのうねりの入り方と南西風による面の変化が判断材料です。",
+      "wave": "朝9時の沖合モデル波高 0.86m、周期 6.8秒（実況ではない）",
+      "wind": "朝9時モデル 南西 5.1m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "湾内でも風を受ける場所と波の割れ方に差が出る可能性があります。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "湘南の沿岸情報では強風・波浪注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "湘南の沿岸情報では強風・波浪注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/yuigahama.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "oarai_onuki": {
+      "title": "大洗・大貫の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。東寄りの波向きと比較的長い周期に着目したい条件です。",
+      "wave": "朝9時の沖合モデル波高 0.88m、周期 9.6秒（実況ではない）",
+      "wind": "朝9時モデル 南南西 3.9m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "南東向きの砂浜ではセットの間隔と堤防付近の流れを確認してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "県央地域の沿岸情報では濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "県央地域の沿岸情報では濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/oarai_onuki.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "kashima_hirai": {
+      "title": "鹿嶋・平井の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。北東向きの浜では南西風との相性も比較材料になります。",
+      "wave": "朝9時の沖合モデル波高 0.86m、周期 9.1秒（実況ではない）",
+      "wind": "朝9時モデル 南西 5.0m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "視界や離岸流の状態を確認し、風向だけで入水を決めないでください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "鹿行地域の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "鹿行地域の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/kashima_hirai.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "katakai": {
+      "title": "片貝の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。沖合波高だけでなく南寄りの波向きと新堤周辺の地形に注意が必要です。",
+      "wave": "朝9時の沖合モデル波高 1.40m、周期 9.3秒（実況ではない）",
+      "wind": "朝9時モデル 南西 3.3m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "平均風速が低めでも突風や堤防周辺の流れを現地で確認してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "山武・長生の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "山武・長生の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/katakai.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "ichinomiya": {
+      "title": "一宮の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。東向きの海岸では南寄りの波がどの程度届くかが重要です。",
+      "wave": "朝9時の沖合モデル波高 1.40m、周期 9.3秒（実況ではない）",
+      "wind": "朝9時モデル 南西 5.2m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "外房の開けた砂浜で風の変化とセットの入り方を確認してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "山武・長生の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "山武・長生の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/ichinomiya.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "taito": {
+      "title": "太東の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。南寄りの波向きのため沖合波高と岸の波に差が出る可能性があります。",
+      "wave": "朝9時の沖合モデル波高 1.64m、周期 9.4秒（実況ではない）",
+      "wind": "朝9時モデル 南西 5.6m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "堤防付近でも流れや突風の影響がないとは限らず現地確認が必要です。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/taito.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "onjuku": {
+      "title": "御宿の12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。湾内の波の入り方に加え南西風の影響を慎重に見極めたい条件です。",
+      "wave": "朝9時の沖合モデル波高 1.72m、周期 9.4秒（実況ではない）",
+      "wind": "朝9時モデル 南西 7.5m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "南西風が強めのモデル値で、湾内でも波や風の変化に注意してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/onjuku.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    },
+    "kamogawa_maruki": {
+      "title": "鴨川・マルキの12月6日朝9時モデルと午後の注意情報",
+      "summary": "12:50生成のモデルで朝9時を振り返る参考情報。南寄りの波向きと強めの西南西風を合わせて比較する必要があります。",
+      "wave": "朝9時の沖合モデル波高 1.40m、周期 8.8秒（実況ではない）",
+      "wind": "朝9時モデル 西南西 7.4m/s",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "東条海岸の地形による波の変化と強風時の流れを確認してください。",
+        "12:50生成モデルの朝9時値であり、朝の現地観測や午後の現況ではありません。",
+        "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。"
+      ],
+      "warning": "夷隅・安房の沿岸情報では強風・波浪・濃霧注意報が掲載されています（12:15更新、地域単位）。現地の安全を保証する情報ではありません。",
+      "sources": [
+        {
+          "name": "関東サーファーKS／Open-Meteo公開モデル",
+          "url": "https://kanto.rss7.net/data/kamogawa_maruki.json",
+          "upstream": "Open-Meteo",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-06",
+          "issued_at": "2026-12-06T12:50:40+09:00",
+          "checked_at": "2026-12-06T14:29:51+09:00"
+        },
+        {
+          "name": "海上保安庁 海の安全情報（気象庁の注意報）",
+          "url": "https://www6.kaiho.mlit.go.jp/n/03kanku/ibaraki/keihou_chuihou.html",
+          "upstream": "JMA",
+          "scope": "region",
+          "kind": "official_warning",
+          "target_date": "2026-12-06",
+          "issued_at": null,
+          "checked_at": "2026-12-06T14:30:40+09:00"
+        }
+      ]
+    }
+  },
+  "rankings": [],
+  "missing": {}
+}
