@@ -139,6 +139,15 @@ for(const spot of spots){
   const entry=spotHtml.match(/<nav class="spot-guide-link"[\s\S]*?<\/nav>/)?.[0];
   assert(entry&&entry.split(link).length-1===1,slug+' one body guide entry');
   assert.equal(spotHtml.split(link).length-1,2,slug+' body and menu guide links');
+  const id=slug.replaceAll('-','_');
+  const windy=spotHtml.indexOf('id="'+id+'-windy"');
+  const map=spotHtml.indexOf('id="'+id+'-access-map"');
+  const info=spotHtml.indexOf('aria-labelledby="spot-info-title"');
+  const wide=spotHtml.indexOf('aria-labelledby="wide-wave-title"');
+  assert(windy>=0&&windy<map&&map<info&&info<wide,slug+' Windy then Google map then spot info');
+  const windyEnd=spotHtml.indexOf('</section>',windy)+10;
+  assert.equal(spotHtml.slice(windyEnd,spotHtml.lastIndexOf('<section',map)).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<!--[\s\S]*?-->/g,'').trim(),'',
+    slug+' map immediately follows Windy');
   const p=spotHtml.indexOf(entry);
   assert(p>spotHtml.indexOf('id="daily-forecast"')&&p<spotHtml.indexOf('<footer'),slug+' guide link position');
   assert(spotHtml.indexOf('class="spot-guide-link"')>spotHtml.indexOf('-access-map"'),slug+' guide link after access map');
