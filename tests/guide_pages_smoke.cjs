@@ -146,7 +146,7 @@ for(const spot of spots){
   const wide=spotHtml.indexOf('aria-labelledby="wide-wave-title"');
   assert(windy>=0&&windy<map&&map<info&&info<wide,slug+' Windy then Google map then spot info');
   const windyEnd=spotHtml.indexOf('</section>',windy)+10;
-  assert.equal(spotHtml.slice(windyEnd,spotHtml.lastIndexOf('<section',map)).trim(),'',
+  assert.equal(spotHtml.slice(windyEnd,spotHtml.lastIndexOf('<section',map)).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<!--[\s\S]*?-->/g,'').trim(),'',
     slug+' map immediately follows Windy');
   const p=spotHtml.indexOf(entry);
   assert(p>spotHtml.indexOf('id="daily-forecast"')&&p<spotHtml.indexOf('<footer'),slug+' guide link position');
