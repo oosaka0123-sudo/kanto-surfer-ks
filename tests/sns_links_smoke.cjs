@@ -18,7 +18,8 @@ for(const file of pages){
    assert(section.includes('href="'+href+'"'),file+': missing '+href);
    assert(section.includes('aria-label="'+label+'"'),file+': missing accessible label '+label);
   }
-  assert.equal((section.match(/<svg viewBox="0 0 24 24"/g)||[]).length,selector==='footer-sns'?3:2,file+': SVG icons');
+  const snsNav=section.split('class="'+selector+'"')[1].split('</nav>')[0].replace(/<span class="ks-share-head">[\s\S]*$/,'');
+  assert.equal((snsNav.match(/<svg viewBox="0 0 24 24"/g)||[]).length,2,file+': SNS SVG icons');
  }
  assert(footer.includes('footer-spot-grid'),file+': existing 9-spot footer missing');
  const spotSegment=(footer.split('class="footer-spot-grid"')[1]||'').split('</div>')[0];
@@ -34,39 +35,72 @@ const publicPages=[...pages,...ids.map(x=>'guides/'+x+'/index.html')];
 if(fs.existsSync(path.join(root,'app/index.html')))publicPages.push('app/index.html');
 for(const file of publicPages){
  const html=fs.readFileSync(path.join(root,file),'utf8');
- assert.equal((html.match(/<button type="button" class="ks-page-share"/g)||[]).length,1,file+': exactly one share button');
- assert(html.includes('aria-label="このページを共有"'),file+': accessible share name');
+ const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)[1];
+ const enc=encodeURIComponent(canonical.replace(/&amp;/g,'&'));
+ const header=html.match(/<header class="site-header">([\s\S]*?)<\/header>/)[1];
+ const footer=html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/)[1];
+ assert.equal((html.match(/class="ks-share-toggle"/g)||[]).length,1,file+': exactly one header share toggle');
+ assert(/<nav class="sns-buttons"[^>]*>[\s\S]*?class="ks-share-toggle" aria-label="このページを共有"[^>]*aria-expanded="false" aria-controls="ks-share-pop"[\s\S]*?<\/nav>/.test(header),file+': header placement inside SNS nav');
+ assert(header.includes('<span class="ks-share-pop" id="ks-share-pop" hidden>'),file+': popover hidden by default');
+ assert.equal((footer.match(/<div class="ks-share" role="group" aria-label="このページを共有">/g)||[]).length,1,file+': one footer share row');
+ assert(/<\/nav><div class="ks-share"/.test(footer),file+': footer row directly after SNS icons');
+ assert(!html.includes('class="ks-page-share"'),file+': legacy single share button removed');
+ for(const section of [header,footer]){
+  assert(section.includes('href="https://x.com/intent/post?text=')&&section.includes('&amp;url='+enc+'"'),file+': X target');
+  assert(section.includes('href="https://social-plugins.line.me/lineit/share?url='+enc+'"'),file+': LINE target');
+  assert(section.includes('href="https://www.facebook.com/sharer/sharer.php?u='+enc+'"'),file+': Facebook target');
+  assert(section.includes('class="ks-share-copy" data-url="'+canonical+'"'),file+': copy target');
+  assert.equal((section.match(/class="ks-share-(x|line|facebook)"[^>]*target="_blank" rel="noopener noreferrer"/g)||[]).length,3,file+': external share links open safely');
+ }
  assert(/<link rel="stylesheet" href="\/page-share\.css\?v=[a-f0-9]{12}">/.test(html),file+': versioned share CSS');
  assert(/<script defer src="\/page-share\.js\?v=[a-f0-9]{12}"><\/script>/.test(html),file+': versioned share JS');
- assert(/<nav class="footer-sns"[^>]*>[\s\S]*?class="ks-page-share"[\s\S]*?<\/nav>/.test(html),file+': footer placement');
 }
 for(const file of ['404.html','contact/thanks/index.html']){
- assert(!fs.readFileSync(path.join(root,file),'utf8').includes('class="ks-page-share"'),file+': not shareable');
+ const html=fs.readFileSync(path.join(root,file),'utf8');
+ assert(!html.includes('ks-share'),file+': not shareable');
 }
 const shareJs=fs.readFileSync(path.join(root,'page-share.js'),'utf8');
-assert(fs.readFileSync(path.join(root,'page-share.css'),'utf8').includes('width:48px;height:48px'));
-async function simulate(navigator){
- const calls=[],status={textContent:''};let click;
+const shareCss=fs.readFileSync(path.join(root,'page-share.css'),'utf8');
+assert(shareCss.includes('width:44px;height:44px')&&shareCss.includes('.ks-share-pop[hidden]{display:none}'),'share CSS: 44px targets and hidden popover');
+function element(attrs={}){
+ const listeners={};return {hidden:attrs.hidden,attrs:{...attrs},listeners,
+  addEventListener(type,fn){listeners[type]=fn;},getAttribute(k){return this.attrs[k];},setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;}};
+}
+async function simulate(navigator,dataUrl){
+ const calls=[],status={textContent:''};
  const url='https://kanto.rss7.net/spots/ichinomiya/';
- const document={title:'一宮 波情報',querySelector(selector){
-  if(selector==='.ks-page-share')return {addEventListener(type,fn){assert.equal(type,'click');click=fn;}};
-  if(selector==='.ks-page-share-status')return status;
-  return {href:url};
- }};
- vm.runInNewContext(shareJs,{document,navigator:navigator(calls),window:{location:{origin:'https://kanto.rss7.net',pathname:'/wrong/'},prompt:(label,value)=>calls.push(['prompt',value])},setTimeout:()=>1,clearTimeout:()=>{}});
- await click();
- return {calls,status:status.textContent,url};
+ const copyBtn=element({'data-url':dataUrl});
+ const toggle=element({'aria-expanded':'false'}),pop=element({hidden:true});
+ const docListeners={};
+ const document={title:'一宮 波情報',
+  querySelector(selector){
+   if(selector==='.ks-page-share-status')return status;
+   if(selector==='.ks-share-toggle')return toggle;
+   if(selector==='link[rel="canonical"]')return {href:url};
+   return null;},
+  querySelectorAll(selector){assert.equal(selector,'.ks-share-copy');return [copyBtn];},
+  getElementById(id){assert.equal(id,'ks-share-pop');return pop;},
+  addEventListener(type,fn){docListeners[type]=fn;}};
+ vm.runInNewContext(shareJs,{document,navigator:navigator(calls),window:{location:{origin:'https://kanto.rss7.net',pathname:'/wrong/'},prompt:(label,value)=>calls.push(['prompt',value])},setTimeout:(fn)=>{fn();return 1;},clearTimeout:()=>{}});
+ return {calls,status,url,copyBtn,toggle,pop,docListeners};
 }
 (async()=>{
- let r=await simulate(calls=>({share:async data=>calls.push(['share',data.url,data.title]),canShare:()=>true}));
- assert.deepEqual(r.calls,[['share',r.url,'一宮 波情報']]);
- r=await simulate(calls=>({share:async()=>{throw {name:'AbortError'};},clipboard:{writeText:async x=>calls.push(['copy',x])}}));
- assert.deepEqual(r.calls,[]);
- r=await simulate(calls=>({clipboard:{writeText:async x=>calls.push(['copy',x])}}));
- assert.deepEqual(r.calls,[['copy',r.url]]);assert.equal(r.status,'URLをコピーしました');
- r=await simulate(calls=>({share:async()=>{throw Error('unsupported');},clipboard:{writeText:async()=>{throw Error('denied');}}}));
- assert.deepEqual(r.calls,[['prompt',r.url]]);
- r=await simulate(calls=>({canShare:()=>false,share:async()=>calls.push(['unexpected']),clipboard:{writeText:async x=>calls.push(['copy',x])}}));
+ let r=await simulate(calls=>({clipboard:{writeText:async x=>calls.push(['copy',x])}}),'https://kanto.rss7.net/spots/ichinomiya/');
+ await r.copyBtn.listeners.click();
  assert.deepEqual(r.calls,[['copy',r.url]]);
- console.log('PASS: icon-only page sharing across '+publicPages.length+' pages; native, cancel, clipboard, manual fallback, canonical URL');
+ r=await simulate(calls=>({clipboard:{writeText:async x=>calls.push(['copy',x])}}),undefined);
+ await r.copyBtn.listeners.click();
+ assert.deepEqual(r.calls,[['copy',r.url]],'falls back to canonical URL');
+ r=await simulate(calls=>({clipboard:{writeText:async()=>{throw Error('denied');}}}),r.url);
+ await r.copyBtn.listeners.click();
+ assert.deepEqual(r.calls,[['prompt',r.url]],'manual copy fallback');
+ r=await simulate(()=>({}),r.url);
+ const ev={stopPropagation(){}};
+ r.toggle.listeners.click(ev);
+ assert.equal(r.pop.hidden,false);assert.equal(r.toggle.attrs['aria-expanded'],'true');
+ r.docListeners.keydown({key:'Escape'});
+ assert.equal(r.pop.hidden,true);assert.equal(r.toggle.attrs['aria-expanded'],'false');assert(r.toggle.focused);
+ r.toggle.listeners.click(ev);r.docListeners.click();
+ assert.equal(r.pop.hidden,true,'outside click closes popover');
+ console.log('PASS: header + footer page sharing (X / LINE / Facebook / copy) across '+publicPages.length+' pages; canonical URLs, copy fallback, popover open/close');
 })().catch(error=>{console.error(error);process.exitCode=1;});

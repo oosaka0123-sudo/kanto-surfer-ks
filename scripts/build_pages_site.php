@@ -1543,17 +1543,20 @@ function atomicWrite(string $path, string $contents): void
         $tags = '<link rel="stylesheet" href="/scroll-effects.css?v=' . $cssVersion . '">'
             . '<script defer src="/scroll-effects.js?v=' . $jsVersion . '"></script>';
 
-        // The public page share control is independent of social profile links.
+        // Page share controls (header + footer) are independent of social profile links.
         // A 404 or private acknowledgement is not a shareable destination.
         if (str_contains($contents, 'class="footer-sns"') && !str_ends_with(str_replace('\\', '/', $path), '/contact/thanks/index.html')) {
             $shareCss = substr(hash_file('sha256', $source . 'page-share.css'), 0, 12);
             $shareJs = substr(hash_file('sha256', $source . 'page-share.js'), 0, 12);
             $tags .= '<link rel="stylesheet" href="/page-share.css?v=' . $shareCss . '">'
                 . '<script defer src="/page-share.js?v=' . $shareJs . '"></script>';
-            $button = '<button type="button" class="ks-page-share" aria-label="このページを共有" title="このページを共有">'
-                . '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/><circle cx="5.5" cy="12" r="3"/><circle cx="18.5" cy="4.5" r="3"/><circle cx="18.5" cy="19.5" r="3"/></svg></button><span class="ks-page-share-status" role="status" aria-live="polite"></span>';
-            $contents = str_replace('</nav><nav class="footer-spot-nav"', $button . '</nav><nav class="footer-spot-nav"', $contents);
-            $contents = str_replace('class="footer-sns" aria-label="SNSリンク"', 'class="footer-sns" aria-label="SNSリンク・ページ共有"', $contents);
+            $shareUrl = preg_match('/<link rel="canonical" href="([^"]+)"/', $contents, $m) === 1 ? html_entity_decode($m[1], ENT_QUOTES, 'UTF-8') : '';
+            $shareTitle = preg_match('/<title>([^<]*)<\/title>/', $contents, $m) === 1 ? html_entity_decode($m[1], ENT_QUOTES, 'UTF-8') : '関東サーファーKS';
+            // Header: one fine icon beside the SNS links; footer: the same four targets in a quiet row.
+            $head = buildPageShareHeader($shareUrl, $shareTitle);
+            $foot = buildPageShareFooter($shareUrl, $shareTitle);
+            $contents = preg_replace_callback('/(<nav class="sns-buttons"[^>]*>.*?)<\/nav>/s', fn($m) => $m[1] . $head . '</nav>', $contents, 1);
+            $contents = preg_replace_callback('/<nav class="footer-sns"[^>]*>.*?<\/nav>/s', fn($m) => $m[0] . $foot, $contents, 1);
         }
         $contents = str_replace('</head>', $tags . "\n</head>", $contents);
         if (!isset($GLOBALS['options']['without-web-app'])) {
@@ -1566,6 +1569,45 @@ function atomicWrite(string $path, string $contents): void
     $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
     if (file_put_contents($tmp, $contents, LOCK_EX) === false) fail('Unable to write: ' . $tmp);
     if (!rename($tmp, $path)) { @unlink($tmp); fail('Unable to replace: ' . $path); }
+}
+
+/**
+ * Page share targets (no third-party scripts): X, LINE, Facebook and URL copy.
+ * Links are complete without JavaScript; page-share.js adds the copy action and header popover.
+ */
+function pageShareTargets(string $url, string $title): string
+{
+    $u = rawurlencode($url);
+    $t = rawurlencode($title);
+    $icons = [
+        'x' => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M17.6 3.5h2.9l-6.3 7.2 7.4 9.8h-5.8l-4.5-5.9-5.2 5.9H3.2l6.7-7.7L2.8 3.5h5.9l4.1 5.4 4.8-5.4Zm-1 15.3h1.6L7.9 5.1H6.2l10.4 13.7Z"/></svg>',
+        'line' => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M12 3.8c-5 0-9 3.2-9 7.2 0 3.6 3.2 6.6 7.5 7.1.5.1.6.4.5.9l-.2 1.4c0 .3.2.5.5.3 2.8-1.6 7.7-4.9 8.9-7.4.5-.8.8-1.6.8-2.3 0-4-4-7.2-9-7.2Z"/><path d="M7.4 9.4v3.4h1.8M10.6 9.4v3.4M12.6 12.8V9.4l2.4 3.4V9.4M18 9.4h-1.7v3.4H18M16.3 11.1H18" stroke-width="1" stroke-linecap="round"/></svg>',
+        'facebook' => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M14.4 21v-7.6h2.6l.4-3.1h-3V8.3c0-.9.3-1.4 1.5-1.4h1.7V4.2a23 23 0 0 0-2.5-.2c-3 0-4.8 1.8-4.8 5v1.3H8v3.1h2.3V21h4.1Z"/></svg>',
+        'copy' => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+    ];
+    $links = [
+        ['x', 'https://x.com/intent/post?text=' . $t . '&url=' . $u, 'Xで共有'],
+        ['line', 'https://social-plugins.line.me/lineit/share?url=' . $u, 'LINEで送る'],
+        ['facebook', 'https://www.facebook.com/sharer/sharer.php?u=' . $u, 'Facebookで共有'],
+    ];
+    $html = '';
+    foreach ($links as [$key, $href, $label]) {
+        $html .= '<a class="ks-share-' . $key . '" href="' . h($href) . '" target="_blank" rel="noopener noreferrer" aria-label="' . h($label) . '" title="' . h($label) . '">' . $icons[$key] . '</a>';
+    }
+    return $html . '<button type="button" class="ks-share-copy" data-url="' . h($url) . '" aria-label="URLをコピー" title="URLをコピー">' . $icons['copy'] . '</button>';
+}
+
+function buildPageShareHeader(string $url, string $title): string
+{
+    $mark = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.6 11 8.6-4.6M7.6 13l8.6 4.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="5.5" r="2.6" fill="currentColor"/><circle cx="18" cy="18.5" r="2.6" fill="currentColor"/></svg>';
+    return '<span class="ks-share-head"><button type="button" class="ks-share-toggle" aria-label="このページを共有" title="このページを共有" aria-expanded="false" aria-controls="ks-share-pop">' . $mark . '</button>'
+        . '<span class="ks-share-pop" id="ks-share-pop" hidden><span class="ks-share-label" aria-hidden="true">SHARE</span><span class="ks-share-row">' . pageShareTargets($url, $title) . '</span></span></span>';
+}
+
+function buildPageShareFooter(string $url, string $title): string
+{
+    return '<div class="ks-share" role="group" aria-label="このページを共有"><p class="ks-share-label" aria-hidden="true">SHARE</p><div class="ks-share-row">' . pageShareTargets($url, $title) . '</div>'
+        . '<span class="ks-page-share-status" role="status" aria-live="polite"></span></div>';
 }
 
 function h(string $value): string

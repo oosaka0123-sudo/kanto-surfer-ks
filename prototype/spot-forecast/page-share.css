@@ -1,8 +1,27 @@
-/* Icon-only share control: no layout or typography changes to existing pages. */
-.site-footer .footer-sns{position:relative}
-.site-footer .ks-page-share{display:inline-flex;flex:none;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);cursor:pointer;opacity:.88}
-.site-footer .ks-page-share svg{display:block;width:26px;height:26px}
-.site-footer .ks-page-share:hover,.site-footer .ks-page-share:focus-visible{opacity:1;color:var(--wave);background:rgba(244,93,67,.1)}
-.site-footer .ks-page-share:focus-visible{outline:2px solid var(--wave);outline-offset:2px}
-.site-footer .footer-sns .ks-page-share-status{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;margin:0;padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);font:12px/1.5 sans-serif;letter-spacing:0;pointer-events:none}
-.site-footer .footer-sns .ks-page-share-status:empty{display:none}
+/* Page share: a fine header mark with a small popover, and a quiet footer row. */
+.ks-share-row{display:flex;align-items:center;justify-content:center;gap:6px}
+.ks-share-row a,.ks-share-row button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);opacity:.55;cursor:pointer;text-decoration:none;transition:opacity .2s ease,color .2s ease}
+.ks-share-row svg{display:block;width:18px;height:18px}
+.ks-share-row a:hover,.ks-share-row a:focus-visible,.ks-share-row button:hover,.ks-share-row button:focus-visible{opacity:1;color:var(--wave)}
+.ks-share-row a:focus-visible,.ks-share-row button:focus-visible,.ks-share-toggle:focus-visible{outline:1px solid var(--wave);outline-offset:2px}
+.ks-share-label{display:block;margin:0 0 4px;color:var(--muted);font:400 9px/1.5 "Yu Gothic",sans-serif;letter-spacing:.38em;text-indent:.38em;opacity:.8}
+
+/* Footer */
+.site-footer .ks-share{position:relative;flex:0 0 100%;width:100%;margin:2px 0 4px;padding:12px 0 10px;border-top:1px solid var(--line);text-align:center}
+.site-footer .ks-page-share-status{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 9px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);font:11px/1.5 "Yu Gothic",sans-serif;letter-spacing:.04em;pointer-events:none}
+.site-footer .ks-page-share-status:empty{display:none}
+
+/* Header */
+.ks-share-head{position:relative;display:inline-flex}
+.sns-buttons .ks-share-toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:42px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);opacity:.7;cursor:pointer;transition:opacity .15s ease,color .15s ease}
+.sns-buttons .ks-share-toggle svg{display:block;width:18px;height:18px}
+.sns-buttons .ks-share-toggle:hover,.sns-buttons .ks-share-toggle[aria-expanded="true"]{opacity:1;color:var(--wave)}
+.ks-share-pop{position:absolute;top:calc(100% + 12px);right:-6px;z-index:45;padding:10px 8px 6px;border:1px solid var(--line);border-radius:10px;background:rgba(8,35,49,.94);box-shadow:0 12px 30px rgba(0,0,0,.3);text-align:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ks-share-pop[hidden]{display:none}
+.ks-share-pop:before{content:"";position:absolute;top:-5px;right:19px;width:8px;height:8px;background:inherit;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.ks-share-pop .ks-share-row{gap:2px;flex-wrap:nowrap}
+@media(max-width:390px){
+  .sns-buttons .ks-share-toggle{width:32px;height:36px}
+  .sns-buttons .ks-share-toggle svg{width:17px;height:17px}
+  .ks-share-pop:before{right:16px}
+}
