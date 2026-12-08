@@ -190,3 +190,43 @@ assert(!fs.readFileSync(path.join(root,'styles.css'),'utf8').includes('ks-guide'
 console.log('PASS Kanto surf guides: 9 /guides/{slug}/ pages, Kansai section order, self canonical/OG/JSON-LD, sources, bidirectional links, sitemap');
 
 require("./kugenuma_motion_smoke.cjs");
+
+const marukiGuideFiles=['kamogawa_maruki-guide-hero-muted.mp4','kamogawa_maruki-guide-hero-02.mp4','kamogawa_maruki-guide-poster.jpg'];
+const marukiGuideSources=marukiGuideFiles.map(n=>fs.existsSync(path.join(repo,'media',n)));
+assert(marukiGuideSources.every(x=>x===marukiGuideSources[0]),'Maruki guide media is complete');
+if(marukiGuideSources[0]){
+  const file=path.join(root,'guides','kamogawa-maruki','index.html');
+  const html=fs.readFileSync(file,'utf8');
+  const v=html.match(/<video[^>]*>/)?.[0];assert(v);
+  assert(!/\b(loop|autoplay)\b/.test(v)&&v.includes('muted')&&v.includes('playsinline')&&v.includes('preload="none"'));
+  assert(html.includes('data-src="../../media/'+marukiGuideFiles[0]+'"'));
+  assert(v.includes('poster="../../media/'+marukiGuideFiles[2]+'"'));
+  assert(html.includes('url("../../media/'+marukiGuideFiles[2]+'")'));
+  for(const n of marukiGuideFiles)assert.equal(hash(path.join(root,'media',n)),hash(path.join(repo,'media',n)));
+  for(const spot of spots){
+    for(const kind of ['guides','spots']){
+      if(kind==='guides'&&spot.slug==='kamogawa-maruki')continue;
+      const other=fs.readFileSync(path.join(root,kind,spot.slug,'index.html'),'utf8');
+      for(const n of marukiGuideFiles)assert(!other.includes(n),kind+'/'+spot.slug+' guide assets must not leak');
+    }
+  }
+  const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('var playlist='));
+  assert(js,'Maruki guide playlist script');
+  function harness(saveData=false,reduce=false){
+    const ev={},source={dataset:{src:'../../media/'+marukiGuideFiles[0]}},motion={matches:reduce,addEventListener(n,f){(ev['motion:'+n]??=[]).push(f)}};
+    const button={hidden:true,addEventListener(n,f){ev['button:'+n]=[f]}},loader={hidden:true};
+    let plays=0,loads=0;
+    const video={paused:true,readyState:4,querySelector(){return source;},addEventListener(n,f){(ev[n]??=[]).push(f)},play(){this.paused=false;plays++;return Promise.resolve()},pause(){this.paused=true},load(){loads++}};
+    const hero={querySelector(s){return s==='video'?video:s==='button'?button:loader}};
+    const document={querySelector(){return hero},readyState:'complete',addEventListener(){}};
+    require('node:vm').runInNewContext(js,{document,navigator:{connection:{saveData}},window:{matchMedia(){return motion},requestIdleCallback(f){f()},addEventListener(){}},setTimeout(){return 1},clearTimeout(){}});
+    return {source,motion,video,emit(n){for(const f of ev[n]??[])f()},counts(){return [plays,loads]}};
+  }
+  const h=harness();assert.equal(h.source.src,'../../media/'+marukiGuideFiles[0]);assert.equal(h.video.playbackRate,.5);
+  h.emit('ended');assert.equal(h.source.src,'../../media/'+marukiGuideFiles[1]);assert.equal(h.video.playbackRate,.5);
+  h.emit('ended');assert.equal(h.source.src,'../../media/'+marukiGuideFiles[0]);assert.deepEqual(h.counts(),[3,3]);
+  h.emit('button:click');h.emit('ended');assert.deepEqual(h.counts(),[3,3]);assert(h.video.paused);
+  const saver=harness(true);assert.deepEqual(saver.counts(),[0,0]);saver.emit('button:click');assert.deepEqual(saver.counts(),[1,1]);
+  const reduced=harness(false,true);assert.deepEqual(reduced.counts(),[0,0]);
+  console.log('PASS Maruki guide: deferred, 0.5x, ordered ended loop, pause, save-data, reduced motion, media hashes and isolation');
+}
