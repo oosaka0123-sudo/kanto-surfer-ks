@@ -138,3 +138,29 @@
 .ks-info-page .ks-thankyou-bottom h2{font-family:Georgia,"Yu Mincho",serif;font-size:clamp(29px,4.2vw,44px);margin:5px 0 15px}
 .ks-info-page .ks-thankyou-bottom p:not(.ks-eyebrow){max-width:580px;margin:0 auto;color:#a8c2cb;font-size:13px}
 @media(max-width:520px){.ks-info-page .ks-thankyou-card{padding:36px 18px 38px;margin:12px 0 22px}.ks-info-page .ks-thankyou-mark svg{height:68px;width:68px}.ks-info-page .ks-thankyou-actions{flex-direction:column;gap:22px}.ks-info-page .ks-thankyou-actions .ks-cta{width:100%;max-width:300px}.ks-info-page .ks-thankyou-bottom{padding:22px 10px 32px}}
+
+/* Model profile page (/model/). Image colour: sakura pink x navy. */
+.ks-info-page .ks-model{--sakura:#f4b6c6;--sakura-deep:#e88aa3;--navy:#14284a}
+.ks-info-page .ks-model .ks-eyebrow{color:var(--sakura)}
+.ks-info-page .ks-model .ks-model-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,48px);align-items:center;background:radial-gradient(ellipse at 85% 10%,rgba(244,182,198,.22),transparent 45%),linear-gradient(160deg,#16294a,#0d1b30 70%);border-color:rgba(244,182,198,.35)}
+.ks-info-page .ks-model .ks-model-hero h2{font-size:clamp(34px,5vw,58px);margin-bottom:18px}
+.ks-info-page .ks-model-name{color:#fff!important;font:600 clamp(20px,2.4vw,26px)/1.5 "Yu Gothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif!important;margin:0 0 14px}
+.ks-info-page .ks-model-name span{display:block;color:var(--sakura);font:600 11px/1.6 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.ks-info-page .ks-model-photo{margin:0}
+.ks-info-page .ks-model-photo img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid rgba(244,182,198,.35)}
+.ks-info-page .ks-photo-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/5;padding:16px;border:1px dashed var(--sakura);border-radius:6px;background:rgba(244,182,198,.08);color:#f6dbe3;font:13px/1.6 "Yu Gothic",system-ui,sans-serif;text-align:center}
+.ks-info-page .ks-photo-slot span{color:var(--sakura);font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.18em}
+.ks-info-page .ks-model .ks-profile-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin:0}
+.ks-info-page .ks-model .ks-profile-list div{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:14px 0;border-bottom:1px solid rgba(244,182,198,.2)}
+.ks-info-page .ks-model .ks-profile-list dt{color:var(--sakura);font:600 12px/1.9 system-ui,sans-serif}
+.ks-info-page .ks-model .ks-profile-list dd{margin:0;color:#ecf4f6;font:14px/1.9 "Yu Gothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
+.ks-info-page .ks-swatch{display:inline-block;width:.9em;height:.9em;margin:0 .35em 0 .1em;border-radius:50%;vertical-align:-.1em;border:1px solid rgba(255,255,255,.5)}
+.ks-info-page .ks-swatch--sakura{background:var(--sakura)}
+.ks-info-page .ks-swatch--navy{background:var(--navy)}
+.ks-info-page .ks-model .ks-timeline{list-style:none;margin:0;padding:0;border-left:2px solid var(--sakura-deep)}
+.ks-info-page .ks-model .ks-timeline li{padding:6px 0 14px 20px;color:#ecf4f6}
+.ks-info-page .ks-model .ks-timeline span{display:block;color:var(--sakura);font:700 12px/1.6 system-ui,sans-serif;letter-spacing:.06em}
+.ks-info-page .ks-model-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ks-info-page .ks-model .ks-cta{background:var(--sakura-deep);border-color:var(--sakura)}
+.ks-info-page .ks-model .ks-cta:hover{background:var(--sakura)}
+@media(max-width:720px){.ks-info-page .ks-model .ks-model-hero,.ks-info-page .ks-model .ks-profile-list,.ks-info-page .ks-model-gallery{grid-template-columns:1fr}}
