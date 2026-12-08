@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 
 const root=process.argv[2];
 assert(root,'Usage: node tests/info_pages_smoke.cjs SITE_DIR');
-const pages=['about','contact','privacy'];
+const pages=['about','contact','privacy','model'];
 const data={};
 for(const slug of pages){
   const html=fs.readFileSync(path.join(root,slug,'index.html'),'utf8');
@@ -25,6 +25,12 @@ for(const slug of pages){
 for(const value of ['波の恵みを','大切にする5つのこと','予報のしくみと限界','湘南','茨城','千葉','鵠沼','鹿嶋・平井','鴨川・マルキ']){
   assert(data.about.includes(value),'Missing about '+value);
 }
+for(const value of ['藤沢 美緒','Mio Fujisawa','1999年4月8日','神奈川県藤沢市','163cm','O型','サーフィンインフルエンサー','15年','鵠沼海岸','神奈川県立七里ガ浜高等学校','日本大学 生物資源科学部','サーフィン・旅行・カフェ・写真','明るく自然体、そして芯が強い','桜ピンク','ネイビー','/media/model-wax.jpg','/media/model-cafe.jpg','/media/model-sea.jpg','../spots/kugenuma/']){
+  assert(data.model.includes(value),'Missing model '+value);
+}
+assert(!data.model.includes('（モデル名）')&&!data.model.includes('ks-photo-slot'),'model placeholders remain');
+for(const slug of ['about','contact','privacy','model']) assert(data[slug].includes('model/">モデル紹介</a>'),'footer model link '+slug);
+for(const name of ['model-wax.jpg','model-cafe.jpg','model-sea.jpg']) assert(fs.existsSync(path.join(root,'media',name)),'model media '+name);
 for(const value of ['個人情報の取得と利用','アクセス記録とCookie','外部サービス','AIによる記事と波予報','著作権','2026年11月27日']){
   assert(data.privacy.includes(value),'Missing privacy '+value);
 }

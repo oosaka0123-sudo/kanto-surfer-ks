@@ -148,8 +148,6 @@
 .ks-info-page .ks-model-name span{display:block;color:var(--sakura);font:600 11px/1.6 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 .ks-info-page .ks-model-photo{margin:0}
 .ks-info-page .ks-model-photo img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid rgba(244,182,198,.35)}
-.ks-info-page .ks-photo-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/5;padding:16px;border:1px dashed var(--sakura);border-radius:6px;background:rgba(244,182,198,.08);color:#f6dbe3;font:13px/1.6 "Yu Gothic",system-ui,sans-serif;text-align:center}
-.ks-info-page .ks-photo-slot span{color:var(--sakura);font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.18em}
 .ks-info-page .ks-model .ks-profile-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin:0}
 .ks-info-page .ks-model .ks-profile-list div{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:14px 0;border-bottom:1px solid rgba(244,182,198,.2)}
 .ks-info-page .ks-model .ks-profile-list dt{color:var(--sakura);font:600 12px/1.9 system-ui,sans-serif}

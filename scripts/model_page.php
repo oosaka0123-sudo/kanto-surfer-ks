@@ -17,8 +17,12 @@ function modelMediaAssets(): array
     ];
 }
 
-$modelName = '（モデル名）';
-$modelNameEn = 'MODEL NAME';
+$modelName = '藤沢 美緒';
+$modelKana = 'ふじさわ みお';
+$modelNameEn = 'Mio Fujisawa';
+// Age is derived from the owner-supplied birth date at build time (JST), so it never goes stale.
+$modelAge = (new DateTimeImmutable('1999-04-08', new DateTimeZone('Asia/Tokyo')))
+    ->diff(new DateTimeImmutable('now', new DateTimeZone('Asia/Tokyo')))->y;
 
 $modelBody = <<<HTML
 <div class="ks-model">
@@ -27,16 +31,19 @@ $modelBody = <<<HTML
     <p class="ks-eyebrow">SURF MODEL</p>
     <h2>湘南の波と、<br>自然体で。</h2>
     <p class="ks-model-name">{$modelName}<span lang="en">{$modelNameEn}</span></p>
-    <p class="ks-lead">ホームポイントは鵠沼海岸。サーフィン歴15年のサーフィンインフルエンサーとして、関東の海と旅、カフェ、写真のある暮らしを発信しています。</p>
+    <p class="ks-lead">神奈川県藤沢市出身、ホームポイントは鵠沼海岸。サーフィン歴15年の{$modelAge}歳のサーフィンインフルエンサーとして、関東の海と旅、カフェ、写真のある暮らしを発信しています。</p>
   </div>
-  <figure class="ks-model-photo ks-model-photo--hero"><img src="/media/model-wax.jpg" width="1200" height="675" alt="江の島を背にビーチでサーフボードにワックスを塗るモデル" fetchpriority="high"></figure>
+  <figure class="ks-model-photo ks-model-photo--hero"><img src="/media/model-wax.jpg" width="1200" height="675" alt="江の島を背にビーチでサーフボードにワックスを塗る藤沢美緒" fetchpriority="high"></figure>
 </section>
 
 <section class="ks-section" aria-labelledby="model-profile-heading">
   <p class="ks-eyebrow">01 / PROFILE</p>
   <h2 id="model-profile-heading">プロフィール</h2>
   <dl class="ks-profile-list">
-    <div><dt>名前</dt><dd>{$modelName}</dd></div>
+    <div><dt>名前</dt><dd>{$modelName}（{$modelKana}）</dd></div>
+    <div><dt>英語表記</dt><dd lang="en">{$modelNameEn}</dd></div>
+    <div><dt>生年月日</dt><dd>1999年4月8日（{$modelAge}歳）</dd></div>
+    <div><dt>出身地</dt><dd>神奈川県藤沢市</dd></div>
     <div><dt>職業</dt><dd>サーフィンインフルエンサー</dd></div>
     <div><dt>身長</dt><dd>163cm</dd></div>
     <div><dt>血液型</dt><dd>O型</dd></div>
@@ -69,8 +76,8 @@ $modelBody = <<<HTML
   <p class="ks-eyebrow">04 / GALLERY</p>
   <h2 id="model-gallery-heading">フォトギャラリー</h2>
   <div class="ks-model-gallery">
-    <figure class="ks-model-photo"><img src="/media/model-cafe.jpg" width="1200" height="800" loading="lazy" alt="江の島が見える海辺のカフェで食事をするモデル"></figure>
-    <figure class="ks-model-photo"><img src="/media/model-sea.jpg" width="1200" height="800" loading="lazy" alt="海でサーフボードにつかまり沖を見つめるモデル"></figure>
+    <figure class="ks-model-photo"><img src="/media/model-cafe.jpg" width="1200" height="800" loading="lazy" alt="江の島が見える海辺のカフェで食事をする藤沢美緒"></figure>
+    <figure class="ks-model-photo"><img src="/media/model-sea.jpg" width="1200" height="800" loading="lazy" alt="海でサーフボードにつかまり沖を見つめる藤沢美緒"></figure>
   </div>
 </section>
 
@@ -83,8 +90,8 @@ $modelBody = <<<HTML
 HTML;
 
 return [
-    'title' => 'モデル紹介｜関東サーファーKS',
-    'description' => '関東サーファーKSのモデル紹介。鵠沼海岸をホームポイントにするサーフィン歴15年のサーフィンインフルエンサーのプロフィール。',
+    'title' => 'モデル紹介 藤沢美緒｜関東サーファーKS',
+    'description' => '関東サーファーKSのモデル、藤沢美緒（Mio Fujisawa）のプロフィール。藤沢市出身、鵠沼海岸がホームポイントのサーフィン歴15年のサーフィンインフルエンサー。',
     'heading' => 'モデル紹介',
     'body' => $modelBody,
 ];

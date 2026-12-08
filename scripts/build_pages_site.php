@@ -192,11 +192,13 @@ foreach ($spots as $spot) {
     $sitemapUrls[] = 'https://kanto.rss7.net/spots/' . rawurlencode((string)$spot['slug']) . '/';
 }
 foreach (array_keys($infoPages) as $slug) {
+    if ($slug === 'model') continue; // appended after the guides so existing URL order is unchanged
     $sitemapUrls[] = 'https://kanto.rss7.net/' . rawurlencode((string)$slug) . '/';
 }
 foreach (array_keys($guidePages) as $slug) {
     $sitemapUrls[] = 'https://kanto.rss7.net/guides/' . rawurlencode((string)$slug) . '/';
 }
+$sitemapUrls[] = 'https://kanto.rss7.net/model/';
 $sitemap = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 foreach ($sitemapUrls as $url) {
     $sitemap .= '  <url><loc>' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc></url>\n";
