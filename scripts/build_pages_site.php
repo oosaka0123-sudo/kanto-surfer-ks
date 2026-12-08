@@ -29,11 +29,14 @@ ensureDirectory($outputDir . '/media');
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 copyRequired($root . '/media/kugenuma-hero-poster.jpg', $outputDir . '/media/kugenuma-hero-poster.jpg');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
-foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'] as $heroSpot) {
+foreach (['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki', 'kamogawa_maruki'] as $heroSpot) {
     if (!hasFullOverlayMedia($heroSpot)) continue;
     foreach ([$heroSpot . '-hero-muted.mp4', $heroSpot . '-hero-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
+}
+if (hasFullOverlayMedia('kamogawa_maruki')) {
+    copyRequired($root . '/media/kamogawa_maruki-hero-02.mp4', $outputDir . '/media/kamogawa_maruki-hero-02.mp4');
 }
 if (hasYuigahamaForecastMedia()) {
     foreach (['yuigahama-forecast-hero.mp4', 'yuigahama-forecast-poster.jpg'] as $asset) {
@@ -1005,9 +1008,10 @@ function chibaPageMeta(string $id): array
 
 function hasFullOverlayMedia(string $id): bool
 {
-    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki'], true)) return false;
+    if (!in_array($id, ['taito', 'katakai', 'yuigahama', 'onjuku', 'ichinomiya', 'oarai_onuki', 'kamogawa_maruki'], true)) return false;
     $media = dirname(__DIR__) . '/media/';
-    return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg');
+    return is_file($media . $id . '-hero-muted.mp4') && is_file($media . $id . '-hero-poster.jpg')
+        && ($id !== 'kamogawa_maruki' || is_file($media . $id . '-hero-02.mp4'));
 }
 
 function buildChibaHero(array $spot): string
@@ -1027,8 +1031,24 @@ function buildChibaHero(array $spot): string
     $html = str_replace($camera, $cameraHtml, $html);
     $overlaySpot = (string)$spot['id'];
     $html = applySpotFullOverlay($html, $overlaySpot);
-    if (in_array($overlaySpot, ['onjuku', 'ichinomiya'], true) && hasFullOverlayMedia($overlaySpot)) {
+    if (in_array($overlaySpot, ['onjuku', 'ichinomiya', 'kamogawa_maruki'], true) && hasFullOverlayMedia($overlaySpot)) {
         $html = deferYuigahamaVideo($html, false, $overlaySpot);
+    }
+    if ($overlaySpot === 'kamogawa_maruki' && hasFullOverlayMedia($overlaySpot)) {
+        // Each clip plays through before switching; never loop a single clip.
+        $html = str_replace('muted loop playsinline', 'muted playsinline', $html);
+        $playlist = <<<'JS'
+var marukiClips=["../../media/kamogawa_maruki-hero-muted.mp4","../../media/kamogawa_maruki-hero-02.mp4"], marukiIndex=0;
+video.addEventListener("ended",function(){
+  if(motion.matches)return;
+  marukiIndex=(marukiIndex+1)%marukiClips.length;
+  source.src=marukiClips[marukiIndex];
+  video.load();
+  video.defaultPlaybackRate=0.5;video.playbackRate=0.5;
+  video.play().catch(sync);
+});
+JS;
+        $html = str_replace('preference();queueVideo();', $playlist . "\n        preference();queueVideo();", $html);
     }
     if ($overlaySpot === 'ichinomiya' && hasFullOverlayMedia($overlaySpot)) {
         $html = str_replace('</style>', <<<'CSS'

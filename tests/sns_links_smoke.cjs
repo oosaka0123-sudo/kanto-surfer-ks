@@ -70,3 +70,5 @@ async function simulate(navigator){
  assert.deepEqual(r.calls,[['copy',r.url]]);
  console.log('PASS: icon-only page sharing across '+publicPages.length+' pages; native, cancel, clipboard, manual fallback, canonical URL');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+require('./maruki_overlay_smoke.cjs');
