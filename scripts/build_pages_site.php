@@ -331,7 +331,7 @@ function buildForecastPage(
       ' . $context . '
     </section>') . '
     ' . $pilotTop . '
-    ' . ($homePage ? '' : buildChibaLineOpenchat($id, $region)) . '
+    ' . ($homePage ? '' : buildRegionalLineOpenchat($id, $region)) . '
     <section class="forecast-section" aria-labelledby="forecast-title">
       <p class="current-spot">SPOT <strong data-spot-name>' . h($name) . '</strong></p>
       <div class="section-title"><span class="section-number">' . ($spotPilot ? '03' : '04') . '</span><span class="section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" data-ks-heading-icon="forecast"><path d="M2 7c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2M2 12c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2"/></svg></span><h2 id="forecast-title">波・風</h2></div>
@@ -374,7 +374,7 @@ function buildForecastPage(
     return $pageHtml;
 }
 
-function buildChibaLineOpenchat(string $id, string $region): string
+function buildRegionalLineOpenchat(string $id, string $region): string
 {
     if ($region === '千葉北' && in_array($id, ['katakai', 'ichinomiya', 'taito'], true)) {
         return buildChibaNorthLineOpenchat();
@@ -384,6 +384,13 @@ function buildChibaLineOpenchat(string $id, string $region): string
             '千葉北' => '千葉南',
             'ks-chiba-north-line' => 'ks-chiba-south-line',
             'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ' => 'opn-JZttmCrSU_MvBRZiG4Ufdk7XJs4hzWmyKw',
+        ]);
+    }
+    if ($region === '湘南' && in_array($id, ['kugenuma', 'yuigahama'], true)) {
+        return strtr(buildChibaNorthLineOpenchat(), [
+            '千葉北' => '湘南',
+            'ks-chiba-north-line' => 'ks-shonan-line',
+            'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ' => 'bVzRGR_zTjeAWidcpzeBUeCsmJ-I2MGb1SrQ_Q',
         ]);
     }
     return '';
