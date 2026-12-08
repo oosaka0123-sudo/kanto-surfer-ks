@@ -40,6 +40,11 @@ if (hasYuigahamaForecastMedia()) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
     }
 }
+if (hasMarukiGuideMedia()) {
+    foreach (['kamogawa_maruki-guide-hero-muted.mp4', 'kamogawa_maruki-guide-hero-02.mp4', 'kamogawa_maruki-guide-poster.jpg'] as $asset) {
+        copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+    }
+}
 if (hasOnjukuGuideMedia()) {
     foreach (['onjuku-guide-hero.mp4', 'onjuku-guide-poster.jpg'] as $asset) {
         copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
@@ -700,6 +705,15 @@ function buildYuigahamaHero(): string
     return $markup;
 }
 
+function hasMarukiGuideMedia(): bool
+{
+    $media = dirname(__DIR__) . '/media/';
+    $files = ['kamogawa_maruki-guide-hero-muted.mp4', 'kamogawa_maruki-guide-hero-02.mp4', 'kamogawa_maruki-guide-poster.jpg'];
+    $count = count(array_filter($files, static fn($name) => is_file($media . $name)));
+    if ($count !== 0 && $count !== count($files)) fail('Incomplete Maruki guide-only media');
+    return $count === count($files);
+}
+
 function hasOnjukuGuideMedia(): bool
 {
     $media = dirname(__DIR__) . '/media/';
@@ -1305,8 +1319,12 @@ function buildInfoPage(
     $eyebrow = (string)($options['eyebrow'] ?? 'KANTO SURFER KS / SITE INFO');
     $leadNav = (string)($options['lead_nav'] ?? '<a class="back-home" href="' . h($relativePrefix) . '">← ホームへ</a>');
     $extraHead = (string)($options['extra_head'] ?? '');
-    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', default => '' };
-    $guideOverlay = $guideSpot === 'onjuku' ? hasOnjukuGuideMedia() : ($guideSpot !== '' && hasFullOverlayMedia($guideSpot));
+    $guideSpot = match ($slug) { 'guides/katakai' => 'katakai', 'guides/yuigahama' => 'yuigahama', 'guides/onjuku' => 'onjuku', 'guides/kamogawa-maruki' => 'kamogawa-maruki', default => '' };
+    $guideOverlay = match ($guideSpot) {
+        'kamogawa-maruki' => hasMarukiGuideMedia(),
+        'onjuku' => hasOnjukuGuideMedia(),
+        default => $guideSpot !== '' && hasFullOverlayMedia($guideSpot),
+    };
     $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
     if ($guideOverlay) {
         $guideStyles = katakaiGuideOverlayStyles();
@@ -1315,6 +1333,10 @@ function buildInfoPage(
             $guideStyles = str_replace('katakai', 'yuigahama', $guideStyles);
             $guideHero = str_replace(['katakai', '片貝'], ['yuigahama', '由比ヶ浜'], $guideHero);
             $guideHero = deferYuigahamaVideo($guideHero, true);
+        } elseif ($guideSpot === 'kamogawa-maruki') {
+            $guideStyles = str_replace(['katakai', 'kamogawa-maruki-hero-poster.jpg'], ['kamogawa-maruki', 'kamogawa_maruki-guide-poster.jpg'], $guideStyles);
+            $guideStyles = str_replace('kamogawa-maruki-hero-poster.jpg', 'kamogawa_maruki-guide-poster.jpg', $guideStyles);
+            $guideHero = marukiGuideOverlay($guideHero);
         } elseif ($guideSpot === 'onjuku') {
             $guideStyles = str_replace(['katakai', 'onjuku-hero-poster.jpg'], ['onjuku', 'onjuku-guide-poster.jpg'], $guideStyles);
             $guideStyles = str_replace('onjuku-hero-poster.jpg', 'onjuku-guide-poster.jpg', $guideStyles);
@@ -1447,6 +1469,30 @@ SOFTWARE.
 @media(prefers-reduced-motion:reduce){.ks-guide-overlay-page .ks-uiverse-loader{display:none}}
 </style>
 HTML;
+}
+
+function marukiGuideOverlay(string $html): string
+{
+    $html = str_replace(['katakai', '片貝'], ['kamogawa-maruki', '鴨川・マルキ'], $html);
+    $html = deferYuigahamaVideo($html, true, 'kamogawa-maruki');
+    $html = str_replace(
+        ['kamogawa-maruki-hero-muted.mp4', 'kamogawa-maruki-hero-poster.jpg', '<video muted loop playsinline'],
+        ['kamogawa_maruki-guide-hero-muted.mp4', 'kamogawa_maruki-guide-poster.jpg', '<video muted playsinline'],
+        $html
+    );
+    $playlist = <<<'JS'
+var playlist=[source.dataset.src,"../../media/kamogawa_maruki-guide-hero-02.mp4"], playlistIndex=0;
+video.addEventListener("ended",function(){
+  if(manualPause||reduced.matches)return;
+  playlistIndex=(playlistIndex+1)%playlist.length;
+  source.src=playlist[playlistIndex];
+  delete source.dataset.src;
+  video.load();
+  playDeferred().catch(sync);
+});
+JS;
+    return str_replace('var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;',
+        'var source=video.querySelector("source[data-src]"), userInteracted=false, queued=false;' . "\n" . $playlist, $html);
 }
 
 function katakaiGuideOverlay(string $heading, string $relativePrefix): string
