@@ -331,6 +331,7 @@ function buildForecastPage(
       ' . $context . '
     </section>') . '
     ' . $pilotTop . '
+    ' . (!$homePage && $region === '千葉北' && in_array($id, ['katakai', 'ichinomiya', 'taito'], true) ? buildChibaNorthLineOpenchat() : '') . '
     <section class="forecast-section" aria-labelledby="forecast-title">
       <p class="current-spot">SPOT <strong data-spot-name>' . h($name) . '</strong></p>
       <div class="section-title"><span class="section-number">' . ($spotPilot ? '03' : '04') . '</span><span class="section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" data-ks-heading-icon="forecast"><path d="M2 7c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2M2 12c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2"/></svg></span><h2 id="forecast-title">波・風</h2></div>
@@ -371,6 +372,25 @@ function buildForecastPage(
         $pageHtml = substr($pageHtml, 0, $begin) . buildHomeRegionalArticle() . substr($pageHtml, $end);
     }
     return $pageHtml;
+}
+
+function buildChibaNorthLineOpenchat(): string
+{
+    return <<<'HTML'
+    <div class="ks-chiba-north-line-wrap">
+      <style>
+        .ks-chiba-north-line-wrap{box-sizing:border-box;width:min(calc(100% - 36px),var(--max,1120px));margin:12px auto;display:flex;justify-content:center}
+        .ks-chiba-north-line-wrap .ks-chiba-north-line{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;padding:7px 13px;border:1px solid #32c76a;border-radius:8px;background:#087b39;color:#fff;text-decoration:none;font:700 13px/1.45 "Yu Gothic",sans-serif}
+        .ks-chiba-north-line svg{width:27px;height:27px;flex:none}
+        .ks-chiba-north-line:hover,.ks-chiba-north-line:focus-visible{background:#09672f;color:#fff}
+        .ks-chiba-north-line:focus-visible{outline:2px solid #fff;outline-offset:3px}
+      </style>
+      <a class="ks-chiba-north-line" href="https://line.me/ti/g2/CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ?utm_source=invitation&amp;utm_medium=link_copy&amp;utm_campaign=default" target="_blank" rel="noopener noreferrer" aria-label="千葉北エリア LINEオープンチャットに参加（外部リンク）">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#fff" d="M16 4C8.8 4 3 8.7 3 14.5c0 5.2 4.5 9.5 10.6 10.4.8.2 1.2.6 1 1.2l-.4 2c-.2.7.2 1.1 1 .7 1.2-.5 8.2-4.5 11.3-8.1 1.7-1.8 2.5-4 2.5-6.2C29 8.7 23.2 4 16 4Z"/><text x="16" y="17.7" fill="#087b39" font-family="Arial,sans-serif" font-size="7.8" font-weight="900" text-anchor="middle">LINE</text></svg>
+        <span>千葉北エリア LINEオープンチャット</span><span aria-hidden="true">→</span>
+      </a>
+    </div>
+HTML;
 }
 
 /**
