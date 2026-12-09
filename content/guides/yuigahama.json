@@ -64,15 +64,17 @@
     },
     "sightseeing": {
       "cards": [
-        { "name": "鎌倉海浜公園", "note": "由比ガ浜・坂ノ下・稲村ガ崎の3地区からなる市の公園です。", "src": ["city-park"] },
-        { "name": "甘縄神明神社・御霊神社（坂ノ下）・極楽寺", "note": "由比ヶ浜を通る観光協会のモデルコースで紹介されています。", "src": ["kk-course"] }
+        { "name": "鎌倉海浜公園 由比ガ浜地区", "note": "由比ガ浜・坂ノ下・稲村ガ崎の3地区からなる市の公園です。", "src": ["city-park"], "go": "鎌倉海浜公園 由比ガ浜地区" },
+        { "name": "甘縄神明神社", "note": "由比ヶ浜を通る観光協会のモデルコースで紹介されています。", "src": ["kk-course"], "go": "甘縄神明神社 神奈川県鎌倉市" },
+        { "name": "御霊神社（坂ノ下）", "note": "由比ヶ浜を通る観光協会のモデルコースで紹介されています。", "src": ["kk-course"], "go": "御霊神社 神奈川県鎌倉市坂ノ下" },
+        { "name": "極楽寺", "note": "由比ヶ浜を通る観光協会のモデルコースで紹介されています。", "src": ["kk-course"], "go": "極楽寺 神奈川県鎌倉市" }
       ]
     },
     "food_stay": {
       "cards": [
-        { "name": "飲食・宿泊（鎌倉市観光協会）", "note": "「食べる」「泊まる」をエリアで絞り込んで探せます。由比ヶ浜周辺の個別一覧は今回確認できていません。", "src": ["kk-top"] },
-        { "name": "海の家", "note": "観光協会は海水浴場の海の家を16軒と案内しています（年度の記載なし）。", "src": ["kk-yuigahama-beach"] },
-        { "name": "温泉・入浴", "note": "公式の日帰り入浴施設の情報は今回確認できていません（未確認）。" }
+        { "name": "由比ヶ浜周辺のグルメ", "note": "由比ヶ浜周辺の食堂・レストラン・カフェをGoogleマップで検索します。夏は海水浴場に海の家も出ます（観光協会は16軒と案内、年度の記載なし）。", "src": ["kk-yuigahama-beach"], "search": "由比ガ浜 鎌倉市 グルメ" },
+        { "name": "由比ヶ浜周辺の宿泊施設", "note": "Yahoo!トラベルで由比ガ浜海水浴場周辺のホテル・旅館を安い順に表示します。", "yahoo": "https://travel.yahoo.co.jp/spot/lm040811/si1/" },
+        { "name": "由比ヶ浜周辺の温泉", "note": "由比ヶ浜周辺の温泉・日帰り入浴施設をGoogleマップで検索します。営業時間・料金は各施設で確認してください。", "search": "神奈川県鎌倉市 温泉 日帰り入浴" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
     },
@@ -117,7 +119,6 @@
     { "id": "city-press-2026", "title": "令和8年度 海水浴場の開設について（記者発表）", "publisher": "鎌倉市", "kind": "一次", "url": "https://www.city.kamakura.kanagawa.jp/kisya/data/2026/20260611.html" },
     { "id": "pref-ordinance", "title": "神奈川県海水浴場等に関する条例（PDF）", "publisher": "神奈川県", "kind": "一次", "url": "https://www.pref.kanagawa.jp/documents/11326/kaisuiyokuzyouzyourei.pdf" },
     { "id": "city-kouhou", "title": "広報かまくら 令和8年7月号", "publisher": "鎌倉市", "kind": "一次", "url": "https://www.city.kamakura.kanagawa.jp/kouhou/kamakura/26/t260701-3.html" },
-    { "id": "kk-course", "title": "モデルコース「極楽寺坂を抜け腰越へ」", "publisher": "鎌倉市観光協会", "kind": "準一次", "url": "https://www.trip-kamakura.com/model_course/detail.php?id=37" },
-    { "id": "kk-top", "title": "鎌倉市観光協会 公式観光ガイド", "publisher": "鎌倉市観光協会", "kind": "準一次", "url": "https://www.trip-kamakura.com/" }
+    { "id": "kk-course", "title": "モデルコース「極楽寺坂を抜け腰越へ」", "publisher": "鎌倉市観光協会", "kind": "準一次", "url": "https://www.trip-kamakura.com/model_course/detail.php?id=37" }
   ]
 }

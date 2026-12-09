@@ -111,6 +111,7 @@ function validateGuide(array $guide, array $spot): void
         foreach ($section['cards'] ?? [] as $i => $card) {
             $text($card['name'] ?? null, $key . '.cards[' . $i . '].name');
             if (isset($card['note'])) $text($card['note'], $key . '.cards[' . $i . '].note');
+            guideCardLink($card);
         }
         foreach ($section['rows'] ?? [] as $i => $row) {
             $text($row['condition'] ?? null, $key . '.rows[' . $i . '].condition');
@@ -194,7 +195,7 @@ function renderGuidePage(array $guide, array $spot, array $spots): array
             case 'sightseeing':
             case 'roadside':
             case 'food_stay':
-                $body .= renderGuideCards($section['cards'] ?? [], $guide['sources'], $refs);
+                $body .= renderGuideCards($section['cards'] ?? [], $refs);
                 break;
             case 'course':
                 $body .= renderGuideCourse($section['plans'] ?? [], $refs);
@@ -318,16 +319,41 @@ function renderGuideSwell(array $section, array $spot, callable $refs): string
     return $out . '<p class="ks-guide-small">「KS基準」は関東サーファーKSが予報の比較に使う設定値です。実波との照合は継続中で、良い波を保証するものではありません。</p>';
 }
 
-function renderGuideCards(array $cards, array $sources, callable $refs): string
+/**
+ * Card links follow the Kansai KS guide (2026-12-09 owner request): no official-site links on cards.
+ * go     => Googleマップの経路「{name}へ行く」
+ * search => Googleマップ検索（「{ポイント名}周辺のグルメ」など）
+ * yahoo  => Yahoo!トラベルの安い順（si1）一覧（「{ポイント名}周辺の宿泊施設」）
+ * Citations stay as numbered refs; the card itself never links to a source page.
+ */
+function guideCardLink(array $card): array
+{
+    $kinds = array_values(array_filter(['go', 'search', 'yahoo'], static fn($k) => isset($card[$k])));
+    if (count($kinds) !== 1) guideFail('Card needs exactly one of go/search/yahoo: ' . (string)($card['name'] ?? ''));
+    $kind = $kinds[0];
+    $value = $card[$kind];
+    if (!is_string($value) || trim($value) === '') guideFail('Card ' . $kind . ' must be a non-empty string: ' . (string)($card['name'] ?? ''));
+    $name = (string)$card['name'];
+    switch ($kind) {
+        case 'go':
+            return ['https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($value), $name . 'へ行く'];
+        case 'search':
+            return ['https://www.google.com/maps/search/?api=1&query=' . rawurlencode($value), 'Googleマップで探す'];
+        default:
+            if (!preg_match('~^https://travel\.yahoo\.co\.jp/[A-Za-z0-9/._-]+/si1/$~', $value)) guideFail('yahoo must be a Yahoo!トラベル 安い順 (si1) URL: ' . $name);
+            return [$value, 'Yahoo!トラベルで安い順に見る'];
+    }
+}
+
+function renderGuideCards(array $cards, callable $refs): string
 {
     if ($cards === []) return '';
-    $urls = [];
-    foreach ($sources as $source) $urls[(string)$source['id']] = (string)$source['url'];
     $out = '<ul class="ks-guide-cards">';
     foreach ($cards as $card) {
-        $first = (string)(($card['src'] ?? [])[0] ?? '');
-        $link = $first !== '' ? '<a href="' . h($urls[$first]) . '" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer"><span class="ks-guide-sr">' . h((string)$card['name']) . '：</span>公式情報を見る <span aria-hidden="true">↗</span>' . GUIDE_NEW_TAB . '</a>' : '';
-        $out .= '<li' . ($link !== '' ? ' class="ks-guide-card-tappable"' : '') . '><strong>' . h((string)$card['name']) . '</strong>'
+        [$url, $label] = guideCardLink($card);
+        $sr = $label === (string)$card['name'] . 'へ行く' ? '' : '<span class="ks-guide-sr">' . h((string)$card['name']) . '：</span>';
+        $link = '<a href="' . h($url) . '" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer">' . $sr . h($label) . ' <span aria-hidden="true">→</span>' . GUIDE_NEW_TAB . '</a>';
+        $out .= '<li class="ks-guide-card-tappable"><strong>' . h((string)$card['name']) . '</strong>'
             . (isset($card['note']) ? '<span>' . h((string)$card['note']) . $refs($card) . '</span>' : '')
             . $link . '</li>';
     }

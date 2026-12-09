@@ -63,16 +63,19 @@
     },
     "sightseeing": {
       "cards": [
-        { "name": "月の沙漠記念像・月の沙漠記念館", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"] },
-        { "name": "日西墨三国交通発祥記念之碑・ドン・ロドリゴ上陸の地", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"] },
-        { "name": "最明寺・春日神社・大宮神社", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"] }
+        { "name": "月の沙漠記念像", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "月の沙漠記念像 千葉県夷隅郡御宿町" },
+        { "name": "月の沙漠記念館", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "月の沙漠記念館 千葉県夷隅郡御宿町" },
+        { "name": "日西墨三国交通発祥記念之碑", "note": "ドン・ロドリゴ上陸の地として、御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "日西墨三国交通発祥記念之碑 千葉県夷隅郡御宿町" },
+        { "name": "最明寺", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "最明寺 千葉県夷隅郡御宿町" },
+        { "name": "春日神社", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "春日神社 千葉県夷隅郡御宿町" },
+        { "name": "大宮神社", "note": "御宿町観光協会の「観る」に掲載されています。", "src": ["onjuku-spot"], "go": "大宮神社 千葉県夷隅郡御宿町" }
       ]
     },
     "food_stay": {
       "cards": [
-        { "name": "飲食店（観光協会「食べる」）", "note": "和食（寿司・海鮮を含む）、洋食、カフェ、ラーメン、中華、居酒屋、そば・うどんなどが掲載されています。", "src": ["onjuku-eat"] },
-        { "name": "宿泊（観光協会「泊まる」）", "note": "民宿・旅館・ホテルが掲載されています。", "src": ["onjuku-stay"] },
-        { "name": "御宿の湯", "note": "観光協会の「遊ぶ」に温浴施設として掲載されています。営業時間・料金は未確認です。", "src": ["onjuku-activity"] }
+        { "name": "御宿周辺のグルメ", "note": "御宿周辺の食堂・レストラン・カフェをGoogleマップで検索します。", "search": "御宿中央海水浴場 御宿町 グルメ" },
+        { "name": "御宿の湯", "note": "観光協会の「遊ぶ」に温浴施設として掲載されています。営業時間・料金は施設で確認してください。", "src": ["onjuku-activity"], "go": "御宿の湯 千葉県夷隅郡御宿町" },
+        { "name": "御宿周辺の宿泊施設", "note": "Yahoo!トラベルで御宿エリアのホテル・旅館・民宿を安い順に表示します。", "yahoo": "https://travel.yahoo.co.jp/area/ma012013/si1/" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
     },
@@ -116,7 +119,6 @@
     { "id": "onjuku-ordinance", "title": "御宿町海水浴場等に関する条例（PDF）", "publisher": "御宿町", "kind": "一次", "url": "https://www.town.onjuku.chiba.jp/content/files/sangyoukankouka/shoukou/jyourei.pdf" },
     { "id": "onjuku-activity", "title": "遊ぶ", "publisher": "御宿町観光協会", "kind": "準一次", "url": "https://onjuku-kankou.com/activity/" },
     { "id": "onjuku-spot", "title": "観る", "publisher": "御宿町観光協会", "kind": "準一次", "url": "https://onjuku-kankou.com/spot/" },
-    { "id": "onjuku-eat", "title": "食べる", "publisher": "御宿町観光協会", "kind": "準一次", "url": "https://onjuku-kankou.com/eat/" },
-    { "id": "onjuku-stay", "title": "泊まる", "publisher": "御宿町観光協会", "kind": "準一次", "url": "https://onjuku-kankou.com/stay/" }
+    { "id": "onjuku-eat", "title": "食べる", "publisher": "御宿町観光協会", "kind": "準一次", "url": "https://onjuku-kankou.com/eat/" }
   ]
 }

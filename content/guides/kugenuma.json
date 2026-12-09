@@ -63,16 +63,16 @@
     },
     "sightseeing": {
       "cards": [
-        { "name": "県立湘南海岸公園", "note": "江の島や富士山を一望できる海沿いの公園として観光協会が紹介しています。", "src": ["kanko-park"] },
-        { "name": "鵠沼海岸ビーチレクリエーションゾーン", "note": "ビーチバレー発祥の地・鵠沼海岸の砂浜にある、誰でも利用できるビーチバレー・ビーチサッカーの施設です。", "src": ["kanko-beachrec"] },
-        { "name": "湘南海岸サイクリングロード", "note": "藤沢市鵠沼海岸4丁目の引地川河口付近から茅ヶ崎市柳島までのコースです。", "src": ["kanko-course05"] }
+        { "name": "県立湘南海岸公園", "note": "江の島や富士山を一望できる海沿いの公園として観光協会が紹介しています。", "src": ["kanko-park"], "go": "県立湘南海岸公園 神奈川県藤沢市" },
+        { "name": "鵠沼海岸ビーチレクリエーションゾーン", "note": "ビーチバレー発祥の地・鵠沼海岸の砂浜にある、誰でも利用できるビーチバレー・ビーチサッカーの施設です。", "src": ["kanko-beachrec"], "go": "鵠沼海岸ビーチレクリエーションゾーン 神奈川県藤沢市" },
+        { "name": "湘南海岸サイクリングロード", "note": "藤沢市鵠沼海岸4丁目の引地川河口付近から茅ヶ崎市柳島までのコースです。リンク先は起点の引地川河口付近です。", "src": ["kanko-course05"], "go": "引地川河口 神奈川県藤沢市鵠沼海岸4丁目" }
       ]
     },
     "food_stay": {
       "cards": [
-        { "name": "宿泊（藤沢市観光協会）", "note": "ホテル、旅館、民宿、ゲストハウスなどが掲載され、「片瀬・鵠沼」のエリア区分で探せます。", "src": ["kanko-stay"] },
-        { "name": "温泉・お風呂", "note": "観光協会の体験スポットに「温泉・お風呂」のカテゴリがあります。個別の施設と日帰り入浴の可否は未確認です。", "src": ["kanko-taiken"] },
-        { "name": "飲食店", "note": "観光協会の飲食店一覧は今回確認できていません（未確認）。" }
+        { "name": "鵠沼周辺のグルメ", "note": "鵠沼周辺の食堂・レストラン・カフェをGoogleマップで検索します。", "search": "鵠沼海岸 藤沢市 グルメ" },
+        { "name": "鵠沼周辺の宿泊施設", "note": "Yahoo!トラベルで湘南海岸公園周辺のホテル・旅館を安い順に表示します。", "yahoo": "https://travel.yahoo.co.jp/spot/lm007020/si1/" },
+        { "name": "鵠沼周辺の温泉", "note": "鵠沼周辺の温泉・日帰り入浴施設をGoogleマップで検索します。営業時間・料金は各施設で確認してください。", "search": "神奈川県藤沢市 温泉 日帰り入浴" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
     },
@@ -121,7 +121,6 @@
     { "id": "pref-ordinance", "title": "神奈川県海水浴場等に関する条例（PDF）", "publisher": "神奈川県", "kind": "一次", "url": "https://www.pref.kanagawa.jp/documents/11326/kaisuiyokuzyouzyourei.pdf" },
     { "id": "kanko-taiken", "title": "わくわく体験スポット", "publisher": "藤沢市観光協会", "kind": "準一次", "url": "https://www.fujisawa-kanko.jp/feature/taikenspot.html" },
     { "id": "kanko-beachrec", "title": "鵠沼海岸ビーチレクリエーションゾーン", "publisher": "藤沢市観光協会", "kind": "準一次", "url": "https://www.fujisawa-kanko.jp/spot/katase_kugenuma/13.html" },
-    { "id": "kanko-course05", "title": "サイクリングコース", "publisher": "藤沢市観光協会", "kind": "準一次", "url": "https://www.fujisawa-kanko.jp/model_course/course05.html" },
-    { "id": "kanko-stay", "title": "宿泊施設", "publisher": "藤沢市観光協会", "kind": "準一次", "url": "https://www.fujisawa-kanko.jp/stay/" }
+    { "id": "kanko-course05", "title": "サイクリングコース", "publisher": "藤沢市観光協会", "kind": "準一次", "url": "https://www.fujisawa-kanko.jp/model_course/course05.html" }
   ]
 }
