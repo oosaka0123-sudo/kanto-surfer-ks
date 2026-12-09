@@ -104,18 +104,36 @@ for(const spot of spots){
   }
   assert(html.includes('情報確認日：'),slug+' checked date');
 
-  // Every sourced sightseeing/roadside/food card has one native stretched link to the original first source.
+  // Kansai-style card links (2026-12-09): no official-site links on cards. Each card has exactly one
+  // stretched link: Googleマップ「{name}へ行く」, a Googleマップ search, or Yahoo!トラベル 安い順 (si1).
   const escapeHtml=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#039;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const cards=[...html.matchAll(/<ul class="ks-guide-cards">([\s\S]*?)<\/ul>/g)].flatMap(m=>[...m[1].matchAll(/<li([^>]*)>([\s\S]*?)<\/li>/g)]);
   const expectedCards=['sightseeing','roadside','food_stay'].flatMap(key=>guide.sections[key]?.cards||[]);
   assert.equal(cards.length,expectedCards.length,slug+' card count');
+  const sourceUrls=new Set(guide.sources.map(s=>escapeHtml(s.url)));
   for(let i=0;i<cards.length;i++){
-    const card=expectedCards[i],m=cards[i],id=card.src?.[0];
-    assert.equal(m[1].includes('ks-guide-card-tappable'),!!id,slug+' tappable iff sourced');
-    const links=[...m[2].matchAll(/<a href="([^"]+)" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer">/g)];
-    assert.equal(links.length,id?1:0,slug+' one native card link');
-    if(id)assert.equal(links[0][1],escapeHtml(guide.sources.find(s=>s.id===id).url),slug+' unchanged destination');
+    const card=expectedCards[i],m=cards[i];
+    assert(m[1].includes('ks-guide-card-tappable'),slug+' every card tappable');
+    assert(!m[2].includes('公式情報を見る'),slug+' no official-site label');
+    const links=[...m[2].matchAll(/<a href="([^"]+)" class="ks-guide-card-link" target="_blank" rel="noopener noreferrer">([\s\S]*?)<\/a>/g)];
+    assert.equal(links.length,1,slug+' one native card link: '+card.name);
+    const [,href,text]=links[0];
+    assert(!sourceUrls.has(href),slug+' card does not link to a source page: '+card.name);
+    const kinds=['go','search','yahoo'].filter(k=>k in card);
+    assert.equal(kinds.length,1,slug+' one link kind: '+card.name);
+    if(card.go){
+      assert.equal(href,escapeHtml('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(card.go)),slug+' maps directions '+card.name);
+      assert(text.startsWith(escapeHtml(card.name)+'へ行く'),slug+' 「へ行く」 label '+card.name);
+    }else if(card.search){
+      assert.equal(href,escapeHtml('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(card.search)),slug+' maps search '+card.name);
+    }else{
+      assert(/^https:\/\/travel\.yahoo\.co\.jp\/[A-Za-z0-9\/._-]+\/si1\/$/.test(card.yahoo),slug+' Yahoo!トラベル 安い順 '+card.name);
+      assert.equal(href,escapeHtml(card.yahoo),slug+' yahoo href '+card.name);
+    }
   }
+  const foodStay=guide.sections.food_stay.cards;
+  assert(foodStay.some(c=>c.name===name+'周辺のグルメ'&&c.search),slug+' 周辺のグルメ card');
+  assert(foodStay.some(c=>c.name===name+'周辺の宿泊施設'&&c.yahoo),slug+' 周辺の宿泊施設 card');
   assert(html.includes('.ks-guide-card-link::after{content:"";position:absolute;inset:0;z-index:1'),slug+' stretched hit area');
   assert(html.includes('.ks-guide-card-tappable .ks-guide-ref a{position:relative;z-index:2}'),slug+' citations remain separate');
 

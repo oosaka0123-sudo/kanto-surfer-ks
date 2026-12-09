@@ -158,49 +158,19 @@
     },
     "sightseeing": {
       "cards": [
-        {
-          "name": "鴨川市観光サイト",
-          "note": "「見る・遊ぶ」「自然・体験」「歴史・文化」などのカテゴリで市の観光情報を探せます。",
-          "src": [
-            "kamogawa-kanko"
-          ]
-        },
-        {
-          "name": "前原・横渚海岸",
-          "note": "JR安房鴨川駅から徒歩約5分の海岸です（県観光サイト）。",
-          "src": [
-            "maruchiba-maebara"
-          ]
-        }
+        { "name": "前原・横渚海岸", "note": "JR安房鴨川駅から徒歩約5分の海岸です（県観光サイト）。", "src": ["maruchiba-maebara"], "go": "前原・横渚海岸 千葉県鴨川市" }
       ]
     },
     "roadside": {
       "cards": [
-        {
-          "name": "道の駅 鴨川オーシャンパーク",
-          "note": "鴨川市観光サイトに掲載されています。所在地・営業時間は今回確認できていません。",
-          "src": [
-            "kamogawa-michinoeki"
-          ]
-        }
+        { "name": "道の駅 鴨川オーシャンパーク", "note": "鴨川市観光サイトに掲載されています。営業時間は各施設の案内で確認してください。", "src": ["kamogawa-michinoeki"], "go": "道の駅 鴨川オーシャンパーク 千葉県鴨川市" }
       ]
     },
     "food_stay": {
       "cards": [
-        {
-          "name": "食べる・買う（鴨川市観光サイト）",
-          "note": "「おらが丼」、「里のMUJI みんなみの里」などが紹介されています。",
-          "src": [
-            "kamogawa-kanko-eat"
-          ]
-        },
-        {
-          "name": "泊まる・温泉（鴨川市観光サイト）",
-          "note": "「鴨川・小湊温泉」「日帰り温泉」「ホテルステイ」のカテゴリがあります。個別の施設は未確認です。",
-          "src": [
-            "kamogawa-kanko-stay"
-          ]
-        }
+        { "name": "鴨川・マルキ周辺のグルメ", "note": "鴨川・マルキ周辺の食堂・レストラン・カフェをGoogleマップで検索します。", "search": "千葉県鴨川市 前原海岸 グルメ" },
+        { "name": "鴨川・マルキ周辺の宿泊施設", "note": "Yahoo!トラベルで鴨川・マルキ周辺のホテル・旅館・民宿を安い順に表示します。", "yahoo": "https://travel.yahoo.co.jp/spot/lm029547/si1/" },
+        { "name": "鴨川・マルキ周辺の温泉", "note": "鴨川・マルキ周辺の温泉・日帰り入浴施設をGoogleマップで検索します。営業時間・料金は各施設で確認してください。", "search": "千葉県鴨川市 温泉 日帰り入浴" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
     },
@@ -350,13 +320,6 @@
       "publisher": "鴨川市",
       "kind": "一次",
       "url": "https://www.city.kamogawa.lg.jp/reiki/reiki_honbun/r102RG00000818.html"
-    },
-    {
-      "id": "kamogawa-kanko",
-      "title": "鴨川市観光サイト",
-      "publisher": "鴨川市",
-      "kind": "一次",
-      "url": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/"
     },
     {
       "id": "kamogawa-michinoeki",

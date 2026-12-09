@@ -67,17 +67,19 @@
     },
     "sightseeing": {
       "cards": [
-        { "name": "釣ヶ崎海岸", "note": "東京2020オリンピックのサーフィン会場として観光協会が紹介しています。", "src": ["sightseeing"] },
-        { "name": "釣ヶ崎観光案内所", "note": "一宮町東浪見6961-7。レンタサイクルや五輪関連の展示があります。", "src": ["tsurigasaki-info"] },
-        { "name": "玉前神社", "note": "観光協会の観光スポットに掲載されています。", "src": ["sightseeing"] },
-        { "name": "城山公園・東浪見湖・稲花酒造", "note": "いずれも観光協会の観光スポットに掲載されています。", "src": ["sightseeing"] }
+        { "name": "釣ヶ崎海岸", "note": "東京2020オリンピックのサーフィン会場として観光協会が紹介しています。", "src": ["sightseeing"], "go": "釣ヶ崎海岸 千葉県長生郡一宮町" },
+        { "name": "釣ヶ崎観光案内所", "note": "一宮町東浪見6961-7。レンタサイクルや五輪関連の展示があります。", "src": ["tsurigasaki-info"], "go": "釣ヶ崎観光案内所 千葉県長生郡一宮町東浪見6961-7" },
+        { "name": "玉前神社", "note": "観光協会の観光スポットに掲載されています。", "src": ["sightseeing"], "go": "玉前神社 千葉県長生郡一宮町" },
+        { "name": "城山公園", "note": "観光協会の観光スポットに掲載されています。", "src": ["sightseeing"], "go": "城山公園 千葉県長生郡一宮町" },
+        { "name": "東浪見湖", "note": "観光協会の観光スポットに掲載されています。", "src": ["sightseeing"], "go": "東浪見湖 千葉県長生郡一宮町" },
+        { "name": "稲花酒造", "note": "観光協会の観光スポットに掲載されています。", "src": ["sightseeing"], "go": "稲花酒造 千葉県長生郡一宮町" }
       ]
     },
     "food_stay": {
       "cards": [
-        { "name": "飲食店（観光協会「食べる」）", "note": "うなぎ、とんかつ、寿司・海鮮、カフェ、イタリアン、そばなどの店が掲載されています。", "src": ["food"] },
-        { "name": "宿泊（観光協会「泊まる」）", "note": "一棟貸しヴィラ、ゲストハウス、ホテル、ペンション・旅館、グランピングなどが掲載されています。", "src": ["stay"] },
-        { "name": "温泉・入浴", "note": "宿泊一覧に温泉のあるホテルが掲載されています。日帰り入浴ができるかは未確認です。", "src": ["stay"] }
+        { "name": "一宮周辺のグルメ", "note": "一宮周辺の食堂・レストラン・カフェをGoogleマップで検索します。", "search": "一宮海水浴場 グルメ" },
+        { "name": "一宮周辺の宿泊施設", "note": "Yahoo!トラベルで一宮周辺のホテル・旅館・民宿を安い順に表示します。", "yahoo": "https://travel.yahoo.co.jp/spot/lm029302/si1/" },
+        { "name": "一宮周辺の温泉", "note": "一宮周辺の温泉・日帰り入浴施設をGoogleマップで検索します。営業時間・料金は各施設で確認してください。", "search": "千葉県長生郡一宮町 温泉" }
       ],
       "note": "営業時間・料金・予約は各施設の情報で確認してください。当サイトは特定の店舗・宿泊施設を推奨していません。"
     },
@@ -128,7 +130,6 @@
     { "id": "surf-school", "title": "サーフィンスクール", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-special/surfin-school" },
     { "id": "sightseeing", "title": "見る（観光スポット）", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-spot/sightseeing/" },
     { "id": "food", "title": "食べる（飲食店）", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-spot/food/" },
-    { "id": "stay", "title": "泊まる（宿泊施設）", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/cat-spot/stay/" },
     { "id": "umi-course", "title": "海めぐりコース", "publisher": "一宮町観光協会", "kind": "準一次", "url": "https://ichinomiya.org/umi-course" },
     { "id": "kujukuri-rip", "title": "離岸流に注意しましょう", "publisher": "九十九里町", "kind": "一次", "url": "https://www.town.kujukuri.chiba.jp/0000004629.html" }
   ]
