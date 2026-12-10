@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "site_id": "kanto",
+  "site_name": "関東サーファーKS",
+  "base_url": "https://kanto.rss7.net/",
+  "pages_from": "config/seo-monitor.json",
+  "extra_pages": [
+    "https://kanto.rss7.net/blog/",
+    "https://kanto.rss7.net/model/"
+  ],
+  "data_index": "https://kanto.rss7.net/data/index.json",
+  "max_data_age_hours": 36,
+  "min_hourly_rows": 24,
+  "retry_delay_seconds": 90,
+  "issue_title": "本番の異常（自動修復の対象）: kanto.rss7.net",
+  "issue_label": "auto-repair"
+}

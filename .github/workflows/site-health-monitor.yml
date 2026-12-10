@@ -1,0 +1,105 @@
+# 本番サイトの見回り（読むだけ）と、自動修復用のIssue。docs/auto-repair/README.md
+# 本番の公開ページと公開データを GET で読むだけ。本番・記事・配信設定には一切書き込まない。
+# 有料API・AIのAPIは使わない。異常が2回続けて見つかったら「auto-repair」ラベル付きのIssueを1件だけ作り、
+# 直ったら自動で閉じる。そのラベルを合図に、Claude Codeのクラウド定時タスクが修正PRを作る（マージはオーナーが承認）。
+name: Site health monitor (read-only)
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'   # 3時間ごと（JSTで 8:23, 11:23, …）
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/site_health_check.py'
+      - 'scripts/test_site_health_check.py'
+      - 'config/site-health.json'
+      - '.github/workflows/site-health-monitor.yml'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-health-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Offline tests
+        run: python3 -I scripts/test_site_health_check.py
+
+      - name: Read the production site
+        run: python3 -I scripts/site_health_check.py --config config/site-health.json --md-out "$RUNNER_TEMP/report.md" --json-out "$RUNNER_TEMP/result.json"
+
+      - name: Job summary
+        run: tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/report.md"
+
+      - name: Open, update or close the auto-repair issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MAX_NEW_ISSUES_PER_DAY: '3'
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/result.json"
+          report="$RUNNER_TEMP/report.md"
+          title=$(jq -r .issue_title "$result")
+          label=$(jq -r .issue_label "$result")
+          ok=$(jq -r .ok "$result")
+          fp=$(jq -r .fingerprint "$result")
+          stamp=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')
+
+          # このワークフローが作った、同じ題名の開いているIssue（あれば1件）
+          number=$(gh api "repos/$REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" |
+            jq -r --arg t "$title" '[.[] | select(.pull_request == null and .title == $t)][0].number // empty')
+
+          if [ "$ok" = "true" ]; then
+            if [ -n "$number" ]; then
+              gh api "repos/$REPO/issues/$number/comments" -f body="${stamp} JST の見回りで異常がなくなったので閉じます。" > /dev/null
+              gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed > /dev/null
+              echo "Closed #$number (recovered)"
+            fi
+            exit 0
+          fi
+
+          if [ -n "$number" ]; then
+            old_fp=$(gh api "repos/$REPO/issues/$number" --jq .body | sed -n 's/.*site-health-fingerprint: \([0-9a-f]*\).*/\1/p' | head -1)
+            gh api -X PATCH "repos/$REPO/issues/$number" -F body=@"$report" > /dev/null
+            if [ "$old_fp" != "$fp" ]; then
+              gh api "repos/$REPO/issues/$number/comments" -F body=@"$report" > /dev/null
+              echo "Updated #$number (problems changed)"
+            else
+              echo "Updated #$number (same problems)"
+            fi
+            exit 0
+          fi
+
+          # 修復の繰り返しを止める: 24時間で作ったIssueが上限に達したら、ラベルを付けずに作る
+          since=$(date -u -d '24 hours ago' '+%Y-%m-%dT%H:%M:%SZ')
+          recent=$(gh api "repos/$REPO/issues?state=all&creator=github-actions%5Bbot%5D&since=$since&per_page=100" |
+            jq --arg t "$title" --arg s "$since" '[.[] | select(.pull_request == null and .title == $t and .created_at >= $s)] | length')
+
+          if ! gh api "repos/$REPO/labels/$label" > /dev/null 2>&1; then
+            gh api "repos/$REPO/labels" -f name="$label" -f color=d93f0b \
+              -f description="本番の見回りが見つけた異常。自動修復の対象" > /dev/null
+          fi
+
+          url=$(gh api "repos/$REPO/issues" -f title="$title" -F body=@"$report" --jq .html_url)
+          number=${url##*/}
+          if [ "$recent" -ge "$MAX_NEW_ISSUES_PER_DAY" ]; then
+            gh api "repos/$REPO/issues/$number/comments" \
+              -f body="24時間で同じ異常のIssueが${recent}件作られたため、自動修復は止めています（ラベルなし）。人が確認してください。" > /dev/null
+            echo "Opened #$number without the label (repeat limit reached)"
+          else
+            # ラベルは作成後に付ける（labeled イベントを確実に出すため）
+            gh api "repos/$REPO/issues/$number/labels" -f "labels[]=$label" > /dev/null
+            echo "Opened #$number with label $label"
+          fi
