@@ -177,10 +177,10 @@ for(const name of overlayMedia){
   if(hasGuideOverlay)assert.equal(hash(deployed),hash(path.join(repo,'media',name)),'guide asset byte identity '+name);
 }
 for(const spot of spots)assert(!fs.readFileSync(path.join(root,'spots',spot.slug,'index.html'),'utf8').includes('taito-guide-hero-muted.mp4'),'forecast video remains independent '+spot.slug);
-// Sitemap: original 13 URLs first and unchanged, then 9 guides.
+// Sitemap: original 13 URLs first and unchanged, then 9 guides, then the model page.
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-const expected=[site,...spots.map(s=>site+'spots/'+s.slug+'/'),site+'about/',site+'privacy/',site+'contact/',...spots.map(s=>site+'guides/'+s.slug+'/')];
+const expected=[site,...spots.map(s=>site+'spots/'+s.slug+'/'),site+'about/',site+'privacy/',site+'contact/',...spots.map(s=>site+'guides/'+s.slug+'/'),site+'model/'];
 assert.deepEqual(locs,expected,'sitemap order');
 
 // Existing pages must not pick up guide markup.
