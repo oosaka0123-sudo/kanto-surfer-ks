@@ -53,7 +53,7 @@
    - 見出しは2〜6個。リードと本文の合計は800〜1800文字を目安（検査は600〜4000）。
    - `facts` は日時・場所・料金など、出典で確かめた要点だけ（最大8、なくてもよい）。
    - 本文にURL・HTMLは書かない。最後の一文は「お出かけ前に公式情報を確認」のような案内でよい。
-   - 画像は自動のSVG。形を変えたいときだけ `"art": {"motif": "rings|bubbles|grid|sun|arches|waves"}` を付ける。
+   - 画像は自動のSVGイラスト（地点の目印＋話題の種類で決まる）。合わないときだけ `"art": {"scene": "night|sunset|day|dawn", "motif": "lights|food|town|flowers|lanterns|waves"}` のどちらか一方か両方を付ける（例: 夜のイルミネーションなら scene night・motif lights）。
 
 6. 校閲部:
    ```bash

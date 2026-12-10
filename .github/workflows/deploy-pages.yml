@@ -36,6 +36,7 @@ on:
       - 'backend/contact/**'
       - 'content/local-blog/**'
       - 'scripts/local_blog.php'
+      - 'scripts/local_blog_art.php'
       - 'scripts/validate_local_blog.php'
       - 'scripts/local_blog_plan.php'
       - 'tests/local_blog_smoke.php'
@@ -74,6 +75,7 @@ on:
       - 'backend/contact/**'
       - 'content/local-blog/**'
       - 'scripts/local_blog.php'
+      - 'scripts/local_blog_art.php'
       - 'scripts/validate_local_blog.php'
       - 'scripts/local_blog_plan.php'
       - 'tests/local_blog_smoke.php'
@@ -131,6 +133,7 @@ jobs:
           node --check scripts/render_model_rankings.cjs
           node tests/model_rankings_smoke.cjs
           php -l scripts/local_blog.php
+          php -l scripts/local_blog_art.php
           php -l scripts/validate_local_blog.php
           php -l scripts/local_blog_plan.php
           php tests/local_blog_smoke.php
