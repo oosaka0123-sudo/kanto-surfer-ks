@@ -194,9 +194,11 @@ atomicWrite($outputDir . '/blog/index.html', buildInfoPage(
     ['eyebrow' => 'KANTO SURFER KS / LOCAL BLOG', 'lead_nav' => $blogIndex['lead_nav'], 'extra_head' => $blogIndex['extra_head']]
 ));
 foreach ($localBlogPosts as $post) {
-    $article = localBlogArticle($post, $localBlogPosts, $localBlogConfig);
+    $heroImage = localBlogHeroImage($localBlogDirs, $post);
+    $article = localBlogArticle($post, $localBlogPosts, $localBlogConfig, $heroImage);
     $dir = $outputDir . '/' . rtrim(localBlogUrlPath($post), '/');
     ensureDirectory($dir);
+    if ($heroImage !== null && !copy($heroImage['file'], $dir . '/hero.webp')) fail('Unable to copy hero image for ' . $post['slug']);
     atomicWrite($dir . '/index.html', buildInfoPage(
         $spots, rtrim(localBlogUrlPath($post), '/'), $article['title'], $article['description'], $article['heading'], $article['body'], '../../', false,
         ['eyebrow' => 'KANTO SURFER KS / LOCAL BLOG', 'lead_nav' => $article['lead_nav'], 'extra_head' => $article['extra_head']]

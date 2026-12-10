@@ -218,7 +218,7 @@ function localBlogSvg(array $post, array $config, string $idSuffix = '', bool $a
 function localBlogStyles(): string
 {
     return '<style id="ks-local-blog-styles">'
-        . '.ks-lb-hero{margin:0 0 26px;border-radius:14px;overflow:hidden;aspect-ratio:1200/630;background:#0b2533}.ks-lb-art{display:block;width:100%;height:100%}'
+        . '.ks-lb-hero{margin:0 0 26px;border-radius:14px;overflow:hidden;aspect-ratio:1200/630;background:#0b2533}.ks-lb-art{display:block;width:100%;height:100%}.ks-lb-photo{display:block;width:100%;height:100%;object-fit:cover}.ks-lb-hero-note{margin:-18px 0 22px;color:#9fc2cc;font:11px/1.6 system-ui,sans-serif}'
         . '@media(prefers-reduced-motion:no-preference){.ks-lb-animate .ks-lb-float{animation:ks-lb-float 14s ease-in-out infinite alternate;transform-origin:center}.ks-lb-animate .ks-lb-twinkle{animation:ks-lb-twinkle 3.2s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-shimmer{animation:ks-lb-shimmer 7s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-pulse{animation:ks-lb-twinkle 2.4s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-blink{animation:ks-lb-twinkle 1.2s steps(2) infinite}.ks-lb-animate .ks-lb-spin{animation:ks-lb-spin 9s linear infinite}.ks-lb-animate .ks-lb-steam{animation:ks-lb-steam 4s ease-in-out infinite alternate}}'
         . '@keyframes ks-lb-float{from{transform:translate(-10px,4px)}to{transform:translate(10px,-6px)}}@keyframes ks-lb-twinkle{from{opacity:.45}to{opacity:1}}@keyframes ks-lb-shimmer{from{transform:translateX(-14px)}to{transform:translateX(14px)}}@keyframes ks-lb-spin{to{transform:rotate(360deg)}}@keyframes ks-lb-steam{from{transform:translateY(4px);opacity:.35}to{transform:translateY(-8px);opacity:.8}}'
         . '.ks-lb-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;color:#9fc2cc;font:12px/1.6 system-ui,sans-serif}.ks-lb-chip{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:2px 10px;color:#e1ebee}'
@@ -318,12 +318,35 @@ function localBlogInsertRegionBlock(string $html, string $block): string
 }
 
 /** @return array{title:string,description:string,heading:string,body:string,extra_head:string,lead_nav:string} */
-function localBlogArticle(array $post, array $all, array $config): array
+/**
+ * A generated hero image for a post, if one passed validation: the post directories'
+ * sibling images/ folder holds {date}-{slug}.webp (see scripts/local_blog_image.php).
+ * Returns ['file', 'width', 'height'] or null (the SVG is used).
+ */
+function localBlogHeroImage(array $postDirs, array $post): ?array
+{
+    require_once __DIR__ . '/local_blog_image.php';
+    $id = $post['date'] . '-' . $post['slug'];
+    foreach ($postDirs as $dir) {
+        if ($dir === '') continue;
+        $file = dirname(rtrim($dir, '/')) . '/images/' . $id . '.webp';
+        $size = localBlogImageValid($file);
+        if ($size !== null) return ['file' => $file] + $size;
+    }
+    return null;
+}
+
+function localBlogArticle(array $post, array $all, array $config, ?array $image = null): array
 {
     $area = $config['areas'][$post['area']];
     $cat = $config['categories'][$post['category']];
     $url = LOCAL_BLOG_SITE . localBlogUrlPath($post);
-    $body = '<figure class="ks-lb-hero">' . localBlogSvg($post, $config) . '</figure>'
+    $hero = $image === null
+        ? '<figure class="ks-lb-hero">' . localBlogSvg($post, $config) . '</figure>'
+        : '<figure class="ks-lb-hero"><img class="ks-lb-photo" src="hero.webp" width="' . (int)$image['width'] . '" height="' . (int)$image['height']
+            . '" alt="' . localBlogH('イメージイラスト：' . $area['name'] . 'の海辺（' . $cat . '）') . '" decoding="async"></figure>'
+            . '<p class="ks-lb-hero-note">イメージイラスト（AIで作成。実在の人物・店舗ではありません）</p>';
+    $body = $hero
         . '<p class="ks-lb-meta"><time datetime="' . localBlogH($post['date']) . '">' . localBlogH(localBlogDateLabel($post['date'])) . '</time><span class="ks-lb-chip">' . localBlogH($area['region'] . '・' . $area['name']) . '</span><span class="ks-lb-chip">' . localBlogH($cat) . '</span><span>' . LOCAL_BLOG_AUTHOR . '</span></p>'
         . '<div class="ks-lb-body"><p class="ks-lead">' . localBlogH($post['lead']) . '</p>';
     if (($post['facts'] ?? []) !== []) {
