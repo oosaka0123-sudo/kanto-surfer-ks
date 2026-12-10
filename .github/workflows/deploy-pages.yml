@@ -37,6 +37,8 @@ on:
       - 'content/local-blog/**'
       - 'scripts/local_blog.php'
       - 'scripts/local_blog_art.php'
+      - 'scripts/local_blog_image.php'
+      - 'tests/local_blog_image_smoke.php'
       - 'scripts/validate_local_blog.php'
       - 'scripts/local_blog_plan.php'
       - 'tests/local_blog_smoke.php'
@@ -76,6 +78,8 @@ on:
       - 'content/local-blog/**'
       - 'scripts/local_blog.php'
       - 'scripts/local_blog_art.php'
+      - 'scripts/local_blog_image.php'
+      - 'tests/local_blog_image_smoke.php'
       - 'scripts/validate_local_blog.php'
       - 'scripts/local_blog_plan.php'
       - 'tests/local_blog_smoke.php'
@@ -102,7 +106,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, openssl
+          extensions: curl, openssl, gd
           coverage: none
 
       - name: Syntax checks
@@ -134,9 +138,11 @@ jobs:
           node tests/model_rankings_smoke.cjs
           php -l scripts/local_blog.php
           php -l scripts/local_blog_art.php
+          php -l scripts/local_blog_image.php
           php -l scripts/validate_local_blog.php
           php -l scripts/local_blog_plan.php
           php tests/local_blog_smoke.php
+          php tests/local_blog_image_smoke.php
           php scripts/validate_local_blog.php
 
       - name: Fetch 8-day Open-Meteo forecast
@@ -158,6 +164,12 @@ jobs:
           if git fetch --no-tags --depth=1 origin "refs/heads/$branch:refs/remotes/origin/$branch"; then
             git archive "refs/remotes/origin/$branch" content/local-blog/posts | tar -x -C "$RUNNER_TEMP/local-blog" \
               || echo "::notice::No posts on $branch yet."
+            # Generated hero images (scripts/local_blog_image.php). The build re-checks each file and
+            # falls back to the SVG when one is missing or invalid.
+            if git cat-file -e "refs/remotes/origin/$branch:content/local-blog/images" 2>/dev/null; then
+              git archive "refs/remotes/origin/$branch" content/local-blog/images | tar -x -C "$RUNNER_TEMP/local-blog" \
+                || echo "::notice::Hero images could not be read; SVGs are used."
+            fi
           else
             echo "::notice::Content branch $branch not found; publishing posts on main only."
           fi

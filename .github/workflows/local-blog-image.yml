@@ -1,0 +1,116 @@
+# Daily local blog: one generated hero image for today's post (paid Google API).
+# Owner-approved limits (2026-12-10): gemini-2.5-flash-image on the Flex tier, one image a JST day,
+# at most two calls and none after a 200, SVG kept on any failure. scripts/local_blog_image.php
+# enforces them; this workflow reserves the day on the content branch BEFORE calling the API,
+# so a re-run or a crash never pays twice.
+# Without the GEMINI_API_KEY secret nothing is called and posts keep their SVG.
+name: Local blog hero image
+
+on:
+  workflow_run:
+    workflows: ["Publish local blog post"]
+    types: [completed]
+  schedule:
+    - cron: '20 22 * * *'   # 07:20 JST, in case the publish run did not trigger this
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commits only to the content branch kanto-local-blog, never to main
+  actions: write    # asks the Pages workflow on main to rebuild
+
+concurrency:
+  group: local-blog-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Skip without an API key
+        id: key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::notice::GEMINI_API_KEY is not set; posts keep their SVG illustration."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main (reviewed scripts)
+        if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Checkout the content branch
+        if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: kanto-local-blog
+          path: blog-branch
+
+      - name: Setup PHP
+        if: steps.key.outputs.ready == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, gd
+          coverage: none
+
+      - name: Reserve today's image (one a day)
+        if: steps.key.outputs.ready == 'true'
+        id: reserve
+        run: |
+          set -euo pipefail
+          php tests/local_blog_image_smoke.php
+          post="$(php scripts/local_blog_image.php --reserve \
+            --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
+            --images=blog-branch/content/local-blog/images)"
+          [[ -z "$post" || "$post" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]
+          echo "post=$post" >> "$GITHUB_OUTPUT"
+          if [ -n "$post" ]; then
+            cd blog-branch
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add content/local-blog/images/ledger.json
+            git commit -m "Reserve today's hero image for $post"
+            # If this push fails (someone else pushed), stop before any paid call.
+            git push origin HEAD:kanto-local-blog
+          fi
+
+      - name: Generate the image (paid, Flex)
+        if: steps.reserve.outputs.post != ''
+        id: generate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          POST_ID: ${{ steps.reserve.outputs.post }}
+        run: |
+          set -euo pipefail
+          result="$(php scripts/local_blog_image.php --generate --post="$POST_ID" \
+            --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
+            --images=blog-branch/content/local-blog/images)"
+          echo "Result: $result"
+          echo "result=${result%%:*}" >> "$GITHUB_OUTPUT"
+
+      - name: Save the result on the content branch
+        if: steps.reserve.outputs.post != '' && always()
+        env:
+          POST_ID: ${{ steps.reserve.outputs.post }}
+        run: |
+          set -euo pipefail
+          cd blog-branch
+          git add content/local-blog/images
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Hero image result for $POST_ID"
+          git push origin HEAD:kanto-local-blog
+
+      - name: Rebuild the site from main
+        if: steps.generate.outputs.result == 'ok'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

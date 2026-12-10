@@ -55,6 +55,7 @@
    - 本文にURL・HTMLは書かない。最後の一文は「お出かけ前に公式情報を確認」のような案内でよい。
    - 地域タグ（湘南・茨城・千葉北・千葉南）は `area` から自動で付く。湘南の話題なら kugenuma か yuigahama のように、話題の場所に一番近い地点を選ぶ（関東全体の話題だけ kanto）。
    - 画像は自動のSVGイラスト（地点の目印＋話題の種類で決まる）。合わないときだけ `"art": {"scene": "night|sunset|day|dawn", "motif": "lights|food|town|flowers|lanterns|waves"}` のどちらか一方か両方を付ける（例: 夜のイルミネーションなら scene night・motif lights）。
+   - 公開後、`local-blog-image.yml` がその日の記事に1枚だけイメージイラストを自動で作る（Google gemini-2.5-flash-image・Flex、1日1枚まで、失敗時はSVGのまま）。ルーティンは画像について何もしない。記事JSONに画像の指定を書かない。
 
 6. 校閲部:
    ```bash
