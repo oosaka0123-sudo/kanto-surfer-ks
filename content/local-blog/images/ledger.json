@@ -1,0 +1,9 @@
+{
+    "2026-12-11": {
+        "post": "2026-12-11-katakai-ganjitsu-festival",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex"
+    }
+}
