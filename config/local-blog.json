@@ -1,0 +1,37 @@
+{
+  "schema_version": "kanto-local-blog-config-v1",
+  "enabled": true,
+  "content_branch": "kanto-local-blog",
+  "posts_path": "content/local-blog/posts",
+  "blocked_slugs": [],
+  "areas": {
+    "kugenuma": {"name": "鵠沼", "region": "湘南", "towns": "藤沢市（鵠沼・片瀬・江の島・辻堂）"},
+    "yuigahama": {"name": "由比ヶ浜", "region": "湘南", "towns": "鎌倉市（由比ヶ浜・長谷・材木座・鎌倉駅周辺）"},
+    "oarai-onuki": {"name": "大洗・大貫", "region": "茨城", "towns": "大洗町・鉾田市北部"},
+    "kashima-hirai": {"name": "鹿嶋・平井", "region": "茨城", "towns": "鹿嶋市・神栖市"},
+    "katakai": {"name": "片貝", "region": "千葉北", "towns": "九十九里町・山武市・大網白里市"},
+    "ichinomiya": {"name": "一宮", "region": "千葉北", "towns": "一宮町・長生村・睦沢町"},
+    "taito": {"name": "太東", "region": "千葉北", "towns": "いすみ市（太東・岬町・大原）"},
+    "onjuku": {"name": "御宿", "region": "千葉南", "towns": "御宿町・勝浦市"},
+    "kamogawa-maruki": {"name": "鴨川・マルキ", "region": "千葉南", "towns": "鴨川市・南房総市（和田・千倉）"},
+    "kanto": {"name": "関東の海", "region": "関東", "towns": "関東の海沿い全域"}
+  },
+  "rotation": ["kugenuma", "katakai", "oarai-onuki", "ichinomiya", "yuigahama", "taito", "kashima-hirai", "onjuku", "kamogawa-maruki"],
+  "categories": {
+    "event": "イベント",
+    "gourmet": "グルメ",
+    "town": "街のニュース",
+    "season": "季節・自然",
+    "culture": "歴史・文化",
+    "ocean": "海と環境"
+  },
+  "weekday_categories": {
+    "1": "gourmet",
+    "2": "town",
+    "3": "event",
+    "4": "culture",
+    "5": "event",
+    "6": "season",
+    "7": "ocean"
+  }
+}

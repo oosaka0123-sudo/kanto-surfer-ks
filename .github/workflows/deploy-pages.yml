@@ -34,6 +34,11 @@ on:
       - 'tests/info_pages_smoke.cjs'
       - 'tests/contact_backend_smoke.cjs'
       - 'backend/contact/**'
+      - 'content/local-blog/**'
+      - 'scripts/local_blog.php'
+      - 'scripts/validate_local_blog.php'
+      - 'scripts/local_blog_plan.php'
+      - 'tests/local_blog_smoke.php'
       - '.github/workflows/deploy-pages.yml'
   pull_request:
     branches: [main]
@@ -67,6 +72,11 @@ on:
       - 'tests/info_pages_smoke.cjs'
       - 'tests/contact_backend_smoke.cjs'
       - 'backend/contact/**'
+      - 'content/local-blog/**'
+      - 'scripts/local_blog.php'
+      - 'scripts/validate_local_blog.php'
+      - 'scripts/local_blog_plan.php'
+      - 'tests/local_blog_smoke.php'
       - '.github/workflows/deploy-pages.yml'
   schedule:
     - cron: '17 * * * *'
@@ -120,6 +130,11 @@ jobs:
           node tests/research_v2_smoke.cjs
           node --check scripts/render_model_rankings.cjs
           node tests/model_rankings_smoke.cjs
+          php -l scripts/local_blog.php
+          php -l scripts/validate_local_blog.php
+          php -l scripts/local_blog_plan.php
+          php tests/local_blog_smoke.php
+          php scripts/validate_local_blog.php
 
       - name: Fetch 8-day Open-Meteo forecast
         run: php scripts/fetch_open_meteo.php --output-dir="$RUNNER_TEMP/raw"
@@ -130,8 +145,22 @@ jobs:
       - name: Build public forecast payloads
         run: php scripts/build_public_forecast.php --input="$RUNNER_TEMP/normalized/latest.json" --output-dir="$RUNNER_TEMP/public" --validation-dir="data/validation"
 
+      - name: Fetch daily local blog posts from the content branch
+        # The daily routine pushes posts to this branch. Posts are data only: build_pages_site.php
+        # validates and escapes them, and skips a bad post instead of failing the forecast deploy.
+        run: |
+          mkdir -p "$RUNNER_TEMP/local-blog"
+          branch="$(jq -r .content_branch config/local-blog.json)"
+          [[ "$branch" =~ ^[a-z0-9-]+$ ]]
+          if git fetch --no-tags --depth=1 origin "refs/heads/$branch:refs/remotes/origin/$branch"; then
+            git archive "refs/remotes/origin/$branch" content/local-blog/posts | tar -x -C "$RUNNER_TEMP/local-blog" \
+              || echo "::notice::No posts on $branch yet."
+          else
+            echo "::notice::Content branch $branch not found; publishing posts on main only."
+          fi
+
       - name: Build Pages site
-        run: php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site"
+        run: php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site" --local-blog-dirs="content/local-blog/posts,$RUNNER_TEMP/local-blog/content/local-blog/posts"
 
       - name: Insert validated morning and evening research
         run: node scripts/render_research_v2.cjs --root "$RUNNER_TEMP/site" --research-dir content/research --config config/representative-spots.json
@@ -275,6 +304,15 @@ jobs:
           for page in about contact privacy; do
             grep -q 'index,follow' "$RUNNER_TEMP/site/$page/index.html"
             grep -q '<link rel="canonical" href="https://kanto.rss7.net/' "$RUNNER_TEMP/site/$page/index.html"
+          done
+          test -f "$RUNNER_TEMP/site/blog/index.html"
+          grep -q '<link rel="canonical" href="https://kanto.rss7.net/blog/">' "$RUNNER_TEMP/site/blog/index.html"
+          grep -q '<loc>https://kanto.rss7.net/blog/</loc>' "$RUNNER_TEMP/site/sitemap.xml"
+          for page in $(find "$RUNNER_TEMP/site/blog" -mindepth 2 -maxdepth 2 -name index.html); do
+            rel="${page#"$RUNNER_TEMP/site/"}"
+            grep -q "<loc>https://kanto.rss7.net/${rel%index.html}</loc>" "$RUNNER_TEMP/site/sitemap.xml"
+            grep -q '"@type":"BlogPosting"' "$page"
+            ! grep -q '<script>' "$page"
           done
           test -f "$RUNNER_TEMP/site/sitemap.xml"
           test -f "$RUNNER_TEMP/site/robots.txt"

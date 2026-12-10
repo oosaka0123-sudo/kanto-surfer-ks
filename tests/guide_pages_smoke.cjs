@@ -177,9 +177,13 @@ for(const name of overlayMedia){
   if(hasGuideOverlay)assert.equal(hash(deployed),hash(path.join(repo,'media',name)),'guide asset byte identity '+name);
 }
 for(const spot of spots)assert(!fs.readFileSync(path.join(root,'spots',spot.slug,'index.html'),'utf8').includes('taito-guide-hero-muted.mp4'),'forecast video remains independent '+spot.slug);
-// Sitemap: original 13 URLs first and unchanged, then 9 guides, then the model page.
+// Sitemap: original 13 URLs first and unchanged, then 9 guides, then the model page, then the local blog.
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
-const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+const allLocs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+const blogStart=allLocs.indexOf(site+'blog/');
+assert(blogStart>0,'sitemap lists the local blog');
+assert(allLocs.slice(blogStart+1).every(u=>/^https:\/\/kanto\.rss7\.net\/blog\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\/$/.test(u)),'only blog posts follow the blog index');
+const locs=allLocs.slice(0,blogStart);
 const expected=[site,...spots.map(s=>site+'spots/'+s.slug+'/'),site+'about/',site+'privacy/',site+'contact/',...spots.map(s=>site+'guides/'+s.slug+'/'),site+'model/'];
 assert.deepEqual(locs,expected,'sitemap order');
 
