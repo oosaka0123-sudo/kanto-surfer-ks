@@ -1,0 +1,58 @@
+# Daily local blog (docs/local-blog/README.md).
+# The daily routine pushes one post to the content branch `kanto-local-blog` (never to main).
+# GitHub runs the copy of this file that is on that branch; the copy on main is the reviewed source.
+# This job checks every post with main's validator, then asks the canonical Pages workflow on main
+# to rebuild, which reads the branch's posts. No search API and no AI API are called here.
+name: Publish local blog post
+
+on:
+  push:
+    branches: [kanto-local-blog]
+    paths:
+      - 'content/local-blog/posts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: local-blog-publish
+  cancel-in-progress: false
+
+jobs:
+  validate-and-publish:
+    if: github.ref == 'refs/heads/kanto-local-blog'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout main (validator and rules)
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Checkout posts from the content branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: blog-branch
+          persist-credentials: false
+          sparse-checkout: content/local-blog/posts
+          sparse-checkout-cone-mode: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Validate every post
+        run: |
+          php tests/local_blog_smoke.php
+          php scripts/validate_local_blog.php --dir=content/local-blog/posts --dir=blog-branch/content/local-blog/posts
+
+      - name: Rebuild the site from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
