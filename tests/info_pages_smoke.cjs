@@ -58,7 +58,9 @@ function verifyFooterTree(dir) {
     const nav=footer[0].match(/<nav class="trust-links" aria-label="サイト情報">([\s\S]*?)<\/nav>/g);
     assert.equal(nav?.length,1,'one shared site-info navigation '+file);
     const links=[...nav[0].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m=>[new URL(m[1],'https://kanto.rss7.net/'+path.relative(root,dir).split(path.sep).join('/')+(dir===root?'':'/')).pathname,m[2]]);
-    assert.deepEqual(links,[['/blog/','地域ブログ'],['/about/','サイト概要'],['/model/','モデル紹介'],['/contact/','お問い合わせ'],['/privacy/','プライバシー']],'shared footer links '+file);
+    const expected=[['/blog/','地域ブログ'],['/about/','サイト概要'],['/model/','モデル紹介'],['/contact/','お問い合わせ'],['/privacy/','プライバシー']];
+    if(fs.existsSync(path.join(root,'app','index.html')))expected.push(['/app/','アプリとして追加']);
+    assert.deepEqual(links,expected,'shared footer links '+file);
   }
 }
 verifyFooterTree(root);
