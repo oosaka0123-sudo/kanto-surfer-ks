@@ -116,6 +116,14 @@ check(substr_count($block, 'class="ks-lb-card"') === 3, 'region block shows thre
 check(strpos($block, 'a-onjuku') < strpos($block, 'c-kamogawa') && strpos($block, 'c-kamogawa') < strpos($block, 'b-kugenuma'), 'own region first, then others');
 check(!str_contains($block, '<script'), 'region block has no script');
 check(!preg_match('/<title\b/i', $block), 'region block adds no <title> (live tools expect one per page)');
+// The live copier (chat-homepage kanto_region_blog.py) accepts only plain markup under 300 KB
+// whose links go to /blog/ posts or /blog/#region. Keep both sides in step.
+check(strlen($block) < 300000, 'region block stays under the live copier size limit');
+check(!preg_match('/\son[a-z]+\s*=|javascript:|data:|@import|<iframe|<image|<foreignObject/i', $block), 'region block has no handlers, data URLs or embeds');
+preg_match_all('/\b(?:href|src)="([^"]*)"/', $block, $links);
+foreach ($links[1] as $link) {
+    check((bool)preg_match('#^/blog/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+/|\#(shonan|ibaraki|chiba-north|chiba-south))?$#', $link), 'region block link allowed by the live copier: ' . $link);
+}
 $fallback = localBlogRegionBlock([$posts[1]], $config, 'oarai-onuki');
 check(str_contains($fallback, '関東の地域ブログ'), 'region without posts falls back to kanto heading');
 check(localBlogRegionBlock([], $config, 'onjuku') === '<!-- ks-region-blog:start --><!-- ks-region-blog:end -->', 'empty block when no posts');
