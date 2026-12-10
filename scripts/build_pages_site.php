@@ -203,6 +203,20 @@ foreach ($localBlogPosts as $post) {
     ));
 }
 
+// Region blog cards just before the footer of each spot (波情報) and guide page.
+foreach ($spots as $spot) {
+    $block = localBlogRegionBlock($localBlogPosts, $localBlogConfig, (string)$spot['slug']);
+    foreach (['spots', 'guides'] as $section) {
+        $file = $outputDir . '/' . $section . '/' . $spot['slug'] . '/index.html';
+        if (!is_file($file)) continue;
+        $html = file_get_contents($file);
+        if ($html === false) fail('Unable to read ' . $file);
+        // Raw write: the page already went through atomicWrite's head/footer additions once.
+        $tmp = $file . '.tmp.' . bin2hex(random_bytes(4));
+        if (file_put_contents($tmp, localBlogInsertRegionBlock($html, $block), LOCK_EX) === false || !rename($tmp, $file)) fail('Unable to write ' . $file);
+    }
+}
+
 if (!isset($options['without-web-app'])) {
     $appSource = $root . '/prototype/spot-forecast';
     copyRequired($appSource . '/kanto.webmanifest', $outputDir . '/kanto.webmanifest');

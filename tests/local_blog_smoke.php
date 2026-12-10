@@ -101,4 +101,38 @@ check($code2 === 1 && str_contains(implode("\n", $out2), 'source already used'),
 foreach (glob($dir . '/*') as $f) unlink($f);
 rmdir($dir);
 
-echo "PASS local blog: validation, escaping, deterministic SVG, hold/skip/kill switch, validator CLI\n";
+// Region tags and the picture-card block before spot/guide footers.
+$kg = $base; $kg['area'] = 'kugenuma';
+check(localBlogRegionSlug($kg, $config) === 'shonan', 'kugenuma post is tagged shonan');
+check(localBlogRegionSlug($base, $config) === 'chiba-south', 'onjuku post is tagged chiba-south');
+$k = $base; $k['area'] = 'kanto';
+check(localBlogRegionSlug($k, $config) === '', 'kanto-wide post has no region tag');
+$mk = static function (string $date, string $slug, string $area) use ($base): array { $p = $base; $p['date'] = $date; $p['slug'] = $slug; $p['area'] = $area; return $p; };
+$posts = [$mk('2026-12-10', 'a-onjuku', 'onjuku'), $mk('2026-12-09', 'b-kugenuma', 'kugenuma'), $mk('2026-12-08', 'c-kamogawa', 'kamogawa-maruki'), $mk('2026-12-07', 'd-katakai', 'katakai')];
+$block = localBlogRegionBlock($posts, $config, 'onjuku');
+check(str_starts_with($block, '<!-- ks-region-blog:start -->') && str_ends_with($block, '<!-- ks-region-blog:end -->'), 'region block has markers');
+check(str_contains($block, '千葉南エリアの地域ブログ') && str_contains($block, 'href="/blog/#chiba-south"'), 'region block heading and more link');
+check(substr_count($block, 'class="ks-lb-card"') === 3, 'region block shows three cards');
+check(strpos($block, 'a-onjuku') < strpos($block, 'c-kamogawa') && strpos($block, 'c-kamogawa') < strpos($block, 'b-kugenuma'), 'own region first, then others');
+check(!str_contains($block, '<script'), 'region block has no script');
+check(!preg_match('/<title\b/i', $block), 'region block adds no <title> (live tools expect one per page)');
+// The live copier (chat-homepage kanto_region_blog.py) accepts only plain markup under 300 KB
+// whose links go to /blog/ posts or /blog/#region. Keep both sides in step.
+check(strlen($block) < 300000, 'region block stays under the live copier size limit');
+check(!preg_match('/\son[a-z]+\s*=|javascript:|data:|@import|<iframe|<image|<foreignObject/i', $block), 'region block has no handlers, data URLs or embeds');
+preg_match_all('/\b(?:href|src)="([^"]*)"/', $block, $links);
+foreach ($links[1] as $link) {
+    check((bool)preg_match('#^/blog/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+/|\#(shonan|ibaraki|chiba-north|chiba-south))?$#', $link), 'region block link allowed by the live copier: ' . $link);
+}
+$fallback = localBlogRegionBlock([$posts[1]], $config, 'oarai-onuki');
+check(str_contains($fallback, '関東の地域ブログ'), 'region without posts falls back to kanto heading');
+check(localBlogRegionBlock([], $config, 'onjuku') === '<!-- ks-region-blog:start --><!-- ks-region-blog:end -->', 'empty block when no posts');
+$page = '<main>x</main><footer class="site-footer">f</footer>';
+$once = localBlogInsertRegionBlock($page, $block);
+check(localBlogInsertRegionBlock($once, $block) === $once, 'region block insert is idempotent');
+check(str_contains($once, '<!-- ks-region-blog:end --><footer class="site-footer">'), 'block sits right before the footer');
+$index = localBlogIndex($posts, $config)['body'];
+check(str_contains($index, 'id="chiba-south"') && str_contains($index, 'href="#chiba-south"') && str_contains($index, 'data-region="chiba-south"'), 'blog index region filter');
+check(str_contains($index, 'ks-lb-empty-shonan') === false && str_contains($index, 'ks-lb-empty-ibaraki'), 'empty-region note only where needed');
+
+echo "PASS local blog: validation, escaping, deterministic SVG, hold/skip/kill switch, validator CLI, region cards\n";

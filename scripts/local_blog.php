@@ -29,6 +29,12 @@ function localBlogConfig(string $root): array
     if (!is_array($config) || ($config['schema_version'] ?? '') !== 'kanto-local-blog-config-v1') {
         throw new RuntimeException('config/local-blog.json has an unknown schema');
     }
+    foreach ($config['areas'] as $key => $area) {
+        $slug = $config['regions'][$area['region']] ?? null;
+        if ($key !== 'kanto' && (!is_string($slug) || !preg_match('/^[a-z][a-z-]{1,30}$/', $slug))) {
+            throw new RuntimeException("config/local-blog.json: area $key has no region tag");
+        }
+    }
     return $config;
 }
 
@@ -218,19 +224,97 @@ function localBlogStyles(): string
         . '.ks-lb-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;color:#9fc2cc;font:12px/1.6 system-ui,sans-serif}.ks-lb-chip{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:2px 10px;color:#e1ebee}'
         . '.ks-lb-facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:22px 0;padding:16px 18px;border:1px solid rgba(183,236,242,.22);border-radius:10px;background:rgba(5,29,40,.25)}.ks-lb-facts dt{color:#9fc2cc;font:12px/1.8 system-ui,sans-serif}.ks-lb-facts dd{margin:0;color:#eaf4f6;font:14px/1.8 system-ui,sans-serif}'
         . '.ks-lb-body h2{font-size:clamp(20px,3vw,28px);margin:34px 0 12px}.ks-lb-sources ol{padding-left:1.3em}.ks-lb-sources li{font-size:13px}.ks-lb-note{font-size:12px!important;color:#9fc2cc!important}'
-        . '.ks-lb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin:26px 0;padding:0;list-style:none}.ks-lb-card a{display:block;height:100%;text-decoration:none;border:1px solid rgba(183,236,242,.2);border-radius:12px;overflow:hidden;background:rgba(5,29,40,.25)}.ks-lb-card a:hover{border-color:rgba(183,236,242,.6)}'
-        . '.ks-lb-card .ks-lb-thumb{aspect-ratio:1200/630}.ks-lb-card-body{padding:12px 14px 16px}.ks-lb-card h3{color:#eaf4f6;font-size:16px;margin:4px 0 6px}.ks-lb-card p{margin:0;font-size:12px!important;line-height:1.7!important}'
+        . localBlogCardCss()
+        . localBlogFilterCss()
         . '.ks-lb-related{margin-top:40px}@media(max-width:720px){.ks-lb-facts{grid-template-columns:1fr}.ks-lb-facts dd{margin-bottom:6px}}'
         . '</style>';
 }
 
-function localBlogCard(array $post, array $config): string
+/** Region tag for a post: one of the four coast regions (shonan…), or '' for kanto-wide posts. */
+function localBlogRegionSlug(array $post, array $config): string
+{
+    return (string)($config['regions'][$config['areas'][$post['area']]['region']] ?? '');
+}
+
+/**
+ * One card: illustration + date, region tag, category and title (+ summary on wide screens).
+ * The same markup is used on /blog/, under articles, and in the region block on spot/guide pages.
+ */
+function localBlogCard(array $post, array $config, string $idSuffix = 'card', bool $withSummary = true): string
 {
     $area = $config['areas'][$post['area']];
-    return '<li class="ks-lb-card"><a href="/' . localBlogH(localBlogUrlPath($post)) . '">'
-        . '<div class="ks-lb-thumb">' . localBlogSvg($post, $config, 'card', false) . '</div>'
-        . '<div class="ks-lb-card-body"><p class="ks-lb-meta"><time datetime="' . localBlogH($post['date']) . '">' . localBlogH(localBlogDateLabel($post['date'])) . '</time><span class="ks-lb-chip">' . localBlogH($area['name']) . '</span><span class="ks-lb-chip">' . localBlogH($config['categories'][$post['category']]) . '</span></p>'
-        . '<h3>' . localBlogH($post['title']) . '</h3><p>' . localBlogH($post['description']) . '</p></div></a></li>';
+    $region = localBlogRegionSlug($post, $config);
+    return '<li class="ks-lb-card"' . ($region !== '' ? ' data-region="' . localBlogH($region) . '"' : '') . '><a href="/' . localBlogH(localBlogUrlPath($post)) . '">'
+        . '<div class="ks-lb-thumb">' . localBlogSvg($post, $config, $idSuffix, false) . '</div>'
+        . '<div class="ks-lb-card-body"><div class="ks-lb-card-meta"><time datetime="' . localBlogH($post['date']) . '">' . localBlogH(localBlogDateLabel($post['date'])) . '</time>'
+        . '<span class="ks-lb-tag">#' . localBlogH($area['region']) . '</span><span class="ks-lb-tag">' . localBlogH($config['categories'][$post['category']]) . '</span></div>'
+        . '<h3>' . localBlogH($post['title']) . '</h3>'
+        . ($withSummary ? '<p class="ks-lb-card-desc">' . localBlogH($post['description']) . '</p>' : '')
+        . '</div></a></li>';
+}
+
+/** Card list layout: three columns with the picture on top; on phones, picture left and text right. */
+function localBlogCardCss(): string
+{
+    return '.ks-lb-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0;padding:0;list-style:none}'
+        . '.ks-lb-card{margin:0;padding:0;min-width:0}.ks-lb-card a{display:flex;flex-direction:column;height:100%;text-decoration:none;border:1px solid rgba(183,236,242,.22);border-radius:12px;overflow:hidden;background:rgba(5,29,40,.45);color:#eaf4f6}.ks-lb-card a:hover,.ks-lb-card a:focus-visible{border-color:rgba(183,236,242,.7)}'
+        . '.ks-lb-thumb{position:relative;aspect-ratio:1200/630;background:#0b2533;overflow:hidden}.ks-lb-thumb svg{position:absolute;inset:0;display:block;width:100%;height:100%}'
+        . '.ks-lb-card-body{padding:12px 14px 16px;min-width:0}.ks-lb-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#9fc2cc;font:11px/1.6 system-ui,sans-serif}'
+        . '.ks-lb-tag{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:0 8px;color:#e1ebee}'
+        . '.ks-lb-card h3{margin:6px 0 6px;color:#eaf4f6;font-size:16px;line-height:1.5;font-weight:700}'
+        . '.ks-lb-card .ks-lb-card-desc{margin:0;color:#9fc2cc!important;font:12px/1.7 system-ui,sans-serif!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
+        . '@media(max-width:720px){.ks-lb-list{grid-template-columns:1fr;gap:10px}.ks-lb-card a{flex-direction:row;align-items:stretch}.ks-lb-thumb{flex:0 0 40%;aspect-ratio:auto;min-height:96px}.ks-lb-card-body{flex:1;padding:8px 10px}.ks-lb-card h3{margin:4px 0 0;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.ks-lb-card .ks-lb-card-desc{display:none}}';
+}
+
+/** /blog/ region filter without JavaScript: /blog/#shonan etc. hides the other regions' cards. */
+function localBlogFilterCss(): string
+{
+    $css = '.ks-lb-anchor{display:block;position:relative;top:-80px}.ks-lb-filter{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}.ks-lb-filter a{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:6px 14px;color:#e1ebee;text-decoration:none;font:13px/1.4 system-ui,sans-serif}'
+        . '.ks-lb-filter a[href="#all"]{background:rgba(127,211,198,.18);border-color:#7fd3c6}';
+    foreach (['shonan', 'ibaraki', 'chiba-north', 'chiba-south'] as $r) {
+        $css .= '#' . $r . ':target~.ks-lb-list .ks-lb-card:not([data-region="' . $r . '"]){display:none}'
+            . '#' . $r . ':target~.ks-lb-filter a[href="#' . $r . '"]{background:rgba(127,211,198,.18);border-color:#7fd3c6}'
+            . '#' . $r . ':target~.ks-lb-filter a[href="#all"]{background:none;border-color:rgba(183,236,242,.35)}'
+            . '#' . $r . ':target~.ks-lb-empty-' . $r . '{display:block}';
+    }
+    return $css . '.ks-lb-empty{display:none;color:#9fc2cc}';
+}
+
+/**
+ * Block shown just before the footer of a spot (波情報) or guide page: the newest posts from
+ * that spot's region as picture cards. Wrapped in markers so the live site can swap it hourly.
+ * Fewer than 3 regional posts are topped up with the newest posts from other areas.
+ */
+function localBlogRegionBlock(array $posts, array $config, string $area, int $limit = 3): string
+{
+    $start = '<!-- ks-region-blog:start -->';
+    $end = '<!-- ks-region-blog:end -->';
+    if (!isset($config['areas'][$area]) || $posts === []) return $start . $end;
+    $regionName = (string)$config['areas'][$area]['region'];
+    $region = (string)($config['regions'][$regionName] ?? '');
+    $mine = array_values(array_filter($posts, static fn($p) => $region !== '' && localBlogRegionSlug($p, $config) === $region));
+    $others = array_values(array_filter($posts, static fn($p) => !in_array($p, $mine, true)));
+    $picked = array_slice(array_merge($mine, $others), 0, $limit);
+    $heading = $mine !== [] ? $regionName . 'エリアの地域ブログ' : '関東の地域ブログ';
+    $cards = '';
+    foreach ($picked as $p) $cards .= localBlogCard($p, $config, 'rb', false);
+    $more = $mine !== [] ? '<a class="ks-rb-more" href="/blog/#' . localBlogH($region) . '">' . localBlogH($regionName) . 'の記事をもっと見る →</a>' : '<a class="ks-rb-more" href="/blog/">地域ブログをもっと見る →</a>';
+    return $start . '<section class="ks-rb" aria-labelledby="ks-rb-h"><style>'
+        . '.ks-rb{box-sizing:border-box;width:min(calc(100% - 24px),1120px);margin:44px auto 28px;padding:22px 20px 20px;border:1px solid rgba(183,236,242,.22);border-radius:16px;background:#0b2533;color:#eaf4f6;font-family:system-ui,sans-serif}'
+        . '.ks-rb-eyebrow{margin:0;color:#7fd3c6;font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.14em}.ks-rb h2{margin:4px 0 0;color:#eaf4f6;font-size:clamp(18px,3vw,24px);line-height:1.4;font-weight:700}'
+        . '.ks-rb-more{display:inline-block;margin-top:4px;color:#eaf4f6;text-decoration:none;border-bottom:1px solid rgba(183,236,242,.45);font-size:13px}'
+        . '@media(max-width:720px){.ks-rb{width:calc(100% - 16px);padding:16px 12px}}'
+        . localBlogCardCss()
+        . '</style><p class="ks-rb-eyebrow">LOCAL BLOG</p><h2 id="ks-rb-h">' . localBlogH($heading) . '</h2><ul class="ks-lb-list">' . $cards . '</ul>' . $more . '</section>' . $end;
+}
+
+/** Puts the region block right before the page's site footer (replacing an older block). */
+function localBlogInsertRegionBlock(string $html, string $block): string
+{
+    $html = preg_replace('/<!-- ks-region-blog:start -->.*?<!-- ks-region-blog:end -->/s', '', $html) ?? $html;
+    $needle = '<footer class="site-footer">';
+    if (substr_count($html, $needle) !== 1) throw new RuntimeException('expected exactly one site footer');
+    return str_replace($needle, $block . $needle, $html);
 }
 
 /** @return array{title:string,description:string,heading:string,body:string,extra_head:string,lead_nav:string} */
@@ -295,8 +379,20 @@ function localBlogIndex(array $posts, array $config): array
     if ($posts === []) {
         $body .= '<p>最初の記事を準備しています。</p>';
     } else {
+        // Region filter: plain links to #shonan etc.; CSS shows only that region's cards.
+        $regions = $config['regions'];
+        foreach ($regions as $slug) $body .= '<span class="ks-lb-anchor" id="' . localBlogH($slug) . '"></span>';
+        $body .= '<nav class="ks-lb-filter" aria-label="地域で絞り込む"><a href="#all">すべて</a>';
+        foreach ($regions as $name => $slug) $body .= '<a href="#' . localBlogH($slug) . '">#' . localBlogH($name) . '</a>';
+        $body .= '</nav>';
+        $shown = array_slice($posts, 0, 60);
+        foreach ($regions as $name => $slug) {
+            if (!array_filter($shown, static fn($p) => localBlogRegionSlug($p, $config) === $slug)) {
+                $body .= '<p class="ks-lb-empty ks-lb-empty-' . localBlogH($slug) . '">' . localBlogH($name) . 'の記事はまだありません。順番に毎日お届けします。</p>';
+            }
+        }
         $body .= '<ul class="ks-lb-list">';
-        foreach (array_slice($posts, 0, 60) as $p) $body .= localBlogCard($p, $config);
+        foreach ($shown as $p) $body .= localBlogCard($p, $config);
         $body .= '</ul>';
     }
     $body .= '<p class="ks-lb-note">各記事の内容は出典の確認日時点のものです。お出かけ前に公式情報をご確認ください。</p>';
