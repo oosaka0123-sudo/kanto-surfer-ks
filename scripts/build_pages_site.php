@@ -211,7 +211,9 @@ foreach ($spots as $spot) {
         if (!is_file($file)) continue;
         $html = file_get_contents($file);
         if ($html === false) fail('Unable to read ' . $file);
-        atomicWrite($file, localBlogInsertRegionBlock($html, $block));
+        // Raw write: the page already went through atomicWrite's head/footer additions once.
+        $tmp = $file . '.tmp.' . bin2hex(random_bytes(4));
+        if (file_put_contents($tmp, localBlogInsertRegionBlock($html, $block), LOCK_EX) === false || !rename($tmp, $file)) fail('Unable to write ' . $file);
     }
 }
 
