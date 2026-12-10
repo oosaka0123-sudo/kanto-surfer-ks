@@ -365,11 +365,11 @@ function localBlogArticle(array $post, array $all, array $config, ?array $image 
     }
     $body .= '</ol><p class="ks-lb-note">記事の内容は各出典の確認日時点のものです。日時・料金・内容は変わることがあるため、お出かけ前に必ず公式情報をご確認ください。誤りに気づかれた場合は<a href="/contact/">お問い合わせ</a>からお知らせください。</p></section>';
     $body .= '<aside class="ks-lb-writer" aria-labelledby="ks-lb-writer-name">'
-        . '<a class="ks-lb-writer__avatar" href="/model/" aria-label="藤沢美緒のプロフィール"><img src="/media/model-cafe.jpg" width="1200" height="800" alt="藤沢美緒（AIバーチャルモデル）" loading="lazy" decoding="async"></a>'
+        . '<a class="ks-lb-writer__avatar" href="/model/" aria-label="藤沢美緒のプロフィール"><img src="/media/model-cafe.jpg" width="1200" height="800" alt="藤沢美緒のプロフィール画像" loading="lazy" decoding="async"></a>'
         . '<div class="ks-lb-writer__copy"><p class="ks-lb-writer__label">この記事のライター</p>'
         . '<h2 id="ks-lb-writer-name"><a href="/model/">藤沢 美緒</a></h2>'
         . '<p class="ks-lb-writer__role">関東サーファーKS 専属モデル・ライター</p>'
-        . '<p class="ks-lb-writer__bio">湘南・鵠沼をホームに、関東の海辺の暮らしや旅、グルメを紹介するAIバーチャルライターです。記事は地域ブログ編集部名義で掲載しています。</p>'
+        . '<p class="ks-lb-writer__bio">湘南・鵠沼を中心に、関東の海辺の暮らしや旅、グルメを紹介します。記事制作：地域ブログ編集部。</p>'
         . '<a href="/model/">プロフィールを見る →</a></div></aside>';
     if ($post['area'] !== 'kanto') {
         $body .= '<p><a class="back-home" href="/spots/' . localBlogH($post['area']) . '/">' . localBlogH($area['name']) . 'の波予報を見る →</a> <a class="back-home" href="/guides/' . localBlogH($post['area']) . '/">' . localBlogH($area['name']) . 'のサーフガイド →</a></p>';
