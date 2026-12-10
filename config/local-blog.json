@@ -16,6 +16,7 @@
     "kamogawa-maruki": {"name": "鴨川・マルキ", "region": "千葉南", "towns": "鴨川市・南房総市（和田・千倉）"},
     "kanto": {"name": "関東の海", "region": "関東", "towns": "関東の海沿い全域"}
   },
+  "regions": {"湘南": "shonan", "茨城": "ibaraki", "千葉北": "chiba-north", "千葉南": "chiba-south"},
   "rotation": ["kugenuma", "katakai", "oarai-onuki", "ichinomiya", "yuigahama", "taito", "kashima-hirai", "onjuku", "kamogawa-maruki"],
   "categories": {
     "event": "イベント",
