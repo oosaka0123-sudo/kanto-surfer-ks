@@ -368,7 +368,7 @@ function localBlogArticle(array $post, array $all, array $config, ?array $image 
         . '<a class="ks-lb-writer__avatar" href="/model/" aria-label="藤沢美緒のプロフィール"><img src="/media/model-cafe.jpg" width="1200" height="800" alt="藤沢美緒（AIバーチャルモデル）" loading="lazy" decoding="async"></a>'
         . '<div class="ks-lb-writer__copy"><p class="ks-lb-writer__label">この記事のライター</p>'
         . '<h2 id="ks-lb-writer-name"><a href="/model/">藤沢 美緒</a></h2>'
-        . '<p class="ks-lb-writer__role">関東サーファーKS 専属モデル・AIライター</p>'
+        . '<p class="ks-lb-writer__role">関東サーファーKS 専属モデル・ライター</p>'
         . '<p class="ks-lb-writer__bio">湘南・鵠沼をホームに、関東の海辺の暮らしや旅、グルメを紹介するAIバーチャルライターです。記事は地域ブログ編集部名義で掲載しています。</p>'
         . '<a href="/model/">プロフィールを見る →</a></div></aside>';
     if ($post['area'] !== 'kanto') {
