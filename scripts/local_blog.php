@@ -408,15 +408,16 @@ function localBlogIndex(array $posts, array $config): array
         $body .= '<nav class="ks-lb-filter" aria-label="地域で絞り込む"><a href="#all">すべて</a>';
         foreach ($regions as $name => $slug) $body .= '<a href="#' . localBlogH($slug) . '">#' . localBlogH($name) . '</a>';
         $body .= '</nav>';
-        $shown = array_slice($posts, 0, 60);
+        $shown = array_values(array_slice($posts, 0, 60));
         foreach ($regions as $name => $slug) {
             if (!array_filter($shown, static fn($p) => localBlogRegionSlug($p, $config) === $slug)) {
                 $body .= '<p class="ks-lb-empty ks-lb-empty-' . localBlogH($slug) . '">' . localBlogH($name) . 'の記事はまだありません。順番に毎日お届けします。</p>';
             }
         }
-        $body .= '<ul class="ks-lb-list">';
+        $latest = $shown[0]['date'] . '-' . $shown[0]['slug'];
+        $body .= '<ul class="ks-lb-list" data-latest="' . localBlogH($latest) . '">';
         foreach ($shown as $p) $body .= localBlogCard($p, $config);
-        $body .= '</ul>';
+        $body .= '</ul>' . localBlogFreshScript();
     }
     $body .= '<p class="ks-lb-note">各記事の内容は出典の確認日時点のものです。お出かけ前に公式情報をご確認ください。</p>';
     return [
@@ -424,6 +425,24 @@ function localBlogIndex(array $posts, array $config): array
         'extra_head' => localBlogStyles() . localBlogOgp($title, $description, LOCAL_BLOG_SITE . 'blog/', 'website'),
         'lead_nav' => '<a class="back-home" href="/">← ホームへ</a>',
     ];
+}
+
+/**
+ * Phones (Safari tabs, the home-screen app) can show a list kept from an earlier visit.
+ * This asks the server for the current list, bypassing the browser cache, and reloads
+ * once when a newer post exists (never loops: a second try opens ?latest=..., which no cache
+ * holds, and stops there). Same-site only; no data leaves the page.
+ */
+function localBlogFreshScript(): string
+{
+    return '<script>(function(){var l=document.querySelector(".ks-lb-list[data-latest]");'
+        . 'if(!l||!window.fetch)return;var mine=l.getAttribute("data-latest"),t=Date.now(),busy=false;'
+        . 'function go(v){var k="ks-lb-fresh";if(location.search.indexOf("latest="+v)>=0)return;try{if(sessionStorage.getItem(k)===v){location.replace(location.pathname+"?latest="+v+location.hash);return}sessionStorage.setItem(k,v)}catch(e){}location.reload()}'
+        . 'function check(){if(busy)return;busy=true;fetch(location.pathname,{cache:"reload",credentials:"same-origin"})'
+        . '.then(function(r){return r.ok?r.text():""}).then(function(h){var m=h.match(/data-latest="([a-z0-9-]+)"/);'
+        . 'if(m&&m[1]>mine)go(m[1])}).catch(function(){}).then(function(){busy=false;t=Date.now()})}'
+        . 'check();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&Date.now()-t>120000)check()});'
+        . 'window.addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>';
 }
 
 function localBlogOgp(string $title, string $description, string $url, string $type): string
