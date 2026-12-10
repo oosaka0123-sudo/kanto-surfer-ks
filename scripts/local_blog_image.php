@@ -12,14 +12,24 @@ declare(strict_types=1);
  *     returns no image; a 200 answer is never retried, even when its image is unusable;
  *   - on any failure, or when GEMINI_API_KEY is not set, nothing is generated and the post
  *     keeps its SVG illustration.
- * The prompt asks for an illustration with no people, no text and no logos, and is built only
- * from the post's area, category, month and title.
+ *   - a style preview (manual run only) may add one more image a JST day; it is written to
+ *     images/previews/ and is never published until someone copies it over the post's image.
+ * Style (owner's request, 2026-12-11): the post's own SVG illustration is sent as the input
+ * image, and the model keeps its composition and subjects while turning it into a fantastical,
+ * mysterious picture halfway between ultra-detailed photorealism and high-quality Japanese anime
+ * background art (semi-real). Without the input file the same style is asked for in words only.
+ * The prompt forbids people, text and logos, and is built only from the post's area, category,
+ * month and title.
  *
  * CLI (used by .github/workflows/local-blog-image.yml):
  *   php scripts/local_blog_image.php --reserve  --posts=DIR[,DIR] --images=DIR [--today=YYYY-MM-DD]
  *       prints the reserved post id (date-slug), or nothing when there is nothing to do.
- *   php scripts/local_blog_image.php --generate --post=ID --posts=DIR[,DIR] --images=DIR
- *       needs GEMINI_API_KEY; writes IMAGES/ID.webp and updates IMAGES/ledger.json.
+ *   php scripts/local_blog_image.php --generate --post=ID --posts=DIR[,DIR] --images=DIR [--input=PNG] [--preview]
+ *       needs GEMINI_API_KEY; writes IMAGES/ID.webp (or IMAGES/previews/ID.webp) and updates IMAGES/ledger.json.
+ *   php scripts/local_blog_image.php --reserve-preview --post=ID --posts=DIR[,DIR] --images=DIR
+ *       reserves today's one style preview for any published post; prints the id or nothing.
+ *   php scripts/local_blog_image.php --svg --post=ID --posts=DIR[,DIR] --images=DIR
+ *       prints the post's SVG illustration (the input image, rasterized by the workflow).
  */
 
 require_once __DIR__ . '/local_blog.php';
@@ -30,6 +40,7 @@ const LOCAL_BLOG_IMAGE_MAX_CALLS = 2;
 const LOCAL_BLOG_IMAGE_MAX_BYTES = 450000;   // published file
 const LOCAL_BLOG_IMAGE_MAX_RAW = 12000000;   // decoded API image
 const LOCAL_BLOG_IMAGE_WIDTH = 1200;
+const LOCAL_BLOG_IMAGE_MAX_INPUT = 4000000;  // the rasterized SVG sent to the API
 
 /** People-free scenes for each area (the statue at Onjuku shows riders, so the beach is used). */
 const LOCAL_BLOG_IMAGE_SCENES = [
@@ -65,26 +76,45 @@ function localBlogImageSeason(string $date): string
     };
 }
 
-function localBlogImagePrompt(array $post): string
+function localBlogImagePrompt(array $post, bool $withInput = true): string
 {
     $scene = LOCAL_BLOG_IMAGE_SCENES[$post['area']] ?? LOCAL_BLOG_IMAGE_SCENES['kanto'];
     $theme = LOCAL_BLOG_IMAGE_THEMES[$post['category']] ?? LOCAL_BLOG_IMAGE_THEMES['ocean'];
     $title = str_replace(['"', "\n", "\r"], ['', ' ', ' '], (string)$post['title']);
-    return 'A warm, hand-painted digital illustration (clearly an illustration, not a photograph) for a local blog '
-        . 'about the Japanese coast. Scene: ' . $scene . ', in ' . localBlogImageSeason((string)$post['date']) . '. '
+    $style = 'in a style exactly halfway between ultra-detailed photorealism and high-quality Japanese anime background art '
+        . '(semi-real): finely detailed natural textures of sand, water and sky, luminous light, a glowing sky, soft haze '
+        . 'and sparkling reflections, with a fantastical and mysterious atmosphere';
+    $start = $withInput
+        ? 'Transform the attached illustration ' . $style . '. Keep its composition and its subjects: the same layout, '
+            . 'the same horizon, and the same objects in the same places and shapes. '
+        : 'A wide picture of the Japanese coast for a local blog, ' . $style . '. ';
+    return $start . 'Place: ' . $scene . ', in ' . localBlogImageSeason((string)$post['date']) . '. '
         . 'Mood: ' . $theme . '. The article is titled "' . $title . '" (use it only as a mood; do not write it). '
-        . 'Wide 16:9 landscape composition, soft light, gentle colors. '
+        . 'Wide 16:9 landscape. '
         . 'Strictly no people, no faces, no human figures, no animals in focus, no text, no letters, no numbers, '
         . 'no signs, no logos, no brand names, no flags, and no realistic depiction of any real shop or building front.';
 }
 
-function localBlogImageRequestBody(string $prompt): string
+/** The request: the prompt, plus the post's SVG rasterized to PNG when there is one. */
+function localBlogImageRequestBody(string $prompt, string $inputPng = ''): string
 {
+    $parts = [['text' => $prompt]];
+    if ($inputPng !== '') $parts[] = ['inlineData' => ['mimeType' => 'image/png', 'data' => base64_encode($inputPng)]];
     return json_encode([
-        'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+        'contents' => [['role' => 'user', 'parts' => $parts]],
         'generationConfig' => ['responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '16:9']],
         'service_tier' => 'flex',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+
+/** The input image: a PNG this script can trust, or '' (the prompt then works in words only). */
+function localBlogImageInput(string $file): string
+{
+    if ($file === '' || !is_file($file) || is_link($file)) return '';
+    $raw = (string)file_get_contents($file);
+    $info = @getimagesizefromstring($raw);
+    if (strlen($raw) > LOCAL_BLOG_IMAGE_MAX_INPUT || $info === false || $info[2] !== IMAGETYPE_PNG || $info[0] < 400 || $info[0] > 2000) return '';
+    return $raw;
 }
 
 /** The first image in a generateContent answer, as raw bytes. Throws when there is none. */
@@ -179,30 +209,54 @@ function localBlogImageReserve(array $posts, string $imagesDir, string $today, s
     return '';
 }
 
+/** Ledger key of the day's one style preview. */
+function localBlogImagePreviewKey(string $today): string
+{
+    return 'preview:' . $today;
+}
+
+/**
+ * Reserve today's single style preview for an already published post (manual runs only).
+ * Returns the post id, or '' with a reason. The caller commits the ledger before calling the API.
+ */
+function localBlogImageReservePreview(array $posts, string $id, string $imagesDir, string $today, string &$reason): string
+{
+    $ledger = localBlogImageLedger($imagesDir);
+    $key = localBlogImagePreviewKey($today);
+    if (isset($ledger[$key])) { $reason = "today's preview is already used ({$ledger[$key]['status']})"; return ''; }
+    if (!isset($posts[$id])) { $reason = 'post not found'; return ''; }
+    $ledger[$key] = ['post' => $id, 'status' => 'reserved', 'calls' => 0, 'model' => LOCAL_BLOG_IMAGE_MODEL, 'tier' => 'flex'];
+    localBlogImageSaveLedger($imagesDir, $ledger);
+    return $id;
+}
+
 /**
  * Generate the reserved image. $call(string $body): array{0:int,1:string} sends one request
  * (status 0 = network error or timeout). $sleep(int $seconds) waits before the one retry.
  * Returns 'ok' or 'failed: reason'. Never throws for API trouble.
  */
-function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep): string
+function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep, string $inputPng = '', bool $preview = false): string
 {
+    $ledgerKey = $preview ? localBlogImagePreviewKey($today) : $today;
+    $outDir = $preview ? $imagesDir . '/previews' : $imagesDir;
     $ledger = localBlogImageLedger($imagesDir);
-    $entry = $ledger[$today] ?? null;
+    $entry = $ledger[$ledgerKey] ?? null;
     if (!is_array($entry) || ($entry['post'] ?? '') !== $id || ($entry['status'] ?? '') !== 'reserved' || (int)($entry['calls'] ?? 0) !== 0) {
         return 'failed: no fresh reservation for ' . $id . ' today';
     }
     if (!isset($posts[$id])) return 'failed: post not found';
-    $body = localBlogImageRequestBody(localBlogImagePrompt($posts[$id]));
+    $body = localBlogImageRequestBody(localBlogImagePrompt($posts[$id], $inputPng !== ''), $inputPng);
     $result = 'failed: no answer';
     for ($n = 1; $n <= LOCAL_BLOG_IMAGE_MAX_CALLS; $n++) {
         $entry['calls'] = $n;
-        $ledger[$today] = $entry;
+        $ledger[$ledgerKey] = $entry;
         localBlogImageSaveLedger($imagesDir, $ledger); // count the call before it is made
         [$status, $answer] = $call($body);
         if ($status === 200) {
             try {
                 $webp = localBlogImageToWebp(localBlogImageExtract($answer));
-                $file = $imagesDir . '/' . $id . '.webp';
+                if (!is_dir($outDir) && !mkdir($outDir, 0775, true)) throw new RuntimeException('cannot create ' . $outDir);
+                $file = $outDir . '/' . $id . '.webp';
                 file_put_contents($file . '.tmp', $webp, LOCK_EX);
                 rename($file . '.tmp', $file);
                 if (localBlogImageValid($file) === null) { @unlink($file); throw new RuntimeException('saved image failed validation'); }
@@ -218,7 +272,8 @@ function localBlogImageGenerate(array $posts, string $id, string $imagesDir, str
     }
     $entry['status'] = $result === 'ok' ? 'ok' : 'failed';
     $entry['note'] = substr($result, 0, 160);
-    $ledger[$today] = $entry;
+    $entry['input'] = $inputPng !== '' ? 'svg' : 'none';
+    $ledger[$ledgerKey] = $entry;
     localBlogImageSaveLedger($imagesDir, $ledger);
     return $result;
 }
@@ -246,7 +301,7 @@ function localBlogImageHttp(string $key): Closure
 }
 
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $opt = getopt('', ['reserve', 'generate', 'post:', 'posts:', 'images:', 'today:']);
+    $opt = getopt('', ['reserve', 'reserve-preview', 'generate', 'preview', 'svg', 'input:', 'post:', 'posts:', 'images:', 'today:']);
     $root = dirname(__DIR__);
     $config = localBlogConfig($root);
     $today = (string)($opt['today'] ?? localBlogToday());
@@ -262,10 +317,25 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
         echo $id;
         exit(0);
     }
+    if (isset($opt['reserve-preview'])) {
+        $reason = '';
+        $id = localBlogImageReservePreview($posts, (string)($opt['post'] ?? ''), $images, $today, $reason);
+        if ($id === '') fwrite(STDERR, "No preview today: $reason\n");
+        echo $id;
+        exit(0);
+    }
+    if (isset($opt['svg'])) {
+        $id = (string)($opt['post'] ?? '');
+        if (!isset($posts[$id])) { fwrite(STDERR, "post not found\n"); exit(1); }
+        echo localBlogSvg($posts[$id], $config, '', false);
+        exit(0);
+    }
     if (isset($opt['generate'])) {
         $key = (string)getenv('GEMINI_API_KEY');
         if ($key === '') { fwrite(STDERR, "GEMINI_API_KEY is not set; keeping the SVG.\n"); exit(0); }
-        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s));
+        $input = localBlogImageInput((string)($opt['input'] ?? ''));
+        if ($input === '') fwrite(STDERR, "No usable input picture; asking for the style in words only.\n");
+        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s), $input, isset($opt['preview']));
         echo $result, "\n";
         exit(0); // a failed image never fails the blog: the SVG stays
     }
