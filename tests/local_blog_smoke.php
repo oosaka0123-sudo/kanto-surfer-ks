@@ -132,6 +132,10 @@ $once = localBlogInsertRegionBlock($page, $block);
 check(localBlogInsertRegionBlock($once, $block) === $once, 'region block insert is idempotent');
 check(str_contains($once, '<!-- ks-region-blog:end --><footer class="site-footer">'), 'block sits right before the footer');
 $index = localBlogIndex($posts, $config)['body'];
+check(str_contains($index, 'data-latest="2026-12-10-a-onjuku"'), 'blog index marks its newest post');
+$keyed = array_combine(array_map(static fn($p) => $p['slug'], $posts), $posts);
+check(str_contains(localBlogIndex($keyed, $config)['body'], 'data-latest="2026-12-10-a-onjuku"'), 'newest-post mark works when posts are keyed by name');
+check(substr_count($index, '<script>') === 1 && str_contains($index, 'cache:"reload"'), 'blog index checks for a newer list once');
 check(str_contains($index, 'id="chiba-south"') && str_contains($index, 'href="#chiba-south"') && str_contains($index, 'data-region="chiba-south"'), 'blog index region filter');
 check(str_contains($index, 'ks-lb-empty-shonan') === false && str_contains($index, 'ks-lb-empty-ibaraki'), 'empty-region note only where needed');
 
