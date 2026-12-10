@@ -414,7 +414,12 @@ function localBlogArt(array $post, array $config, string $idSuffix = '', bool $a
     $sea = lbaSea($id, $p, $lightX, $scene, $r);
     $fore = lbaMotif($motif, $id, $p, $scene, (string)$post['date'], $r);
     $label = LOCAL_BLOG_LANDMARKS[$area] . '（' . $config['areas'][$post['area']]['name'] . '）｜' . $config['categories'][$post['category']];
-    return '<svg class="ks-lb-art' . ($animate ? ' ks-lb-animate' : '') . '" viewBox="0 0 1200 630" role="img" aria-labelledby="' . $id . 't" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'
-        . '<title id="' . $id . 't">' . localBlogH('イラスト：' . $label) . '</title>'
+    // Card thumbnails are decorative (the card's own headline says what it is) and carry no
+    // <title>: some live pages are parsed by tools that require a single <title> per page.
+    $open = '<svg class="ks-lb-art' . ($animate ? ' ks-lb-animate' : '') . '" viewBox="0 0 1200 630" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"';
+    $head = $idSuffix !== ''
+        ? $open . ' aria-hidden="true" focusable="false">'
+        : $open . ' role="img" aria-labelledby="' . $id . 't"><title id="' . $id . 't">' . localBlogH('イラスト：' . $label) . '</title>';
+    return $head
         . '<defs>' . $defs . '</defs>' . $sky . $sea . $landmark . $fore . '</svg>';
 }

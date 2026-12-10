@@ -115,6 +115,7 @@ check(str_contains($block, '千葉南エリアの地域ブログ') && str_contai
 check(substr_count($block, 'class="ks-lb-card"') === 3, 'region block shows three cards');
 check(strpos($block, 'a-onjuku') < strpos($block, 'c-kamogawa') && strpos($block, 'c-kamogawa') < strpos($block, 'b-kugenuma'), 'own region first, then others');
 check(!str_contains($block, '<script'), 'region block has no script');
+check(!preg_match('/<title\b/i', $block), 'region block adds no <title> (live tools expect one per page)');
 $fallback = localBlogRegionBlock([$posts[1]], $config, 'oarai-onuki');
 check(str_contains($fallback, '関東の地域ブログ'), 'region without posts falls back to kanto heading');
 check(localBlogRegionBlock([], $config, 'onjuku') === '<!-- ks-region-blog:start --><!-- ks-region-blog:end -->', 'empty block when no posts');
