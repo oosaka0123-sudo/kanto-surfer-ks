@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/guide_pages.php';
 require_once __DIR__ . '/kanto_web_app.php';
 require_once __DIR__ . '/taito_guide_overlay.php';
+require_once __DIR__ . '/local_blog.php';
 
 $root = dirname(__DIR__);
 $options = parseOptions($argv);
@@ -179,6 +180,29 @@ foreach ($guidePages as $slug => $page) {
     );
 }
 
+// Local blog /blog/ — daily regional topics (docs/local-blog/README.md). Posts come from main
+// and from the content branch checkout; a bad post is skipped and never stops the forecast deploy.
+$localBlogConfig = localBlogConfig($root);
+$localBlogDirs = array_values(array_filter(array_map('trim', explode(',', $options['local-blog-dirs'] ?? ($root . '/content/local-blog/posts')))));
+$localBlogWarnings = [];
+$localBlogPosts = localBlogLoad($localBlogDirs, $localBlogConfig, $options['local-blog-today'] ?? localBlogToday(), $localBlogWarnings);
+foreach ($localBlogWarnings as $warning) fwrite(STDERR, '::warning title=local blog::' . str_replace(["\r", "\n"], ' ', $warning) . PHP_EOL);
+ensureDirectory($outputDir . '/blog');
+$blogIndex = localBlogIndex($localBlogPosts, $localBlogConfig);
+atomicWrite($outputDir . '/blog/index.html', buildInfoPage(
+    $spots, 'blog', $blogIndex['title'], $blogIndex['description'], $blogIndex['heading'], $blogIndex['body'], '../', false,
+    ['eyebrow' => 'KANTO SURFER KS / LOCAL BLOG', 'lead_nav' => $blogIndex['lead_nav'], 'extra_head' => $blogIndex['extra_head']]
+));
+foreach ($localBlogPosts as $post) {
+    $article = localBlogArticle($post, $localBlogPosts, $localBlogConfig);
+    $dir = $outputDir . '/' . rtrim(localBlogUrlPath($post), '/');
+    ensureDirectory($dir);
+    atomicWrite($dir . '/index.html', buildInfoPage(
+        $spots, rtrim(localBlogUrlPath($post), '/'), $article['title'], $article['description'], $article['heading'], $article['body'], '../../', false,
+        ['eyebrow' => 'KANTO SURFER KS / LOCAL BLOG', 'lead_nav' => $article['lead_nav'], 'extra_head' => $article['extra_head']]
+    ));
+}
+
 if (!isset($options['without-web-app'])) {
     $appSource = $root . '/prototype/spot-forecast';
     copyRequired($appSource . '/kanto.webmanifest', $outputDir . '/kanto.webmanifest');
@@ -207,6 +231,8 @@ foreach (array_keys($guidePages) as $slug) {
     $sitemapUrls[] = 'https://kanto.rss7.net/guides/' . rawurlencode((string)$slug) . '/';
 }
 $sitemapUrls[] = 'https://kanto.rss7.net/model/';
+$sitemapUrls[] = 'https://kanto.rss7.net/blog/';
+foreach ($localBlogPosts as $post) $sitemapUrls[] = 'https://kanto.rss7.net/' . localBlogUrlPath($post);
 $sitemap = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 foreach ($sitemapUrls as $url) {
     $sitemap .= '  <url><loc>' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc></url>\n";
@@ -220,8 +246,8 @@ if (file_put_contents($outputDir . '/styles.css', $extraCss, FILE_APPEND | LOCK_
 }
 
 fwrite(STDOUT, sprintf(
-    "Built Pages beta: root + %d spot pages + %d trust pages + %d guide pages in %s\n",
-    count($spots), count($infoPages), count($guidePages), $outputDir
+    "Built Pages beta: root + %d spot pages + %d trust pages + %d guide pages + %d blog posts in %s\n",
+    count($spots), count($infoPages), count($guidePages), count($localBlogPosts), $outputDir
 ));
 
 function buildForecastPage(
@@ -369,7 +395,7 @@ function buildForecastPage(
       . $pilotBottom
       . ($homePage ? '' : buildSpotGuideLink($activeSpot, $assetPrefix)) . '
   </main>
-  <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav>' . buildSurfFooterLinks() . '<nav class="trust-links" aria-label="サイト情報"><a href="' . h($trustPrefix) . 'about/">サイト概要</a><a href="' . h($trustPrefix) . 'model/">モデル紹介</a><a href="' . h($trustPrefix) . 'contact/">お問い合わせ</a><a href="' . h($trustPrefix) . 'privacy/">プライバシー</a></nav></footer>
+  <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav>' . buildSurfFooterLinks() . '<nav class="trust-links" aria-label="サイト情報"><a href="' . h($trustPrefix) . 'blog/">地域ブログ</a><a href="' . h($trustPrefix) . 'about/">サイト概要</a><a href="' . h($trustPrefix) . 'model/">モデル紹介</a><a href="' . h($trustPrefix) . 'contact/">お問い合わせ</a><a href="' . h($trustPrefix) . 'privacy/">プライバシー</a></nav></footer>
 </body>
 </html>
 ';
@@ -1288,6 +1314,7 @@ function buildHeaderMenu(string $spotLinks, string $basePrefix): string
         . '<div class="menu-spot-group" role="group" aria-label="サーフスポット別予報">'
         . '<p class="menu-group-label">サーフスポット（9地点）</p>' . $spotLinks . '</div>'
         . '<div class="menu-info-group" role="group" aria-label="サイト情報">'
+        . '<a href="' . h($basePrefix . 'blog/') . '">地域ブログ</a>'
         . '<a href="' . h($basePrefix . 'about/') . '">サイト概要</a>'
         . '<a href="' . h($basePrefix . 'contact/') . '">お問い合わせ</a>'
         . '<a href="' . h($basePrefix . 'privacy/') . '">プライバシー</a></div>'
@@ -1419,7 +1446,7 @@ HTML
 <body>
   <header class="site-header"><a class="brand" href="' . h($relativePrefix) . '" aria-label="関東サーファーKS ホーム"><span class="brand-mark">KS</span><span class="brand-copy">Kanto Surf</span></a>' . buildKantoSnsLinks() . buildHeaderMenu(buildSpotNavigationLinks($spots, $relativePrefix, null, true), $relativePrefix) . '</header>
   <main class="info-page ks-info-page' . ($guideOverlay ? ' ks-guide-overlay-page' : '') . '">' . $mainContent . '</main>
-  <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav>' . buildSurfFooterLinks() . '<nav class="trust-links" aria-label="サイト情報"><a href="' . h($relativePrefix) . 'about/">サイト概要</a><a href="' . h($relativePrefix) . 'model/">モデル紹介</a><a href="' . h($relativePrefix) . 'contact/">お問い合わせ</a><a href="' . h($relativePrefix) . 'privacy/">プライバシー</a></nav></footer>
+  <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav>' . buildSurfFooterLinks() . '<nav class="trust-links" aria-label="サイト情報"><a href="' . h($relativePrefix) . 'blog/">地域ブログ</a><a href="' . h($relativePrefix) . 'about/">サイト概要</a><a href="' . h($relativePrefix) . 'model/">モデル紹介</a><a href="' . h($relativePrefix) . 'contact/">お問い合わせ</a><a href="' . h($relativePrefix) . 'privacy/">プライバシー</a></nav></footer>
   ' . $contactScript . '
 </body>
 </html>

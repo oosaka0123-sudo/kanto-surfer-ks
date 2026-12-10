@@ -12,6 +12,7 @@ GitHub Pagesで公開サイトを運用しています。
 - 10日間の波・風予報: 今日から10日、05:00〜17:00 JSTのモデル波高最小〜最大・風速平均・風速加重平均風向・11時天気（集約はバックエンド。判定列は関東版Calibration完了まで「検証中」）
 - 更新: GitHub Actionsが毎時17分にOpen-Meteoを再取得して再デプロイ
 - 公開成果物は `index,follow` / canonical / sitemap / robots.txt を生成
+- 地域ブログ `/blog/`: 9地点まわりの地域の話題を毎日1本自動公開（[docs/local-blog/README.md](docs/local-blog/README.md)）
 
 表示する波高はOpen-Meteo Marineの**モデル波高**です。実際のブレイクサイズとは明確に分離し、実波観測は3層クロスチェックと独立2ソース条件を満たした場合だけ別枠で公開します。未検証の実ブレイクサイズ・点数・ランキングは推測公開しません。
 
