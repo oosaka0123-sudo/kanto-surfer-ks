@@ -38,6 +38,13 @@ $bad(fn(&$p) => $p['lead'] = '<script>alert(1)</script>' . str_repeat('リード
 $bad(fn(&$p) => $p['extra'] = 'x', 'unknown field rejected');
 $bad(fn(&$p) => $p['sections'] = [$p['sections'][0]], 'at least two sections');
 $bad(fn(&$p) => $p['art'] = ['motif' => 'photo'], 'unknown art motif rejected');
+$bad(fn(&$p) => $p['art'] = ['scene' => 'noon'], 'unknown art scene rejected');
+$bad(fn(&$p) => $p['art'] = ['motif' => 'waves', 'image' => 'x.png'], 'unknown art key rejected');
+$bad(fn(&$p) => $p['art'] = [], 'empty art rejected');
+foreach ([['motif' => 'lights'], ['scene' => 'night'], ['motif' => 'rings'], ['scene' => 'dawn', 'motif' => 'food']] as $art) {
+    $p = $base; $p['art'] = $art;
+    check(localBlogValidate($p, '2026-12-11-test-post.json', $config) === [], 'art ' . json_encode($art) . ' accepted');
+}
 $bad(fn(&$p) => $p['slug'] = 'Bad Slug', 'slug format enforced');
 
 // Escaping: quotes and ampersands in allowed text are rendered as entities.
@@ -47,7 +54,20 @@ $a = localBlogArticle($p, [$p], $config);
 check(str_contains($a['body'] . $a['extra_head'], '&quot;なみ&quot; &amp;') || str_contains($a['extra_head'], '&'), 'title escaped');
 check(!str_contains($a['body'], '"なみ"'), 'no raw quotes in body');
 check(str_contains($a['body'], 'rel="noopener noreferrer nofollow"'), 'source links are nofollow');
-check(str_contains($a['body'], '<svg class="ks-lb-art'), 'abstract SVG hero');
+check(str_contains($a['body'], '<svg class="ks-lb-art'), 'SVG illustration hero');
+check(str_contains($a['body'], 'イラスト：'), 'illustration has a descriptive title');
+// Every spot x category draws a well-formed SVG with its landmark name and no external references.
+foreach (array_keys($config['areas']) as $area) {
+    foreach (array_keys($config['categories']) as $cat) {
+        $p = $base; $p['area'] = $area; $p['category'] = $cat;
+        $svg = localBlogSvg($p, $config);
+        $doc = new DOMDocument();
+        check(@$doc->loadXML($svg) !== false, "svg $area/$cat is well-formed XML");
+        check(str_contains($svg, LOCAL_BLOG_LANDMARKS[$area]), "svg $area/$cat names its landmark");
+        check(!preg_match('/<(image|script|foreignObject)\b|href=|https?:/i', str_replace('http://www.w3.org/2000/svg', '', $svg)), "svg $area/$cat has no external references");
+    }
+}
+$p = $base;
 check(localBlogSvg($p, $config) === localBlogSvg($p, $config), 'SVG is deterministic');
 
 // Loader: future posts held, blocked/duplicate/invalid skipped, newest first.

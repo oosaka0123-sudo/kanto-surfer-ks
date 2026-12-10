@@ -11,13 +11,15 @@ declare(strict_types=1);
  * Safety: every string from a post is HTML-escaped; posts cannot inject markup, scripts or
  * links outside their https source list. An invalid post is skipped with a warning and never
  * stops the wave-forecast deploy. Posts dated after today (JST) are held until their date.
- * The hero picture is an abstract SVG generated here from the post's area, category and slug.
+ * The hero picture is an SVG illustration drawn in local_blog_art.php from the post's spot
+ * (landmark silhouette), category (scene and motif) and slug. No photos, no image APIs.
  */
+
+require_once __DIR__ . '/local_blog_art.php';
 
 const LOCAL_BLOG_SCHEMA = 'kanto-local-blog-post-v1';
 const LOCAL_BLOG_SITE = 'https://kanto.rss7.net/';
 const LOCAL_BLOG_AUTHOR = '関東サーファーKS 地域ブログ編集部';
-const LOCAL_BLOG_MOTIFS = ['rings', 'bubbles', 'grid', 'sun', 'arches', 'waves'];
 
 function localBlogConfig(string $root): array
 {
@@ -116,8 +118,12 @@ function localBlogValidate(mixed $post, string $fileName, array $config): array
         }
     }
     if (isset($post['art'])) {
-        if (!is_array($post['art']) || array_keys($post['art']) !== ['motif'] || !in_array($post['art']['motif'], LOCAL_BLOG_MOTIFS, true)) {
-            $e[] = 'art must be {motif: ' . implode('|', LOCAL_BLOG_MOTIFS) . '}';
+        $art = $post['art'];
+        $motifs = array_merge(LOCAL_BLOG_ART_MOTIFS, array_keys(LOCAL_BLOG_LEGACY_MOTIFS));
+        if (!is_array($art) || $art === [] || array_diff(array_keys($art), ['motif', 'scene']) !== []
+            || (isset($art['motif']) && !in_array($art['motif'], $motifs, true))
+            || (isset($art['scene']) && !in_array($art['scene'], LOCAL_BLOG_SCENES, true))) {
+            $e[] = 'art must be {motif?: ' . implode('|', LOCAL_BLOG_ART_MOTIFS) . ', scene?: ' . implode('|', LOCAL_BLOG_SCENES) . '}';
         }
     }
 
@@ -197,63 +203,18 @@ function localBlogRng(string $seed): Closure
     };
 }
 
-/** Abstract SVG hero (1200×630). Palette follows the region, shapes follow the category. */
+/** Illustrated SVG hero (1200×630): see local_blog_art.php. */
 function localBlogSvg(array $post, array $config, string $idSuffix = '', bool $animate = true): string
 {
-    $palettes = [
-        '湘南' => ['#0b3a4a', '#1d6f7a', '#f2a07b', '#ffd9a8'],
-        '茨城' => ['#14213d', '#2a4d8f', '#e8b04b', '#f6e3b4'],
-        '千葉北' => ['#06303a', '#0f7c84', '#7fd3c6', '#e9fbf7'],
-        '千葉南' => ['#2a1a3d', '#7a3f6b', '#f08a5d', '#fde2c8'],
-        '関東' => ['#0b2533', '#24566b', '#9ad0d8', '#f4f1e8'],
-    ];
-    $region = (string)$config['areas'][$post['area']]['region'];
-    [$c1, $c2, $c3, $c4] = $palettes[$region] ?? $palettes['関東'];
-    $motif = $post['art']['motif'] ?? ['event' => 'rings', 'gourmet' => 'bubbles', 'town' => 'grid', 'season' => 'sun', 'culture' => 'arches', 'ocean' => 'waves'][$post['category']];
-    $r = localBlogRng($post['date'] . $post['slug']);
-    $id = 'lb' . substr(hash('sha256', $post['slug'] . $idSuffix), 0, 8);
-    $shapes = '';
-    switch ($motif) {
-        case 'rings':
-            for ($i = 0; $i < 4; $i++) {
-                $cx = $r(150, 1050); $cy = $r(120, 500); $rad = $r(60, 200);
-                for ($k = 0; $k < 3; $k++) $shapes .= sprintf('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="%d" opacity="%.2f"/>', $cx, $cy, $rad + $k * 26, $k % 2 ? $c4 : $c3, 2 + $k, 0.55 - $k * 0.14);
-            }
-            break;
-        case 'bubbles':
-            for ($i = 0; $i < 9; $i++) $shapes .= sprintf('<circle cx="%d" cy="%d" r="%d" fill="%s" opacity="%.2f"/>', $r(80, 1120), $r(80, 560), $r(40, 170), $i % 3 ? $c3 : $c4, $r(15, 45) / 100);
-            break;
-        case 'grid':
-            for ($i = 0; $i < 14; $i++) $shapes .= sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="%s" opacity="%.2f"/>', $r(40, 1040), $r(40, 480), $r(60, 200), $r(40, 140), $i % 2 ? $c3 : $c4, $r(12, 40) / 100);
-            for ($x = 100; $x < 1200; $x += 100) $shapes .= sprintf('<line x1="%d" y1="0" x2="%d" y2="630" stroke="%s" stroke-width="1" opacity=".18"/>', $x, $x, $c4);
-            break;
-        case 'sun':
-            $cx = $r(300, 900);
-            $shapes .= sprintf('<circle cx="%d" cy="%d" r="%d" fill="%s" opacity=".85"/>', $cx, $r(200, 300), $r(110, 160), $c3);
-            for ($k = 0; $k < 4; $k++) $shapes .= sprintf('<path d="M0 %1$d C300 %2$d 900 %3$d 1200 %1$d L1200 630 L0 630Z" fill="%4$s" opacity="%5$.2f"/>', 420 + $k * 50, 380 + $k * 50 + $r(-30, 30), 470 + $k * 50 + $r(-30, 30), $k % 2 ? $c2 : $c1, 0.55 + $k * 0.1);
-            break;
-        case 'arches':
-            for ($i = 0; $i < 7; $i++) { $x = 80 + $i * 160 + $r(-20, 20); $h = $r(180, 420); $w = $r(70, 120); $shapes .= sprintf('<path d="M%d 630 V%d A%d %d 0 0 1 %d %d V630" fill="none" stroke="%s" stroke-width="%d" opacity="%.2f"/>', $x, 630 - $h, $w / 2, $w / 2, $x + $w, 630 - $h, $i % 2 ? $c3 : $c4, $r(3, 8), $r(35, 75) / 100); }
-            break;
-        default: // waves
-            for ($k = 0; $k < 6; $k++) { $y = 200 + $k * 70; $shapes .= sprintf('<path d="M0 %d C200 %d 400 %d 600 %d S1000 %d 1200 %d" fill="none" stroke="%s" stroke-width="%d" stroke-linecap="round" opacity="%.2f"/>', $y, $y - $r(40, 90), $y + $r(40, 90), $y, $y - $r(40, 90), $y, $k % 2 ? $c3 : $c4, $r(3, 10), 0.3 + $k * 0.1); }
-    }
-    $dots = '';
-    for ($i = 0; $i < 18; $i++) $dots .= sprintf('<circle cx="%d" cy="%d" r="%d" fill="%s" opacity=".5"/>', $r(10, 1190), $r(10, 620), $r(2, 5), $c4);
-    $label = $config['areas'][$post['area']]['name'] . '｜' . $config['categories'][$post['category']];
-    return '<svg class="ks-lb-art' . ($animate ? ' ks-lb-animate' : '') . '" viewBox="0 0 1200 630" role="img" aria-labelledby="' . $id . 't" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'
-        . '<title id="' . $id . 't">' . localBlogH('イメージ図（抽象）：' . $label) . '</title>'
-        . '<defs><linearGradient id="' . $id . 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' . $c1 . '"/><stop offset="1" stop-color="' . $c2 . '"/></linearGradient></defs>'
-        . '<rect width="1200" height="630" fill="url(#' . $id . 'g)"/>'
-        . '<g class="ks-lb-float">' . $shapes . '</g><g class="ks-lb-twinkle">' . $dots . '</g></svg>';
+    return localBlogArt($post, $config, $idSuffix, $animate);
 }
 
 function localBlogStyles(): string
 {
     return '<style id="ks-local-blog-styles">'
         . '.ks-lb-hero{margin:0 0 26px;border-radius:14px;overflow:hidden;aspect-ratio:1200/630;background:#0b2533}.ks-lb-art{display:block;width:100%;height:100%}'
-        . '@media(prefers-reduced-motion:no-preference){.ks-lb-animate .ks-lb-float{animation:ks-lb-float 14s ease-in-out infinite alternate;transform-origin:center}.ks-lb-animate .ks-lb-twinkle{animation:ks-lb-twinkle 6s ease-in-out infinite alternate}}'
-        . '@keyframes ks-lb-float{from{transform:translate(-10px,4px)}to{transform:translate(10px,-6px)}}@keyframes ks-lb-twinkle{from{opacity:.45}to{opacity:1}}'
+        . '@media(prefers-reduced-motion:no-preference){.ks-lb-animate .ks-lb-float{animation:ks-lb-float 14s ease-in-out infinite alternate;transform-origin:center}.ks-lb-animate .ks-lb-twinkle{animation:ks-lb-twinkle 3.2s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-shimmer{animation:ks-lb-shimmer 7s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-pulse{animation:ks-lb-twinkle 2.4s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-blink{animation:ks-lb-twinkle 1.2s steps(2) infinite}.ks-lb-animate .ks-lb-spin{animation:ks-lb-spin 9s linear infinite}.ks-lb-animate .ks-lb-steam{animation:ks-lb-steam 4s ease-in-out infinite alternate}}'
+        . '@keyframes ks-lb-float{from{transform:translate(-10px,4px)}to{transform:translate(10px,-6px)}}@keyframes ks-lb-twinkle{from{opacity:.45}to{opacity:1}}@keyframes ks-lb-shimmer{from{transform:translateX(-14px)}to{transform:translateX(14px)}}@keyframes ks-lb-spin{to{transform:rotate(360deg)}}@keyframes ks-lb-steam{from{transform:translateY(4px);opacity:.35}to{transform:translateY(-8px);opacity:.8}}'
         . '.ks-lb-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;color:#9fc2cc;font:12px/1.6 system-ui,sans-serif}.ks-lb-chip{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:2px 10px;color:#e1ebee}'
         . '.ks-lb-facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:22px 0;padding:16px 18px;border:1px solid rgba(183,236,242,.22);border-radius:10px;background:rgba(5,29,40,.25)}.ks-lb-facts dt{color:#9fc2cc;font:12px/1.8 system-ui,sans-serif}.ks-lb-facts dd{margin:0;color:#eaf4f6;font:14px/1.8 system-ui,sans-serif}'
         . '.ks-lb-body h2{font-size:clamp(20px,3vw,28px);margin:34px 0 12px}.ks-lb-sources ol{padding-left:1.3em}.ks-lb-sources li{font-size:13px}.ks-lb-note{font-size:12px!important;color:#9fc2cc!important}'
