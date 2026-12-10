@@ -6,7 +6,7 @@ name: Site health monitor (read-only)
 
 on:
   schedule:
-    - cron: '23 */3 * * *'   # 3時間ごと（JSTで 8:23, 11:23, …）
+    - cron: '23 */3 * * *'   # 3時間ごと（UTC基準。JSTで 0:23, 3:23, …, 21:23）
   workflow_dispatch:
   pull_request:
     paths:
