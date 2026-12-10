@@ -242,7 +242,8 @@ def check_data(cfg: Config, fetch: Fetch, now: dt.datetime) -> list[Problem]:
         problems.append(Problem("data", url, "予報データの一覧にスポットがありません"))
         return problems
     for spot in spots:
-        name = spot.get("file") if isinstance(spot, dict) else None
+        # build_public_forecast.php writes the file name as "path" (e.g. "kugenuma.json")
+        name = spot.get("path") if isinstance(spot, dict) else None
         if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_-]+\.json", name):
             problems.append(Problem("data", url, "スポットのファイル名が不正です"))
             continue
@@ -331,6 +332,8 @@ def main(argv: list[str] | None = None) -> int:
     if first:
         delay = cfg.retry_delay_seconds if args.retry_delay is None else args.retry_delay
         print(f"{len(first)} problem(s) on the first run; checking again in {delay:.0f}s")
+        for p in first:
+            print(f"  first run: {p.check} {p.url} {p.message}")
         time.sleep(delay)
         problems = confirmed(first, run_once(cfg, fetch, dt.datetime.now(dt.timezone.utc)))
     now = dt.datetime.now(dt.timezone.utc)
@@ -343,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
         "problems": [p.__dict__ for p in problems],
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(problems)} confirmed problem(s)")
+    for p in problems:
+        print(f"  confirmed: {p.check} {p.url} {p.message}")
     return 0
 
 

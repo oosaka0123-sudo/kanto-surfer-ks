@@ -33,7 +33,7 @@ GOOD_HTML = (b"<!doctype html><html><head><title>KS</title>"
 
 def index_json(generated_at="2026-12-10T12:00:00+00:00", files=("kugenuma.json",)):
     return json.dumps({"generated_at": generated_at,
-                       "spots": [{"id": f[:-5], "file": f} for f in files]}).encode()
+                       "spots": [{"id": f[:-5], "path": f} for f in files]}).encode()
 
 
 def spot_json(rows=48):
