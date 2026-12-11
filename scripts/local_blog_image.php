@@ -85,8 +85,12 @@ function localBlogImagePrompt(array $post, bool $withInput = true): string
         . '(semi-real): finely detailed natural textures of sand, water and sky, luminous light, a glowing sky, soft haze '
         . 'and sparkling reflections, with a fantastical and mysterious atmosphere';
     $start = $withInput
-        ? 'Transform the attached illustration ' . $style . '. Keep its composition and its subjects: the same layout, '
-            . 'the same horizon, and the same objects in the same places and shapes. '
+        ? 'Transform the attached illustration ' . $style . '. Keep its composition: the same layout, the same horizon, '
+            . 'the same color mood and light, and each subject in the same place. The illustration is a simple flat drawing, '
+            . 'so redraw every simplified or geometric shape as the real thing it stands for, with real detail: '
+            . 'triangles and blobs become real pine trees with needles and bark, flat boat silhouettes become real wooden '
+            . 'fishing boats with hulls and ropes, flat bands become real sand, real waves and real sky with clouds, '
+            . 'and simple lights become real lanterns and glowing lamps. Do not keep any flat, cut-out or vector look. '
         : 'A wide picture of the Japanese coast for a local blog, ' . $style . '. ';
     return $start . 'Place: ' . $scene . ', in ' . localBlogImageSeason((string)$post['date']) . '. '
         . 'Mood: ' . $theme . '. The article is titled "' . $title . '" (use it only as a mood; do not write it). '

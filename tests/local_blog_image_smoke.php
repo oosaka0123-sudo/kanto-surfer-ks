@@ -31,7 +31,8 @@ icheck(isset($posts[$id]), 'fixture post loads');
 // Prompt and request.
 $prompt = localBlogImagePrompt($post);
 icheck(str_contains($prompt, 'Onjuku') && str_contains($prompt, 'winter'), 'prompt names the place and season');
-icheck(str_contains($prompt, 'attached illustration') && str_contains($prompt, 'Keep its composition and its subjects'), 'prompt keeps the input picture\'s composition');
+icheck(str_contains($prompt, 'attached illustration') && str_contains($prompt, 'Keep its composition'), 'prompt keeps the input picture\'s composition');
+icheck(str_contains($prompt, 'redraw every simplified or geometric shape as the real thing') && str_contains($prompt, 'real pine trees') && str_contains($prompt, 'real wooden fishing boats') && str_contains($prompt, 'Do not keep any flat'), 'prompt redraws the flat shapes as real objects');
 icheck(str_contains($prompt, 'halfway between ultra-detailed photorealism and high-quality Japanese anime background art') && str_contains($prompt, 'fantastical and mysterious'), 'prompt asks for the owner\'s semi-real style');
 $words = localBlogImagePrompt($post, false);
 icheck(!str_contains($words, 'attached') && str_contains($words, 'semi-real'), 'words-only prompt keeps the style');
