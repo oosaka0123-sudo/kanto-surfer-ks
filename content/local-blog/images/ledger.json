@@ -9,10 +9,12 @@
     },
     "2026-12-12": {
         "post": "2026-12-12-oarai-jizakana-toretate",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
-        "tier": "flex"
+        "tier": "flex",
+        "note": "ok",
+        "input": "svg"
     },
     "preview:2026-12-11": {
         "post": "2026-12-11-katakai-ganjitsu-festival",
