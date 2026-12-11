@@ -56,6 +56,13 @@ check(!str_contains($a['body'], '"なみ"'), 'no raw quotes in body');
 check(str_contains($a['body'], 'rel="noopener noreferrer nofollow"'), 'source links are nofollow');
 check(str_contains($a['body'], '<svg class="ks-lb-art'), 'SVG illustration hero');
 check(str_contains($a['body'], 'イラスト：'), 'illustration has a descriptive title');
+// A common writer introduction appears once on each article, never on the listing.
+check(substr_count($a['body'], 'class="ks-lb-writer"') === 1, 'one writer card');
+check(str_contains($a['body'], 'この記事のライター') && str_contains($a['body'], '藤沢 美緒') && str_contains($a['body'], '専属モデル・ライター') && str_contains($a['body'], '記事制作：地域ブログ編集部。') && !str_contains($a['body'], 'AIバーチャル'), 'writer title and editorial attribution');
+check(str_contains($a['body'], 'src="/media/model-cafe.jpg"') && str_contains($a['body'], 'loading="lazy"') && str_contains($a['body'], 'href="/model/"'), 'existing lazy portrait and profile link');
+check(str_contains($a['extra_head'], '.ks-lb-writer__avatar'), 'writer card styling present');
+check(strpos($a['body'], 'class="ks-lb-writer"') > strpos($a['body'], 'class="ks-lb-sources"'), 'writer after sources');
+check(!str_contains(localBlogIndex([$p], $config)['body'], 'class="ks-lb-writer"'), 'no writer card on index');
 // Every spot x category draws a well-formed SVG with its landmark name and no external references.
 foreach (array_keys($config['areas']) as $area) {
     foreach (array_keys($config['categories']) as $cat) {

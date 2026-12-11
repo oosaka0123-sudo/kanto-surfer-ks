@@ -224,6 +224,7 @@ function localBlogStyles(): string
         . '.ks-lb-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;color:#9fc2cc;font:12px/1.6 system-ui,sans-serif}.ks-lb-chip{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:2px 10px;color:#e1ebee}'
         . '.ks-lb-facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:22px 0;padding:16px 18px;border:1px solid rgba(183,236,242,.22);border-radius:10px;background:rgba(5,29,40,.25)}.ks-lb-facts dt{color:#9fc2cc;font:12px/1.8 system-ui,sans-serif}.ks-lb-facts dd{margin:0;color:#eaf4f6;font:14px/1.8 system-ui,sans-serif}'
         . '.ks-lb-body h2{font-size:clamp(20px,3vw,28px);margin:34px 0 12px}.ks-lb-sources ol{padding-left:1.3em}.ks-lb-sources li{font-size:13px}.ks-lb-note{font-size:12px!important;color:#9fc2cc!important}'
+        . '.ks-lb-writer{display:flex;align-items:flex-start;gap:16px;margin:28px 0;padding:18px;border:1px solid rgba(239,179,204,.35);border-radius:14px;background:rgba(10,31,48,.45)}.ks-lb-writer__avatar{display:block;position:relative;flex:0 0 80px;width:80px;height:80px;overflow:hidden;border-radius:50%;border:2px solid #efb3cc}.ks-lb-writer__avatar img{position:absolute;width:250%;max-width:none;height:auto;left:-55%;top:0;display:block}.ks-lb-writer__copy{flex:1;min-width:0}.ks-lb-writer .ks-lb-writer__label{font:12px/1.5 system-ui,sans-serif;color:#efb3cc;margin:0 0 5px}.ks-lb-writer h2{font-size:19px;line-height:1.4;margin:0 0 5px}.ks-lb-writer .ks-lb-writer__role{font-size:12px;line-height:1.6;color:#c5dce4;margin:0 0 8px}.ks-lb-writer .ks-lb-writer__bio{font-size:13px;line-height:1.7;margin:0 0 8px}.ks-lb-writer a{color:#efb3cc}.ks-lb-writer a:focus-visible{outline:2px solid #efb3cc;outline-offset:3px}@media(max-width:420px){.ks-lb-writer{gap:12px;padding:14px}.ks-lb-writer__avatar{flex-basis:68px;width:68px;height:68px}}'
         . localBlogCardCss()
         . localBlogFilterCss()
         . '.ks-lb-related{margin-top:40px}@media(max-width:720px){.ks-lb-facts{grid-template-columns:1fr}.ks-lb-facts dd{margin-bottom:6px}}'
@@ -363,6 +364,13 @@ function localBlogArticle(array $post, array $all, array $config, ?array $image 
         $body .= '<li><a href="' . localBlogH($s['url']) . '" target="_blank" rel="noopener noreferrer nofollow">' . localBlogH($s['title']) . '</a>（' . localBlogH($s['publisher']) . '、' . localBlogH($s['checked']) . '確認）</li>';
     }
     $body .= '</ol><p class="ks-lb-note">記事の内容は各出典の確認日時点のものです。日時・料金・内容は変わることがあるため、お出かけ前に必ず公式情報をご確認ください。誤りに気づかれた場合は<a href="/contact/">お問い合わせ</a>からお知らせください。</p></section>';
+    $body .= '<aside class="ks-lb-writer" aria-labelledby="ks-lb-writer-name">'
+        . '<a class="ks-lb-writer__avatar" href="/model/" aria-label="藤沢美緒のプロフィール"><img src="/media/model-cafe.jpg" width="1200" height="800" alt="藤沢美緒のプロフィール画像" loading="lazy" decoding="async"></a>'
+        . '<div class="ks-lb-writer__copy"><p class="ks-lb-writer__label">この記事のライター</p>'
+        . '<h2 id="ks-lb-writer-name"><a href="/model/">藤沢 美緒</a></h2>'
+        . '<p class="ks-lb-writer__role">関東サーファーKS 専属モデル・ライター</p>'
+        . '<p class="ks-lb-writer__bio">湘南・鵠沼を中心に、関東の海辺の暮らしや旅、グルメを紹介します。記事制作：地域ブログ編集部。</p>'
+        . '<a href="/model/">プロフィールを見る →</a></div></aside>';
     if ($post['area'] !== 'kanto') {
         $body .= '<p><a class="back-home" href="/spots/' . localBlogH($post['area']) . '/">' . localBlogH($area['name']) . 'の波予報を見る →</a> <a class="back-home" href="/guides/' . localBlogH($post['area']) . '/">' . localBlogH($area['name']) . 'のサーフガイド →</a></p>';
     }

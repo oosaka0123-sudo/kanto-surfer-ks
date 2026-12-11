@@ -44,3 +44,23 @@ assert(!data.about.includes('id="ks-contact-script"')&&!data.privacy.includes('i
 assert((data.about.match(/class="ks-value-grid"/g)||[]).length===1);
 assert((data.contact.match(/<option value=/g)||[]).length>=5);
 console.log('PASS Kanto trust pages: 3 generated routes, Kansai-inspired sections, 9 spots, canonical/SEO, SNS and secure mail form');
+
+
+// Every generated content page uses the same ordered site-info links.
+function verifyFooterTree(dir) {
+  for (const entry of fs.readdirSync(dir,{withFileTypes:true})) {
+    const file=path.join(dir,entry.name);
+    if(entry.isDirectory()){verifyFooterTree(file);continue;}
+    if(entry.name!=='index.html')continue;
+    const html=fs.readFileSync(file,'utf8');
+    const footer=html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/g);
+    assert.equal(footer?.length,1,'one shared footer '+file);
+    const nav=footer[0].match(/<nav class="trust-links" aria-label="サイト情報">([\s\S]*?)<\/nav>/g);
+    assert.equal(nav?.length,1,'one shared site-info navigation '+file);
+    const links=[...nav[0].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m=>[new URL(m[1],'https://kanto.rss7.net/'+path.relative(root,dir).split(path.sep).join('/')+(dir===root?'':'/')).pathname,m[2]]);
+    const expected=[['/blog/','地域ブログ'],['/about/','サイト概要'],['/model/','モデル紹介'],['/contact/','お問い合わせ'],['/privacy/','プライバシー']];
+    if(fs.existsSync(path.join(root,'app','index.html')))expected.push(['/app/','アプリとして追加']);
+    assert.deepEqual(links,expected,'shared footer links '+file);
+  }
+}
+verifyFooterTree(root);
