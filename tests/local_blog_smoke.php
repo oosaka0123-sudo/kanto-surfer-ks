@@ -56,6 +56,8 @@ check(!str_contains($a['body'], '"なみ"'), 'no raw quotes in body');
 check(str_contains($a['body'], 'rel="noopener noreferrer nofollow"'), 'source links are nofollow');
 check(str_contains($a['body'], '<svg class="ks-lb-art'), 'SVG illustration hero');
 check(str_contains($a['body'], 'イラスト：'), 'illustration has a descriptive title');
+// The AI-picture notice stays small even under the site's ".info-page p" (14px) rule.
+check(str_contains($a['body'] . $a['extra_head'], '.ks-lb-hero-note{margin:-20px 0 22px!important;color:#8fb3bd!important;font:10px/1.5 system-ui,sans-serif!important'), 'AI picture notice is small (10px, wins over page paragraph style)');
 // A common writer introduction appears once on each article, never on the listing.
 check(substr_count($a['body'], 'class="ks-lb-writer"') === 1, 'one writer card');
 check(str_contains($a['body'], 'この記事のライター') && str_contains($a['body'], '藤沢 美緒') && str_contains($a['body'], '専属モデル・ライター') && str_contains($a['body'], '記事制作：地域ブログ編集部。') && !str_contains($a['body'], 'AIバーチャル'), 'writer title and editorial attribution');
