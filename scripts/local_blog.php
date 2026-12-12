@@ -238,7 +238,8 @@ function localBlogRegionSlug(array $post, array $config): string
 }
 
 /**
- * One card: illustration + date, region tag, category and title (+ summary on wide screens).
+ * One card: picture + date, region tag, category and title (+ summary on wide screens).
+ * The picture is the post's generated image when the build found one (`_hero`), else its SVG.
  * The same markup is used on /blog/, under articles, and in the region block on spot/guide pages.
  */
 function localBlogCard(array $post, array $config, string $idSuffix = 'card', bool $withSummary = true): string
@@ -246,7 +247,9 @@ function localBlogCard(array $post, array $config, string $idSuffix = 'card', bo
     $area = $config['areas'][$post['area']];
     $region = localBlogRegionSlug($post, $config);
     return '<li class="ks-lb-card"' . ($region !== '' ? ' data-region="' . localBlogH($region) . '"' : '') . '><a href="/' . localBlogH(localBlogUrlPath($post)) . '">'
-        . '<div class="ks-lb-thumb">' . localBlogSvg($post, $config, $idSuffix, false) . '</div>'
+        . '<div class="ks-lb-thumb">' . (isset($post['_hero']['width'], $post['_hero']['height'])
+            ? '<img src="/' . localBlogH(localBlogUrlPath($post)) . 'hero.webp" width="' . (int)$post['_hero']['width'] . '" height="' . (int)$post['_hero']['height'] . '" alt="" loading="lazy" decoding="async">'
+            : localBlogSvg($post, $config, $idSuffix, false)) . '</div>'
         . '<div class="ks-lb-card-body"><div class="ks-lb-card-meta"><time datetime="' . localBlogH($post['date']) . '">' . localBlogH(localBlogDateLabel($post['date'])) . '</time>'
         . '<span class="ks-lb-tag">#' . localBlogH($area['region']) . '</span><span class="ks-lb-tag">' . localBlogH($config['categories'][$post['category']]) . '</span></div>'
         . '<h3>' . localBlogH($post['title']) . '</h3>'
@@ -259,7 +262,7 @@ function localBlogCardCss(): string
 {
     return '.ks-lb-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0;padding:0;list-style:none}'
         . '.ks-lb-card{margin:0;padding:0;min-width:0}.ks-lb-card a{display:flex;flex-direction:column;height:100%;text-decoration:none;border:1px solid rgba(183,236,242,.22);border-radius:12px;overflow:hidden;background:rgba(5,29,40,.45);color:#eaf4f6}.ks-lb-card a:hover,.ks-lb-card a:focus-visible{border-color:rgba(183,236,242,.7)}'
-        . '.ks-lb-thumb{position:relative;aspect-ratio:1200/630;background:#0b2533;overflow:hidden}.ks-lb-thumb svg{position:absolute;inset:0;display:block;width:100%;height:100%}'
+        . '.ks-lb-thumb{position:relative;aspect-ratio:1200/630;background:#0b2533;overflow:hidden}.ks-lb-thumb svg,.ks-lb-thumb img{position:absolute;inset:0;display:block;width:100%;height:100%}.ks-lb-thumb img{object-fit:cover}'
         . '.ks-lb-card-body{padding:12px 14px 16px;min-width:0}.ks-lb-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#9fc2cc;font:11px/1.6 system-ui,sans-serif}'
         . '.ks-lb-tag{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:0 8px;color:#e1ebee}'
         . '.ks-lb-card h3{margin:6px 0 6px;color:#eaf4f6;font-size:16px;line-height:1.5;font-weight:700}'
