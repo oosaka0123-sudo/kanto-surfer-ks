@@ -1,0 +1,159 @@
+'use strict';
+// Dry-run by default. Explicit --open-pr yes can create an isolated draft PR; never merges or deploys.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const root = path.resolve(__dirname, '..');
+const config = path.join(root, 'config/representative-spots.json');
+const repo = 'oosaka0123-sudo/kanto-surfer-ks';
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const jstDate = t => new Date(t + 9 * 3600000).toISOString().slice(0, 10);
+function args(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const k = argv[i], v = argv[i + 1];
+    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
+    out[k] = v;
+  }
+  return out;
+}
+function execute(bin, argv, input) {
+  const p = spawnSync(bin, argv, { input, encoding: 'utf8', timeout: 30000, windowsHide: true });
+  if (p.error || p.status !== 0) throw Error(p.error?.message || String(p.stderr || p.stdout).trim().slice(0, 1500));
+  return p.stdout;
+}
+function gh(argv, body) {
+  return JSON.parse(execute('gh', argv, body && JSON.stringify(body)));
+}
+function getContent(target, ref, ghCall = gh) {
+  return ghCall(['api', 'repos/' + repo + '/contents/' + target + '?ref=' + ref]);
+}
+function checkBytes(res, bytes, target) {
+  assert(res.encoding === 'base64' && /^[a-f0-9]{40}$/.test(res.sha) &&
+    Buffer.from(res.content, 'base64').equals(bytes), 'GitHub readback differs: ' + target);
+  return res.sha;
+}
+function openPR(slot, date, changes, ghCall = gh, now = Date.now) {
+  const prefix = 'repos/' + repo;
+  const main = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
+  assert(/^[a-f0-9]{40}$/.test(main), 'Invalid main commit');
+  const tree = ghCall(['api', prefix + '/git/trees/' + main + '?recursive=1']);
+  assert(tree.truncated === false && Array.isArray(tree.tree), 'Main tree incomplete');
+  for (const x of changes) {
+    assert(!tree.tree.some(f => f.path === x.path), 'Existing main input; never overwrite: ' + x.path);
+  }
+  assert(jstDate(now() + (slot === 'evening' ? 86400000 : 0)) === date, 'JST date changed during validation');
+  const branch = 'automation/editorial/' + slot + '-' + date;
+  const refs = ghCall(['api', prefix + '/git/matching-refs/heads/' + branch]);
+  if (refs.some(x => x.ref === 'refs/heads/' + branch)) {
+    throw Error('Slot branch already exists; inspect existing PR or incomplete operation instead of duplicating: ' + branch);
+  }
+  const open = ghCall(['api', 'graphql', '--input', '-'], {
+    query: 'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { pullRequests(states: OPEN, baseRefName: "main", first: 30) { pageInfo { hasNextPage } nodes { number files(first: 50) { pageInfo { hasNextPage } nodes { path } } } } } }',
+    variables: { owner: 'oosaka0123-sudo', repo: 'kanto-surfer-ks' },
+  }).data?.repository?.pullRequests;
+  assert(open?.pageInfo?.hasNextPage === false && Array.isArray(open.nodes), 'Could not fully check open PRs for overlap');
+  for (const pr of open.nodes) {
+    assert(pr.files?.pageInfo?.hasNextPage === false && Array.isArray(pr.files.nodes), 'Could not fully check files on open PR #' + pr.number);
+    assert(!pr.files.nodes.some(f => changes.some(x => x.path === f.path)), 'Input already on open PR #' + pr.number);
+  }
+  const before = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
+  assert(before === main, 'Main changed during preflight, rerun from scratch');
+  const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
+  assert(ref.object.sha === main, 'Unexpected staging branch head');
+  const g = ghCall(['api', 'graphql', '--input', '-'], {
+    query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
+    variables: { input: {
+      branch: { repositoryNameWithOwner: repo, branchName: branch }, expectedHeadOid: main,
+      message: { headline: 'Stage ' + date + ' ' + slot + ' Kanto inputs' },
+      fileChanges: { additions: changes.map(x => ({ path: x.path, contents: x.bytes.toString('base64') })) },
+    } },
+  });
+  const commit = g?.data?.createCommitOnBranch?.commit?.oid;
+  assert(/^[a-f0-9]{40}$/.test(commit), 'Missing commit SHA; inspect staging branch before retrying');
+  const receipts = changes.map(x => ({
+    path: x.path, status: x.status, sha256: x.sha256, commit, blob: checkBytes(getContent(x.path, commit, ghCall), x.bytes, x.path),
+  }));
+  const stagedKinds = receipts.map(x => '- ' + x.path + ' (' + x.status + ')').join('\n');
+  const pr = ghCall(['api', prefix + '/pulls', '--input', '-'], {
+    title: 'Stage Kanto editorial ' + slot + ' / ' + date,
+    head: branch, base: 'main', draft: true,
+    body: '## 変更内容\n' + stagedKinds
+      + '\n\n## テスト結果\nSlot validator and exact GitHub readback passed. '
+      + commit + '\n\n## 未確認の点\nCI and production are not yet verified. No merge or deployment performed.',
+  });
+  assert(Number.isInteger(pr.number) && typeof pr.html_url === 'string', 'Missing PR receipt; inspect the slot branch');
+  return { status: 'draft_pr_readback_verified', slot, date, pr: pr.html_url, receipts };
+}
+function check(argv) {
+  const a = args(argv), slot = a['--slot'];
+  assert(['morning', 'evening'].includes(slot), 'Specify --slot morning|evening');
+  assert(a['--research'] || a['--editorial'], 'Supply --research and/or --editorial candidate JSON');
+  assert(!a['--open-pr'] || a['--open-pr'] === 'yes', '--open-pr requires explicit yes');
+  assert(!(a['--open-pr'] && (a['--ref'] || a['--now'])), 'Writer needs current JST and cannot be combined with readback');
+  if (a['--ref']) assert(/^[a-f0-9]{40}$/.test(a['--ref']), '--ref is an exact GitHub commit SHA');
+  // --now is useful for local fixtures only. Production readback always binds to current JST.
+  assert(!(a['--ref'] && a['--now']), 'Readback must use real current JST');
+  const now = a['--now'] ? Date.parse(a['--now']) : Date.now();
+  assert(Number.isFinite(now), 'Invalid time');
+  const date = jstDate(now + (slot === 'evening' ? 86400000 : 0));
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'kanto-slot-check-'));
+  try {
+    const spots = JSON.parse(fs.readFileSync(config, 'utf8')).spots;
+    assert(spots.length === 9);
+    const site = path.join(stage, 'site');
+    fs.mkdirSync(path.join(site, 'data'), { recursive: true });
+    const files = ['index.html', ...spots.map(s => 'spots/' + s.slug + '/index.html')];
+    for (const name of files) {
+      const f = path.join(site, name);
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, '<!doctype html><html><head></head><body><main><section class="forecast-section" data-forecast>Unmodified baseline</section></main></body></html>');
+    }
+    const inputs = [
+      ['--research', 'research', 'render_research_v2.cjs', '--research-dir'],
+      ['--editorial', 'model-editorial', 'render_model_rankings.cjs', '--editorial-dir'],
+    ];
+    const receipts = [], changes = [];
+    for (const [flag, kind, script, rendererFlag] of inputs) {
+      if (!a[flag]) continue;
+      const bytes = fs.readFileSync(a[flag]), doc = JSON.parse(bytes.toString('utf8'));
+      assert(doc.slot === slot && doc.date === date, kind + ': expected ' + slot + '/' + date);
+      const base = path.join(stage, kind), f = path.join(base, slot, date + '.json');
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, bytes);
+      const options = ['--root', site, '--config', config, rendererFlag, base, '--now', new Date(now).toISOString()];
+      if (kind === 'model-editorial') {
+        assert(a['--data-dir'], '--editorial requires nine exact model data files with --data-dir');
+        options.push('--data-dir', path.resolve(a['--data-dir']));
+      }
+      const log = execute(process.execPath, [path.join(root, 'scripts', script), ...options]);
+      if (kind === 'research') {
+        const field = slot === 'morning' ? 'morning' : 'tomorrow';
+        assert(['held', 'partial', 'published'].includes(doc.status) &&
+          log.includes(field + '=' + doc.status) && log.includes('10 pages staged'), 'Research renderer did not adopt candidate');
+      } else {
+        assert(log.includes('PASS: applied nine validated editorial articles for ' + slot + '/' + date),
+          'Editorial renderer rejected candidate; inspect slot/model drift before publication');
+      }
+      const target = 'content/' + kind + '/' + slot + '/' + date + '.json';
+      const receipt = { path: target, sha256: hash(bytes), status: doc.status };
+      if (a['--ref']) {
+        receipt.commit = a['--ref'];
+        receipt.blob = checkBytes(getContent(target, a['--ref']), bytes, target);
+      }
+      receipts.push(receipt);
+      changes.push({ ...receipt, bytes });
+    }
+    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes) : { status: a['--ref'] ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
+  } finally {
+    fs.rmSync(stage, { recursive: true, force: true });
+  }
+}
+if (require.main === module) {
+  try { check(process.argv.slice(2)); }
+  catch (e) { console.error('BLOCKED: ' + e.message); process.exitCode = 1; }
+}
+module.exports = { openPR };
