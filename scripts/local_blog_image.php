@@ -14,22 +14,20 @@ declare(strict_types=1);
  *     keeps its SVG illustration.
  *   - a style preview (manual run only) may add one more image a JST day; it is written to
  *     images/previews/ and is never published until someone copies it over the post's image.
- * Style (owner's request, 2026-12-11): the post's own SVG illustration is sent as the input
- * image, and the model keeps its composition and subjects while turning it into a fantastical,
- * mysterious picture halfway between ultra-detailed photorealism and high-quality Japanese anime
- * background art (semi-real). Without the input file the same style is asked for in words only.
- * The prompt forbids people, text and logos, and is built only from the post's area, category,
- * month and title.
+ * Style (owner's request, 2026-12-11): a fantastical, mysterious picture halfway between
+ * ultra-detailed photorealism and high-quality Japanese anime background art (semi-real).
+ * Since 2026-12-12 the picture is drawn new from the article itself (title and summary, the
+ * time of day, the season, the place), not traced from the SVG: a traced SVG came back looking
+ * like the SVG. The SVG stays only as the fallback when no image is made.
+ * The prompt forbids people, text and logos, and is built only from the post's own fields.
  *
  * CLI (used by .github/workflows/local-blog-image.yml):
  *   php scripts/local_blog_image.php --reserve  --posts=DIR[,DIR] --images=DIR [--today=YYYY-MM-DD]
  *       prints the reserved post id (date-slug), or nothing when there is nothing to do.
- *   php scripts/local_blog_image.php --generate --post=ID --posts=DIR[,DIR] --images=DIR [--input=PNG] [--preview]
+ *   php scripts/local_blog_image.php --generate --post=ID --posts=DIR[,DIR] --images=DIR [--preview]
  *       needs GEMINI_API_KEY; writes IMAGES/ID.webp (or IMAGES/previews/ID.webp) and updates IMAGES/ledger.json.
  *   php scripts/local_blog_image.php --reserve-preview --post=ID --posts=DIR[,DIR] --images=DIR
  *       reserves today's one style preview for any published post; prints the id or nothing.
- *   php scripts/local_blog_image.php --svg --post=ID --posts=DIR[,DIR] --images=DIR
- *       prints the post's SVG illustration (the input image, rasterized by the workflow).
  */
 
 require_once __DIR__ . '/local_blog.php';
@@ -40,7 +38,6 @@ const LOCAL_BLOG_IMAGE_MAX_CALLS = 2;
 const LOCAL_BLOG_IMAGE_MAX_BYTES = 450000;   // published file
 const LOCAL_BLOG_IMAGE_MAX_RAW = 12000000;   // decoded API image
 const LOCAL_BLOG_IMAGE_WIDTH = 1200;
-const LOCAL_BLOG_IMAGE_MAX_INPUT = 4000000;  // the rasterized SVG sent to the API
 
 /** People-free scenes for each area (the statue at Onjuku shows riders, so the beach is used). */
 const LOCAL_BLOG_IMAGE_SCENES = [
@@ -56,13 +53,14 @@ const LOCAL_BLOG_IMAGE_SCENES = [
     'kanto' => 'the Kanto coastline with Mount Fuji on the horizon',
 ];
 
+/** The main subject for each category; the article's own title and summary say what exactly. */
 const LOCAL_BLOG_IMAGE_THEMES = [
-    'event' => 'a seaside festival mood with paper lanterns and string lights, no crowd',
-    'gourmet' => 'local seaside food such as fresh seafood on a wooden table outdoors, no shop front',
-    'town' => 'the small seaside town streets and roofs near the beach, no shop signs',
-    'season' => 'the seasonal colors of nature by the sea',
-    'culture' => 'a quiet historic shrine or old stone path near the sea',
-    'ocean' => 'clean waves and a tidy beach, the beauty of the ocean',
+    'event' => 'the place and the things of the local event the article describes, ready and waiting, with no crowd',
+    'gourmet' => 'the local food the article describes, beautifully arranged on a wooden table outdoors by the sea, no shop front',
+    'town' => 'the seaside town streets and roofs the article describes, no readable signs',
+    'season' => 'the seasonal nature by the sea the article describes',
+    'culture' => 'the historic place by the sea the article describes, such as a shrine or an old stone path',
+    'ocean' => 'the clean sea and beach the article describes',
 ];
 
 function localBlogImageSeason(string $date): string
@@ -76,49 +74,59 @@ function localBlogImageSeason(string $date): string
     };
 }
 
-function localBlogImagePrompt(array $post, bool $withInput = true): string
+/** Time of day for the picture: the post's art.scene if set, else the first clock time in its facts or lead, else daytime. */
+function localBlogImageTime(array $post): string
+{
+    $map = [
+        'dawn' => 'at dawn, in the first light of sunrise',
+        'day' => 'in bright daytime under a clear blue sky',
+        'sunset' => 'at sunset, in warm golden evening light',
+        'night' => 'at night, under a starry sky with warm lights',
+    ];
+    $scene = is_array($post['art'] ?? null) ? (string)($post['art']['scene'] ?? '') : '';
+    if (isset($map[$scene])) return $map[$scene];
+    $text = '';
+    foreach (($post['facts'] ?? []) as $f) if (is_array($f)) $text .= ' ' . (string)($f['value'] ?? '');
+    $text .= ' ' . (string)($post['lead'] ?? '');
+    if (preg_match('/(?<!\d)([01]?\d|2[0-3])[:：][0-5]\d/u', $text, $m)) {
+        $h = (int)$m[1];
+        return $map[match (true) { $h < 4 => 'night', $h < 8 => 'dawn', $h < 16 => 'day', $h < 18 => 'sunset', default => 'night' }];
+    }
+    return $map['day'];
+}
+
+function localBlogImagePrompt(array $post): string
 {
     $scene = LOCAL_BLOG_IMAGE_SCENES[$post['area']] ?? LOCAL_BLOG_IMAGE_SCENES['kanto'];
     $theme = LOCAL_BLOG_IMAGE_THEMES[$post['category']] ?? LOCAL_BLOG_IMAGE_THEMES['ocean'];
-    $title = str_replace(['"', "\n", "\r"], ['', ' ', ' '], (string)$post['title']);
-    $style = 'in a style exactly halfway between ultra-detailed photorealism and high-quality Japanese anime background art '
-        . '(semi-real): finely detailed natural textures of sand, water and sky, luminous light, a glowing sky, soft haze '
-        . 'and sparkling reflections, with a fantastical and mysterious atmosphere';
-    $start = $withInput
-        ? 'Transform the attached illustration ' . $style . '. Keep its composition: the same layout, the same horizon, '
-            . 'the same color mood and light, and each subject in the same place. The illustration is a simple flat drawing, '
-            . 'so redraw every simplified or geometric shape as the real thing it stands for, with real detail: '
-            . 'triangles and blobs become real pine trees with needles and bark, flat boat silhouettes become real wooden '
-            . 'fishing boats with hulls and ropes, flat bands become real sand, real waves and real sky with clouds, '
-            . 'and simple lights become real lanterns and glowing lamps. Do not keep any flat, cut-out or vector look. '
-        : 'A wide picture of the Japanese coast for a local blog, ' . $style . '. ';
-    return $start . 'Place: ' . $scene . ', in ' . localBlogImageSeason((string)$post['date']) . '. '
-        . 'Mood: ' . $theme . '. The article is titled "' . $title . '" (use it only as a mood; do not write it). '
+    $clean = static fn(string $v): string => trim(str_replace(['"', '“', '”', "\n", "\r"], ['', '', '', ' ', ' '], $v));
+    $about = $clean((string)$post['title']) . ' / ' . $clean((string)($post['description'] ?? ''));
+    $season = localBlogImageSeason((string)$post['date']);
+    $time = localBlogImageTime($post);
+    return 'Create a brand-new picture for a local blog article. Do not draw a flat vector illustration, an icon, '
+        . 'a cartoon or a simple shapes drawing. '
+        . 'Style: exactly halfway between ultra-detailed photorealism and high-quality Japanese anime background art '
+        . '(semi-real), like a richly painted anime film background with photographic detail: real materials and '
+        . 'textures, natural depth, luminous light, soft haze and sparkling reflections, with a fantastical and '
+        . 'mysterious atmosphere. '
+        . 'What the article is about (in Japanese; use it only to choose what to show, never write it): "' . $about . '". '
+        . 'Main subject, large and close in the foreground: ' . $theme . '. '
+        . 'Time: ' . $time . ', in ' . $season . '. '
+        . 'Place: the seaside near ' . $scene . '; that landmark may appear small in the far background or be left out. '
         . 'Wide 16:9 landscape. '
         . 'Strictly no people, no faces, no human figures, no animals in focus, no text, no letters, no numbers, '
         . 'no signs, no logos, no brand names, no flags, and no realistic depiction of any real shop or building front.';
 }
 
-/** The request: the prompt, plus the post's SVG rasterized to PNG when there is one. */
-function localBlogImageRequestBody(string $prompt, string $inputPng = ''): string
+/** The request: the prompt alone (no input picture). */
+function localBlogImageRequestBody(string $prompt): string
 {
     $parts = [['text' => $prompt]];
-    if ($inputPng !== '') $parts[] = ['inlineData' => ['mimeType' => 'image/png', 'data' => base64_encode($inputPng)]];
     return json_encode([
         'contents' => [['role' => 'user', 'parts' => $parts]],
         'generationConfig' => ['responseModalities' => ['IMAGE'], 'imageConfig' => ['aspectRatio' => '16:9']],
         'service_tier' => 'flex',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-}
-
-/** The input image: a PNG this script can trust, or '' (the prompt then works in words only). */
-function localBlogImageInput(string $file): string
-{
-    if ($file === '' || !is_file($file) || is_link($file)) return '';
-    $raw = (string)file_get_contents($file);
-    $info = @getimagesizefromstring($raw);
-    if (strlen($raw) > LOCAL_BLOG_IMAGE_MAX_INPUT || $info === false || $info[2] !== IMAGETYPE_PNG || $info[0] < 400 || $info[0] > 2000) return '';
-    return $raw;
 }
 
 /** The first image in a generateContent answer, as raw bytes. Throws when there is none. */
@@ -239,7 +247,7 @@ function localBlogImageReservePreview(array $posts, string $id, string $imagesDi
  * (status 0 = network error or timeout). $sleep(int $seconds) waits before the one retry.
  * Returns 'ok' or 'failed: reason'. Never throws for API trouble.
  */
-function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep, string $inputPng = '', bool $preview = false): string
+function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep, bool $preview = false): string
 {
     $ledgerKey = $preview ? localBlogImagePreviewKey($today) : $today;
     $outDir = $preview ? $imagesDir . '/previews' : $imagesDir;
@@ -249,7 +257,7 @@ function localBlogImageGenerate(array $posts, string $id, string $imagesDir, str
         return 'failed: no fresh reservation for ' . $id . ' today';
     }
     if (!isset($posts[$id])) return 'failed: post not found';
-    $body = localBlogImageRequestBody(localBlogImagePrompt($posts[$id], $inputPng !== ''), $inputPng);
+    $body = localBlogImageRequestBody(localBlogImagePrompt($posts[$id]));
     $result = 'failed: no answer';
     for ($n = 1; $n <= LOCAL_BLOG_IMAGE_MAX_CALLS; $n++) {
         $entry['calls'] = $n;
@@ -276,7 +284,7 @@ function localBlogImageGenerate(array $posts, string $id, string $imagesDir, str
     }
     $entry['status'] = $result === 'ok' ? 'ok' : 'failed';
     $entry['note'] = substr($result, 0, 160);
-    $entry['input'] = $inputPng !== '' ? 'svg' : 'none';
+    $entry['input'] = 'article';
     $ledger[$ledgerKey] = $entry;
     localBlogImageSaveLedger($imagesDir, $ledger);
     return $result;
@@ -305,7 +313,7 @@ function localBlogImageHttp(string $key): Closure
 }
 
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $opt = getopt('', ['reserve', 'reserve-preview', 'generate', 'preview', 'svg', 'input:', 'post:', 'posts:', 'images:', 'today:']);
+    $opt = getopt('', ['reserve', 'reserve-preview', 'generate', 'preview', 'post:', 'posts:', 'images:', 'today:']);
     $root = dirname(__DIR__);
     $config = localBlogConfig($root);
     $today = (string)($opt['today'] ?? localBlogToday());
@@ -328,18 +336,10 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
         echo $id;
         exit(0);
     }
-    if (isset($opt['svg'])) {
-        $id = (string)($opt['post'] ?? '');
-        if (!isset($posts[$id])) { fwrite(STDERR, "post not found\n"); exit(1); }
-        echo localBlogSvg($posts[$id], $config, '', false);
-        exit(0);
-    }
     if (isset($opt['generate'])) {
         $key = (string)getenv('GEMINI_API_KEY');
         if ($key === '') { fwrite(STDERR, "GEMINI_API_KEY is not set; keeping the SVG.\n"); exit(0); }
-        $input = localBlogImageInput((string)($opt['input'] ?? ''));
-        if ($input === '') fwrite(STDERR, "No usable input picture; asking for the style in words only.\n");
-        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s), $input, isset($opt['preview']));
+        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s), isset($opt['preview']));
         echo $result, "\n";
         exit(0); // a failed image never fails the blog: the SVG stays
     }

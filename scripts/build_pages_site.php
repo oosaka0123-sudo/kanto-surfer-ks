@@ -187,6 +187,11 @@ $localBlogDirs = array_values(array_filter(array_map('trim', explode(',', $optio
 $localBlogWarnings = [];
 $localBlogPosts = localBlogLoad($localBlogDirs, $localBlogConfig, $options['local-blog-today'] ?? localBlogToday(), $localBlogWarnings);
 foreach ($localBlogWarnings as $warning) fwrite(STDERR, '::warning title=local blog::' . str_replace(["\r", "\n"], ' ', $warning) . PHP_EOL);
+// A post with a generated image shows it on its article, on every card and in the region blocks.
+foreach ($localBlogPosts as $key => $post) {
+    $heroImage = localBlogHeroImage($localBlogDirs, $post);
+    if ($heroImage !== null) $localBlogPosts[$key]['_hero'] = $heroImage;
+}
 ensureDirectory($outputDir . '/blog');
 $blogIndex = localBlogIndex($localBlogPosts, $localBlogConfig);
 atomicWrite($outputDir . '/blog/index.html', buildInfoPage(
@@ -194,7 +199,7 @@ atomicWrite($outputDir . '/blog/index.html', buildInfoPage(
     ['eyebrow' => 'KANTO SURFER KS / LOCAL BLOG', 'lead_nav' => $blogIndex['lead_nav'], 'extra_head' => $blogIndex['extra_head']]
 ));
 foreach ($localBlogPosts as $post) {
-    $heroImage = localBlogHeroImage($localBlogDirs, $post);
+    $heroImage = $post['_hero'] ?? null;
     $article = localBlogArticle($post, $localBlogPosts, $localBlogConfig, $heroImage);
     $dir = $outputDir . '/' . rtrim(localBlogUrlPath($post), '/');
     ensureDirectory($dir);

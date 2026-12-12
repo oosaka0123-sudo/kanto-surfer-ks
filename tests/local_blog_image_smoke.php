@@ -31,12 +31,19 @@ icheck(isset($posts[$id]), 'fixture post loads');
 // Prompt and request.
 $prompt = localBlogImagePrompt($post);
 icheck(str_contains($prompt, 'Onjuku') && str_contains($prompt, 'winter'), 'prompt names the place and season');
-icheck(str_contains($prompt, 'attached illustration') && str_contains($prompt, 'Keep its composition'), 'prompt keeps the input picture\'s composition');
-icheck(str_contains($prompt, 'redraw every simplified or geometric shape as the real thing') && str_contains($prompt, 'real pine trees') && str_contains($prompt, 'real wooden fishing boats') && str_contains($prompt, 'Do not keep any flat'), 'prompt redraws the flat shapes as real objects');
-icheck(str_contains($prompt, 'halfway between ultra-detailed photorealism and high-quality Japanese anime background art') && str_contains($prompt, 'fantastical and mysterious'), 'prompt asks for the owner\'s semi-real style');
-$words = localBlogImagePrompt($post, false);
-icheck(!str_contains($words, 'attached') && str_contains($words, 'semi-real'), 'words-only prompt keeps the style');
-foreach (['no people', 'no text', 'no logos'] as $rule) icheck(str_contains($words, $rule), "words-only prompt forbids: $rule");
+icheck(str_contains($prompt, 'Create a brand-new picture') && str_contains($prompt, 'Do not draw a flat vector illustration') && !str_contains($prompt, 'attached'), 'prompt draws a new picture, not a traced SVG');
+icheck(str_contains($prompt, 'halfway between ultra-detailed photorealism and high-quality Japanese anime background art') && str_contains($prompt, 'fantastical and mysterious') && str_contains($prompt, 'semi-real'), 'prompt asks for the owner\'s semi-real style');
+icheck(str_contains($prompt, (string)$post['description']) || str_contains($prompt, str_replace('"', '', (string)$post['description'])), 'prompt carries the article summary');
+icheck(str_contains($prompt, 'Main subject') && str_contains($prompt, LOCAL_BLOG_IMAGE_THEMES[$post['category']]), 'prompt names the main subject for the category');
+icheck(str_contains($prompt, 'may appear small in the far background or be left out'), 'the area landmark no longer takes over the picture');
+// Time of day from the post: art.scene first, then the first clock time, else daytime.
+icheck(str_contains(localBlogImageTime(['facts' => [['label' => '日時', 'value' => '2026年12月12日（土）14:00〜16:00']]]), 'daytime'), '14:00 is daytime');
+icheck(str_contains(localBlogImageTime(['facts' => [['label' => '日時', 'value' => '2027年1月1日 5:00〜7:00']]]), 'dawn'), '5:00 is dawn');
+icheck(str_contains(localBlogImageTime(['lead' => '点灯は17:00から']), 'sunset'), '17:00 is sunset');
+icheck(str_contains(localBlogImageTime(['facts' => [['label' => '時間', 'value' => '19：30〜']]]), 'night'), '19:30 (full-width colon) is night');
+icheck(str_contains(localBlogImageTime(['art' => ['scene' => 'night'], 'facts' => [['label' => '時間', 'value' => '14:00']]]), 'night'), 'art.scene wins');
+icheck(str_contains(localBlogImageTime([]), 'daytime'), 'no time: daytime');
+icheck(!str_contains(localBlogImagePrompt(['area' => 'oarai-onuki', 'category' => 'event', 'date' => '2026-12-12', 'title' => 'x', 'description' => 'y']), 'paper lanterns'), 'events no longer default to lanterns');
 foreach (['no people', 'no faces', 'no text', 'no logos', 'real shop'] as $rule) icheck(str_contains($prompt, $rule), "prompt forbids: $rule");
 icheck(!str_contains($prompt, '"冬の"'), 'quotes in the title cannot break the prompt');
 foreach (array_keys($config['areas']) as $area) icheck(isset(LOCAL_BLOG_IMAGE_SCENES[$area]), "scene for $area");
@@ -44,14 +51,7 @@ foreach (LOCAL_BLOG_IMAGE_SCENES as $scene) icheck(!preg_match('/\b(person|peopl
 $req = json_decode(localBlogImageRequestBody($prompt), true);
 icheck($req['service_tier'] === 'flex', 'request uses the Flex tier');
 icheck($req['generationConfig']['responseModalities'] === ['IMAGE'] && $req['generationConfig']['imageConfig']['aspectRatio'] === '16:9', 'request asks for one wide image');
-$svgPng = "$tmp/input.png";
-$in = imagecreatetruecolor(1200, 630); ob_start(); imagepng($in); file_put_contents($svgPng, (string)ob_get_clean());
-icheck(localBlogImageInput($svgPng) !== '' && localBlogImageInput("$tmp/none.png") === '', 'input picture read when present');
-file_put_contents("$tmp/fake.png", '<svg/>');
-icheck(localBlogImageInput("$tmp/fake.png") === '', 'a file that is not a PNG is not sent');
-$req2 = json_decode(localBlogImageRequestBody($prompt, localBlogImageInput($svgPng)), true);
-icheck(count($req2['contents'][0]['parts']) === 2 && $req2['contents'][0]['parts'][1]['inlineData']['mimeType'] === 'image/png', 'request carries the SVG as a PNG');
-icheck(count($req['contents'][0]['parts']) === 1, 'no input picture, text only');
+icheck(count($req['contents'][0]['parts']) === 1 && isset($req['contents'][0]['parts'][0]['text']), 'text only, no input picture');
 icheck(LOCAL_BLOG_IMAGE_MODEL === 'gemini-2.5-flash-image' && str_contains(LOCAL_BLOG_IMAGE_ENDPOINT, 'gemini-2.5-flash-image:generateContent'), 'approved model only');
 icheck(LOCAL_BLOG_IMAGE_MAX_CALLS === 2, 'at most two calls a day');
 
@@ -124,12 +124,12 @@ icheck(localBlogImageReservePreview($posts, 'nope', $images, '2026-12-11', $reas
 icheck(localBlogImageReservePreview($posts, $id, $images, '2026-12-11', $reason) === $id, 'preview reserved');
 icheck(localBlogImageReservePreview($posts, $id, $images, '2026-12-11', $reason) === '', 'second preview the same day refused');
 icheck(localBlogImageReserve($posts, $images, '2026-12-11', $reason) === $id, 'a preview does not use up the daily image');
-icheck(localBlogImageGenerate($posts, $id, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, localBlogImageInput($svgPng), true) === 'ok', 'preview generated');
+icheck(localBlogImageGenerate($posts, $id, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, true) === 'ok', 'preview generated');
 icheck($calls === 1 && is_file("$images/previews/$id.webp") && !is_file("$images/$id.webp"), 'preview saved apart, post image untouched');
 $l = localBlogImageLedger($images);
-icheck($l['preview:2026-12-11']['status'] === 'ok' && $l['preview:2026-12-11']['input'] === 'svg' && $l['2026-12-11']['status'] === 'reserved', 'ledger keeps preview and daily apart');
+icheck($l['preview:2026-12-11']['status'] === 'ok' && $l['preview:2026-12-11']['input'] === 'article' && $l['2026-12-11']['status'] === 'reserved', 'ledger keeps preview and daily apart');
 $calls = 0;
-icheck(str_starts_with(localBlogImageGenerate($posts, $id, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, '', true), 'failed: no fresh reservation') && $calls === 0, 'preview re-run makes no call');
+icheck(str_starts_with(localBlogImageGenerate($posts, $id, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, true), 'failed: no fresh reservation') && $calls === 0, 'preview re-run makes no call');
 unlink("$images/previews/$id.webp"); rmdir("$images/previews");
 
 // Build: the article uses the image when valid, the SVG otherwise.
@@ -143,9 +143,14 @@ icheck($hero !== null && $hero['width'] === 1200, 'valid image found');
 $art = localBlogArticle($post, $posts, $config, $hero);
 icheck(str_contains($art['body'], '<img class="ks-lb-photo" src="hero.webp" width="1200"') && str_contains($art['body'], 'AIで作成'), 'article shows the image with its note');
 file_put_contents("$images/$id.webp", 'RIFF0000WEBPnot really an image' . str_repeat('x', 2000));
+$card = localBlogCard(['_hero' => $hero] + $posts[$id], $config);
+icheck(str_contains($card, '<img src="/blog/2026-12-11-test-post/hero.webp" width="1200"') && !str_contains($card, '<svg'), 'card shows the generated image');
+icheck(str_contains(localBlogCard($posts[$id], $config), '<svg') , 'card without an image keeps the SVG');
+$rb = localBlogRegionBlock([$id => ['_hero' => $hero] + $posts[$id]], $config, 'onjuku');
+icheck(!preg_match('/<img\b/', $rb) && str_contains($rb, '<svg'), 'region block on spot/guide pages keeps the SVG (no <img> there)');
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'broken image file falls back to the SVG');
 file_put_contents("$images/$id.webp", str_repeat('x', LOCAL_BLOG_IMAGE_MAX_BYTES + 1));
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'oversized file falls back to the SVG');
 
-$reset(); @rmdir($images); @unlink("$postsDir/2026-12-11-test-post.json"); @unlink($svgPng); @unlink("$tmp/fake.png");
-echo "PASS local blog images: Flex request, one a day reserved first, retry cap, no retry after 200, SVG input, semi-real prompt, one preview a day, SVG fallback, build use\n";
+$reset(); @rmdir($images); @unlink("$postsDir/2026-12-11-test-post.json");
+echo "PASS local blog images: Flex request, one a day reserved first, retry cap, no retry after 200, new picture from the article, semi-real prompt, time of day, one preview a day, SVG fallback, build use\n";

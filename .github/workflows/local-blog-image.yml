@@ -4,8 +4,8 @@
 # enforces them; this workflow reserves the day on the content branch BEFORE calling the API,
 # so a re-run or a crash never pays twice.
 # Without the GEMINI_API_KEY secret nothing is called and posts keep their SVG.
-# Style (owner, 2026-12-11): the post's SVG is sent as the input picture and turned into a
-# semi-real, fantastical image. A manual run with preview_post makes one style preview a day
+# Style (owner, 2026-12-11): semi-real and fantastical, drawn new from the article itself
+# (since 2026-12-12 the SVG is no longer sent; it stays only as the fallback). A manual run with preview_post makes one style preview a day
 # into images/previews/ (never published by itself) and does not use up the daily image.
 name: Local blog hero image
 
@@ -110,25 +110,6 @@ jobs:
             git push origin HEAD:kanto-local-blog
           fi
 
-      - name: Draw the post's SVG as the input picture
-        if: steps.reserve.outputs.post != ''
-        env:
-          POST_ID: ${{ steps.reserve.outputs.post }}
-        run: |
-          # A failure here only means the style is asked for in words; the paid call is the same.
-          set -uo pipefail
-          sudo apt-get install -y -q librsvg2-bin >/dev/null 2>&1 \
-            || { sudo apt-get update -q >/dev/null 2>&1 && sudo apt-get install -y -q librsvg2-bin >/dev/null 2>&1; } || true
-          if php scripts/local_blog_image.php --svg --post="$POST_ID" \
-               --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
-               --images=blog-branch/content/local-blog/images > "$RUNNER_TEMP/input.svg" \
-             && rsvg-convert -w 1200 -o "$RUNNER_TEMP/input.png" "$RUNNER_TEMP/input.svg"; then
-            echo "Input picture: $(stat -c %s "$RUNNER_TEMP/input.png") bytes"
-          else
-            echo "::notice::Input picture not drawn; asking for the style in words only."
-            rm -f "$RUNNER_TEMP/input.png"
-          fi
-
       - name: Generate the image (paid, Flex)
         if: steps.reserve.outputs.post != ''
         id: generate
@@ -140,7 +121,7 @@ jobs:
           set -euo pipefail
           extra=()
           if [ "$MODE" = preview ]; then extra+=(--preview); fi
-          result="$(php scripts/local_blog_image.php --generate --post="$POST_ID" --input="$RUNNER_TEMP/input.png" "${extra[@]}" \
+          result="$(php scripts/local_blog_image.php --generate --post="$POST_ID" "${extra[@]}" \
             --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
             --images=blog-branch/content/local-blog/images)"
           echo "Result: $result"
