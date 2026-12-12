@@ -7,6 +7,8 @@
 # Style (owner, 2026-12-11): semi-real and fantastical, drawn new from the article itself
 # (since 2026-12-12 the SVG is no longer sent; it stays only as the fallback). A manual run with preview_post makes one style preview a day
 # into images/previews/ (never published by itself) and does not use up the daily image.
+# A manual run with batch_posts (owner, 2026-12-12) makes one image for each post of a week the
+# owner approved together (at most 7, about 3 yen each), before the posts' own dates.
 name: Local blog hero image
 
 on:
@@ -19,6 +21,10 @@ on:
     inputs:
       preview_post:
         description: 'Style preview only: post id (date-slug). Leave empty for the normal daily image.'
+        required: false
+        default: ''
+      batch_posts:
+        description: 'Owner-approved batch only: up to 7 post ids (date-slug), comma separated. One image each.'
         required: false
         default: ''
 
@@ -34,7 +40,7 @@ jobs:
   image:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90   # a batch of 7 Flex requests can each wait in a queue
     steps:
       - name: Skip without an API key
         id: key
@@ -72,11 +78,12 @@ jobs:
           extensions: curl, gd
           coverage: none
 
-      - name: Reserve today's image (one a day, plus at most one manual preview)
+      - name: Reserve today's image (one a day, plus at most one manual preview), or an approved batch
         if: steps.key.outputs.ready == 'true'
         id: reserve
         env:
           PREVIEW_POST: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_post || '' }}
+          BATCH_POSTS: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_posts || '' }}
           RUN_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
@@ -84,6 +91,29 @@ jobs:
           if [ -z "$PREVIEW_POST" ] && [ "$RUN_REF" != refs/heads/main ]; then
             echo "::error::Only a style preview may run from a branch other than main."
             exit 1
+          fi
+          if [ -n "$PREVIEW_POST" ] && [ -n "$BATCH_POSTS" ]; then
+            echo "::error::Give either preview_post or batch_posts, not both."
+            exit 1
+          fi
+          if [ -n "$BATCH_POSTS" ]; then
+            [[ "$BATCH_POSTS" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+(,[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+){0,6}$ ]]
+            mode=batch
+            ids="$(php scripts/local_blog_image.php --reserve-batch --batch="$BATCH_POSTS" \
+              --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
+              --images=blog-branch/content/local-blog/images | tr '\n' ' ' | sed 's/ *$//')"
+            for one in $ids; do [[ "$one" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]; done
+            echo "post=$ids" >> "$GITHUB_OUTPUT"
+            echo "mode=$mode" >> "$GITHUB_OUTPUT"
+            if [ -n "$ids" ]; then
+              cd blog-branch
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add content/local-blog/images/ledger.json
+              git commit -m "Reserve approved batch hero images: $ids"
+              git push origin HEAD:kanto-local-blog
+            fi
+            exit 0
           fi
           if [ -n "$PREVIEW_POST" ]; then
             [[ "$PREVIEW_POST" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]
@@ -121,11 +151,16 @@ jobs:
           set -euo pipefail
           extra=()
           if [ "$MODE" = preview ]; then extra+=(--preview); fi
-          result="$(php scripts/local_blog_image.php --generate --post="$POST_ID" "${extra[@]}" \
-            --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
-            --images=blog-branch/content/local-blog/images)"
-          echo "Result: $result"
-          echo "result=${result%%:*}" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = batch ]; then extra+=(--batch-key); fi
+          any=failed
+          for one in $POST_ID; do
+            result="$(php scripts/local_blog_image.php --generate --post="$one" "${extra[@]}" \
+              --posts=content/local-blog/posts,blog-branch/content/local-blog/posts \
+              --images=blog-branch/content/local-blog/images)"
+            echo "Result for $one: $result"
+            if [ "${result%%:*}" = ok ]; then any=ok; fi
+          done
+          echo "result=$any" >> "$GITHUB_OUTPUT"
 
       - name: Save the result on the content branch
         if: steps.reserve.outputs.post != '' && always()
@@ -140,7 +175,7 @@ jobs:
           git push origin HEAD:kanto-local-blog
 
       - name: Rebuild the site from main
-        if: steps.generate.outputs.result == 'ok' && steps.reserve.outputs.mode == 'daily'
+        if: steps.generate.outputs.result == 'ok' && steps.reserve.outputs.mode != 'preview'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

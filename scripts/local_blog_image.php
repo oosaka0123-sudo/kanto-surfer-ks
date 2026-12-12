@@ -28,6 +28,13 @@ declare(strict_types=1);
  *       needs GEMINI_API_KEY; writes IMAGES/ID.webp (or IMAGES/previews/ID.webp) and updates IMAGES/ledger.json.
  *   php scripts/local_blog_image.php --reserve-preview --post=ID --posts=DIR[,DIR] --images=DIR
  *       reserves today's one style preview for any published post; prints the id or nothing.
+ *   php scripts/local_blog_image.php --reserve-batch --batch=ID[,ID...] --posts=DIR[,DIR] --images=DIR
+ *       a week of posts approved together by the owner (2026-12-12: up to 7 posts, about 3 yen
+ *       each, made when the owner says yes, before the posts' own dates). Reserves one image per
+ *       listed post under the ledger key "post:ID" and prints the reserved ids, one per line.
+ *       A post that already has an image or any ledger entry is skipped, so nothing is paid twice.
+ *   php scripts/local_blog_image.php --generate --batch-key --post=ID --posts=DIR[,DIR] --images=DIR
+ *       makes the image reserved for ID in a batch (ledger key "post:ID").
  */
 
 require_once __DIR__ . '/local_blog.php';
@@ -35,6 +42,7 @@ require_once __DIR__ . '/local_blog.php';
 const LOCAL_BLOG_IMAGE_MODEL = 'gemini-2.5-flash-image';
 const LOCAL_BLOG_IMAGE_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/' . LOCAL_BLOG_IMAGE_MODEL . ':generateContent';
 const LOCAL_BLOG_IMAGE_MAX_CALLS = 2;
+const LOCAL_BLOG_IMAGE_BATCH_MAX = 7;      // posts in one owner-approved batch
 const LOCAL_BLOG_IMAGE_MAX_BYTES = 450000;   // published file
 const LOCAL_BLOG_IMAGE_MAX_RAW = 12000000;   // decoded API image
 const LOCAL_BLOG_IMAGE_WIDTH = 1200;
@@ -213,12 +221,45 @@ function localBlogImageReserve(array $posts, string $imagesDir, string $today, s
     foreach ($posts as $id => $post) {
         if ($post['date'] !== $today) continue;
         if (is_file($imagesDir . '/' . $id . '.webp')) { $reason = "$id already has an image"; return ''; }
+        if (isset($ledger[localBlogImageBatchKey($id)])) { $reason = "$id was already tried in an approved batch"; return ''; }
         $ledger[$today] = ['post' => $id, 'status' => 'reserved', 'calls' => 0, 'model' => LOCAL_BLOG_IMAGE_MODEL, 'tier' => 'flex'];
         localBlogImageSaveLedger($imagesDir, $ledger);
         return $id;
     }
     $reason = 'no post dated today';
     return '';
+}
+
+/** Ledger key of one post's image in an owner-approved batch. */
+function localBlogImageBatchKey(string $id): string
+{
+    return 'post:' . $id;
+}
+
+/**
+ * Reserve one image for each post of an owner-approved batch (dated today or later, so the
+ * images are ready before the posts appear). Returns the reserved ids; $reasons explains skips.
+ * Refuses the whole batch when it lists more than LOCAL_BLOG_IMAGE_BATCH_MAX posts.
+ * The caller commits the ledger before calling the API.
+ */
+function localBlogImageReserveBatch(array $posts, array $ids, string $imagesDir, string $today, array &$reasons): array
+{
+    $ids = array_values(array_unique($ids));
+    if ($ids === [] || count($ids) > LOCAL_BLOG_IMAGE_BATCH_MAX) { $reasons[] = 'a batch lists 1 to ' . LOCAL_BLOG_IMAGE_BATCH_MAX . ' posts'; return []; }
+    $ledger = localBlogImageLedger($imagesDir);
+    $tried = [];
+    foreach ($ledger as $entry) if (is_array($entry) && isset($entry['post'])) $tried[(string)$entry['post']] = true;
+    $out = [];
+    foreach ($ids as $id) {
+        if (!is_string($id) || !isset($posts[$id])) { $reasons[] = "$id: post not found"; continue; }
+        if ((string)$posts[$id]['date'] < $today) { $reasons[] = "$id: dated before today"; continue; }
+        if (is_file($imagesDir . '/' . $id . '.webp')) { $reasons[] = "$id: already has an image"; continue; }
+        if (isset($tried[$id]) || isset($ledger[localBlogImageBatchKey($id)])) { $reasons[] = "$id: already tried"; continue; }
+        $ledger[localBlogImageBatchKey($id)] = ['post' => $id, 'status' => 'reserved', 'calls' => 0, 'model' => LOCAL_BLOG_IMAGE_MODEL, 'tier' => 'flex', 'reserved_on' => $today];
+        $out[] = $id;
+    }
+    if ($out !== []) localBlogImageSaveLedger($imagesDir, $ledger);
+    return $out;
 }
 
 /** Ledger key of the day's one style preview. */
@@ -247,14 +288,14 @@ function localBlogImageReservePreview(array $posts, string $id, string $imagesDi
  * (status 0 = network error or timeout). $sleep(int $seconds) waits before the one retry.
  * Returns 'ok' or 'failed: reason'. Never throws for API trouble.
  */
-function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep, bool $preview = false): string
+function localBlogImageGenerate(array $posts, string $id, string $imagesDir, string $today, callable $call, callable $sleep, bool $preview = false, bool $batch = false): string
 {
-    $ledgerKey = $preview ? localBlogImagePreviewKey($today) : $today;
+    $ledgerKey = $batch ? localBlogImageBatchKey($id) : ($preview ? localBlogImagePreviewKey($today) : $today);
     $outDir = $preview ? $imagesDir . '/previews' : $imagesDir;
     $ledger = localBlogImageLedger($imagesDir);
     $entry = $ledger[$ledgerKey] ?? null;
     if (!is_array($entry) || ($entry['post'] ?? '') !== $id || ($entry['status'] ?? '') !== 'reserved' || (int)($entry['calls'] ?? 0) !== 0) {
-        return 'failed: no fresh reservation for ' . $id . ' today';
+        return 'failed: no fresh reservation for ' . $id . ($batch ? ' in the batch' : ' today');
     }
     if (!isset($posts[$id])) return 'failed: post not found';
     $body = localBlogImageRequestBody(localBlogImagePrompt($posts[$id]));
@@ -313,7 +354,7 @@ function localBlogImageHttp(string $key): Closure
 }
 
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $opt = getopt('', ['reserve', 'reserve-preview', 'generate', 'preview', 'post:', 'posts:', 'images:', 'today:']);
+    $opt = getopt('', ['reserve', 'reserve-preview', 'reserve-batch', 'batch:', 'batch-key', 'generate', 'preview', 'post:', 'posts:', 'images:', 'today:']);
     $root = dirname(__DIR__);
     $config = localBlogConfig($root);
     $today = (string)($opt['today'] ?? localBlogToday());
@@ -321,7 +362,16 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     $images = rtrim((string)($opt['images'] ?? ''), '/');
     if ($dirs === [] || $images === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $today)) { fwrite(STDERR, "usage: see file header\n"); exit(2); }
     $warnings = [];
-    $posts = localBlogLoad($dirs, $config, $today, $warnings);
+    // A batch is made before its posts' dates, so it also loads posts held for a later day.
+    $batchMode = isset($opt['reserve-batch']) || isset($opt['batch-key']);
+    $posts = localBlogLoad($dirs, $config, $batchMode ? '9999-12-31' : $today, $warnings);
+    if (isset($opt['reserve-batch'])) {
+        $reasons = [];
+        $ids = localBlogImageReserveBatch($posts, array_values(array_filter(array_map('trim', explode(',', (string)($opt['batch'] ?? ''))))), $images, $today, $reasons);
+        foreach ($reasons as $r) fwrite(STDERR, "Skipped: $r\n");
+        echo implode("\n", $ids);
+        exit(0);
+    }
     if (isset($opt['reserve'])) {
         $reason = '';
         $id = localBlogImageReserve($posts, $images, $today, $reason);
@@ -339,7 +389,7 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     if (isset($opt['generate'])) {
         $key = (string)getenv('GEMINI_API_KEY');
         if ($key === '') { fwrite(STDERR, "GEMINI_API_KEY is not set; keeping the SVG.\n"); exit(0); }
-        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s), isset($opt['preview']));
+        $result = localBlogImageGenerate($posts, (string)($opt['post'] ?? ''), $images, $today, localBlogImageHttp($key), static fn(int $s) => sleep($s), isset($opt['preview']), isset($opt['batch-key']));
         echo $result, "\n";
         exit(0); // a failed image never fails the blog: the SVG stays
     }

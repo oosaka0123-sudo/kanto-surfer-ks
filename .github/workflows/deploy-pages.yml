@@ -86,6 +86,9 @@ on:
       - '.github/workflows/deploy-pages.yml'
   schedule:
     - cron: '17 * * * *'
+    # Extra early-morning JST rebuilds (00:07, 02:07, 04:07, 06:07) so a local blog post held for
+    # today appears on its date even when GitHub skips some hourly runs. Same build, nothing else changes.
+    - cron: '7 15,17,19,21 * * *'
   workflow_dispatch:
 
 permissions:

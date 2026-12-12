@@ -132,6 +132,35 @@ $calls = 0;
 icheck(str_starts_with(localBlogImageGenerate($posts, $id, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, true), 'failed: no fresh reservation') && $calls === 0, 'preview re-run makes no call');
 unlink("$images/previews/$id.webp"); rmdir("$images/previews");
 
+// Owner-approved batch (2026-12-12): up to 7 posts, one image each, made before their dates.
+$reset();
+$held = ['date' => '2026-12-14', 'slug' => 'held-post'] + $post;
+file_put_contents("$postsDir/2026-12-14-held-post.json", json_encode($held, JSON_UNESCAPED_UNICODE));
+$hid = '2026-12-14-held-post';
+$w = [];
+icheck(!isset(localBlogLoad([$postsDir], $config, '2026-12-11', $w)[$hid]), 'a later post stays held in the normal load');
+$all = localBlogLoad([$postsDir], $config, '9999-12-31', $w);
+$why = [];
+icheck(localBlogImageReserveBatch($all, array_map(fn($n) => "2026-12-2$n-x", range(0, 7)), $images, '2026-12-11', $why) === [] && !is_file("$images/ledger.json"), 'a batch over 7 posts is refused whole');
+$why = [];
+icheck(localBlogImageReserveBatch($all, [$id, $hid, 'nope'], $images, '2026-12-11', $why) === [$id, $hid] && count($why) === 1, 'batch reserves each listed post, skips an unknown one');
+$l = localBlogImageLedger($images);
+icheck($l["post:$hid"]['status'] === 'reserved' && $l["post:$hid"]['calls'] === 0 && !isset($l['2026-12-11']), 'batch uses per-post keys, not the daily key');
+$why = [];
+icheck(localBlogImageReserveBatch($all, [$id, $hid], $images, '2026-12-11', $why) === [] && count($why) === 2, 'a second batch never reserves the same posts again');
+$calls = 0;
+icheck(localBlogImageGenerate($all, $hid, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, false, true) === 'ok' && $calls === 1 && is_file("$images/$hid.webp"), 'batch image made for the held post');
+$calls = 0;
+icheck(str_starts_with(localBlogImageGenerate($all, $hid, $images, '2026-12-11', $mock([[200, $ok]], $calls), $noSleep, false, true), 'failed: no fresh reservation') && $calls === 0, 'batch re-run makes no call');
+$calls = 0;
+icheck(str_starts_with(localBlogImageGenerate($all, $id, $images, '2026-12-11', $mock([[500, '']], $calls), $noSleep, false, true), 'failed') && $calls === 1, 'a failed batch image keeps the SVG');
+$reason = '';
+icheck(localBlogImageReserve(localBlogLoad([$postsDir], $config, '2026-12-14', $w), $images, '2026-12-14', $reason) === '', 'on its date the batch post is not paid again by the daily image');
+icheck(localBlogImageReserve($posts, $images, '2026-12-11', $reason) === '' && str_contains($reason, 'approved batch'), 'a failed batch post is not retried by the daily image');
+$why = [];
+icheck(localBlogImageReserveBatch($all, [$id], $images, '2026-12-12', $why) === [] && str_contains(implode(' ', $why), 'before today'), 'a batch never makes images for past posts');
+@unlink("$images/$hid.webp"); unlink("$postsDir/2026-12-14-held-post.json");
+
 // Build: the article uses the image when valid, the SVG otherwise.
 $reset();
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'no image: SVG');
@@ -153,4 +182,4 @@ file_put_contents("$images/$id.webp", str_repeat('x', LOCAL_BLOG_IMAGE_MAX_BYTES
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'oversized file falls back to the SVG');
 
 $reset(); @rmdir($images); @unlink("$postsDir/2026-12-11-test-post.json");
-echo "PASS local blog images: Flex request, one a day reserved first, retry cap, no retry after 200, new picture from the article, semi-real prompt, time of day, one preview a day, SVG fallback, build use\n";
+echo "PASS local blog images: Flex request, one a day reserved first, retry cap, no retry after 200, new picture from the article, semi-real prompt, time of day, one preview a day, owner-approved batch of up to 7, SVG fallback, build use\n";
