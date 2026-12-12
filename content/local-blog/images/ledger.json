@@ -16,6 +16,62 @@
         "note": "ok",
         "input": "svg"
     },
+    "post:2026-12-13-ohara-jidako-fugu-matsuri": {
+        "post": "2026-12-13-ohara-jidako-fugu-matsuri",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-14-kitakamakura-hoshi-no-ojisama": {
+        "post": "2026-12-14-kitakamakura-hoshi-no-ojisama",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-15-ichinomiya-tamasaki-toshikoshi": {
+        "post": "2026-12-15-ichinomiya-tamasaki-toshikoshi",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-16-kujukuri-cycling-stamp-rally": {
+        "post": "2026-12-16-kujukuri-cycling-stamp-rally",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-17-onjuku-tsuki-no-sabaku-kinenkan": {
+        "post": "2026-12-17-onjuku-tsuki-no-sabaku-kinenkan",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-18-kamogawa-oyama-senmaida-akari": {
+        "post": "2026-12-18-kamogawa-oyama-senmaida-akari",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
+    "post:2026-12-19-kugenuma-hikari-no-tsubomi": {
+        "post": "2026-12-19-kugenuma-hikari-no-tsubomi",
+        "status": "reserved",
+        "calls": 0,
+        "model": "gemini-2.5-flash-image",
+        "tier": "flex",
+        "reserved_on": "2026-12-12"
+    },
     "preview:2026-12-11": {
         "post": "2026-12-11-katakai-ganjitsu-festival",
         "status": "ok",
