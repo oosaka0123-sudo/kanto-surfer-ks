@@ -199,16 +199,13 @@ function comparison(e,key){
  const label='朝9時の沖合モデル：波高 '+round(e.model_wave_min_m,2)+' m ／ 周期 '+round(e.model_period_s,1)+' 秒 ／ 風 '+e.wind.label+' '+round(e.wind.speed,1)+' m/s';
  return '<p>'+esc(label)+'</p>'+reviewedProse(e,key)+(e.tide?'<p class="ks-model-info">'+esc(e.tide)+'。</p>':'');
 }
-function blockDay(d,label,id){
- const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'"><h2>'+label+'の関東 9地点のモデル予報比較（'+esc(d.date)+'）</h2>';
- if(d.status!=='model_reference')return open+'<p>9地点の比較可能なモデル予報が揃わなかったため、比較を見送ります。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
- // Use configuration/guide order, not the score order retained in the private build manifest.
- const byId=new Map(d.entries.map(e=>[e.id,e]));
- const lis=spots.map(s=>{
-  const e=byId.get(s.id);
-  return '<li class="ks-model-item"><h3><a href="'+(id==='ranking'?'spots/'+esc(e.slug)+'/':'../../spots/'+esc(e.slug)+'/')+'">'+esc(e.name)+'</a></h3>'+comparison(e,'home')+'</li>';
- }).join('');
- return open+modelNotice+'<ul class="ks-model-list">'+lis+'</ul></div>';
+function blockDay(d,label){
+ const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'">';
+ const date='（'+esc(d.date)+'）</h2>';
+ if(d.status!=='model_reference')return open+'<h2>'+label+'の関東 波情報'+date+'<p>9地点の比較可能なモデル予報が揃わなかったため、参考順位は保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
+ const notice='<p class="ks-model-info">Open-Meteoの朝9時（JST）の沖合モデル値と海岸向きを使った参考順位です。現地の波サイズ・実測や入水のおすすめ、安全性を示すものではありません。独立調査は下の別欄です。</p>';
+ const lis=d.entries.map(e=>'<li class="ks-model-item"><h3>'+e.rank+'位 <a href="spots/'+esc(e.slug)+'/">'+esc(e.name)+'</a></h3>'+comparison(e,'home')+'</li>').join('');
+ return open+'<h2>'+label+'の関東 KSモデル参考ランキング BEST9'+date+notice+'<ol class="ks-model-list">'+lis+'</ol></div>';
 }
 function spotDay(d,s,label){
  const e=d.entries.find(x=>x.id===s.id);
@@ -230,7 +227,7 @@ function inject(file,id,body){
  const content=a+'<section class="ks-model" id="ks-model-'+id+'">'+style+sourceStamp()+body+'</section>'+b;
  fs.writeFileSync(file,html.slice(0,at)+content+html.slice(at));
 }
-const pages=[{id:'ranking',rel:'index.html',body:blockDay(model.today,'今日','ranking')+blockDay(model.tomorrow,'明日','ranking')}];
+const pages=[{id:'ranking',rel:'index.html',body:blockDay(model.today,'今日')+blockDay(model.tomorrow,'明日')}];
 for(const s of spots)pages.push({id:s.id,rel:'spots/'+s.slug+'/index.html',body:spotDay(model.today,s,'今日')+spotDay(model.tomorrow,s,'明日')});
 for(const p of pages)inject(path.join(arg.root,p.rel),p.id,p.body);
 fs.writeFileSync(path.join(arg.root,'data','model-ranking.json'),JSON.stringify(model,null,2)+'\n');

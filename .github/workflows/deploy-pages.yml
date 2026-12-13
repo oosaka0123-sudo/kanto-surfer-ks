@@ -183,7 +183,7 @@ jobs:
       - name: Insert validated morning and evening research
         run: node scripts/render_research_v2.cjs --root "$RUNNER_TEMP/site" --research-dir content/research --config config/representative-spots.json
 
-      - name: Render unranked KS model comparisons
+      - name: Render homepage reference ranks and spot model comparisons
         run: node scripts/render_model_rankings.cjs --root "$RUNNER_TEMP/site" --config config/representative-spots.json
 
       - name: Verify Pages artifact
@@ -291,8 +291,10 @@ jobs:
           test -f "$RUNNER_TEMP/site/styles.css"
           test "$(find "$RUNNER_TEMP/site/data" -maxdepth 1 -name '*.json' | wc -l)" -eq 11
           jq -e '.today.status == "model_reference" and (.today.entries | length) == 9 and .tomorrow.status == "model_reference" and (.tomorrow.entries | length) == 9' "$RUNNER_TEMP/site/data/model-ranking.json" >/dev/null
-          grep -q '9地点のモデル予報比較' "$RUNNER_TEMP/site/index.html"
-          ! grep -q 'KSモデル参考ランキング BEST9' "$RUNNER_TEMP/site/index.html"
+          test "$(grep -o 'KSモデル参考ランキング BEST9' "$RUNNER_TEMP/site/index.html" | wc -l)" -eq 2
+          grep -q '今日の関東 KSモデル参考ランキング BEST9' "$RUNNER_TEMP/site/index.html"
+          grep -q '明日の関東 KSモデル参考ランキング BEST9' "$RUNNER_TEMP/site/index.html"
+          test "$(grep -oE '<h3>[1-9]位 <a href="spots/' "$RUNNER_TEMP/site/index.html" | wc -l)" -eq 18
           # Ranking home must NOT inherit the default Kugenuma wave chart or 10-day table.
           ! grep -q 'id="forecast-title"' "$RUNNER_TEMP/site/index.html"
           ! grep -q 'id="daily-forecast"' "$RUNNER_TEMP/site/index.html"
@@ -306,7 +308,7 @@ jobs:
             grep -Eq 'data-ks-heading-icon="forecast"><path[^<]+/></svg></span><h2 id="forecast-title"' "$RUNNER_TEMP/site/spots/$place/index.html"
             grep -Eq 'data-ks-heading-icon="daily"><rect[^<]+/><path[^<]+/></svg></span><h2 id="daily-title"' "$RUNNER_TEMP/site/spots/$place/index.html"
             grep -q '朝9時の沖合モデル：波高' "$RUNNER_TEMP/site/spots/$place/index.html"
-            ! grep -q 'KSモデル参考 [0-9]位' "$RUNNER_TEMP/site/spots/$place/index.html"
+            ! grep -Eq 'KSモデル参考 [0-9]位|KSモデル参考ランキング BEST9|<h3>[1-9]位 ' "$RUNNER_TEMP/site/spots/$place/index.html"
           done
           test "$(find "$RUNNER_TEMP/site/spots" -mindepth 2 -maxdepth 2 -name 'index.html' | wc -l)" -eq 9
           for page in about contact privacy; do
