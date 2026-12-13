@@ -54,14 +54,20 @@ try{
   assert.ok(html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）'),'absolute dates on '+p.id);
   assert.ok(html.includes('<time datetime="'+gen+'">2026-11-27 07:20 JST</time>'),'JST generation time on '+p.id);
   const modelMarkup=html.slice(html.indexOf('<!-- KS-MODEL:'), html.indexOf('<!-- KS-MODEL:'+p.id+':END -->')).replace(/<style[^>]*>[\s\S]*?<\/style>/g,'');
-  assert.doesNotMatch(modelMarkup,/BEST9|参考ランキング|[1-9]位|試験推定|波サイズ予想|<ol/);
-  assert.match(modelMarkup,/順位・おすすめは付けていません/);
+  assert.doesNotMatch(modelMarkup,/試験推定|波サイズ予想/);
   assert.match(modelMarkup,/朝9時の沖合モデル：波高 [0-9.]+ m ／ 周期 [0-9.]+ 秒 ／ 風/);
   if(i===0){
-   assert.equal((modelMarkup.match(/<li class="ks-model-item">/g)||[]).length,18);
-   assert.deepEqual([...modelMarkup.matchAll(/<h3><a href="spots\/([^/]+)\/"/g)].map(m=>m[1]),[...spots,...spots].map(s=>s.slug));
+   assert.equal((modelMarkup.match(/KSモデル参考ランキング BEST9/g)||[]).length,2);
+   assert.equal((modelMarkup.match(/<ol class="ks-model-list">/g)||[]).length,2);
+   assert.match(modelMarkup,/Open-Meteo.*参考順位.*安全性を示すものではありません/);
+   assert.deepEqual([...modelMarkup.matchAll(/<h3>([1-9])位 <a href="spots\/([^/]+)\/"/g)].map(m=>[Number(m[1]),m[2]]),
+     [...ranking.today.entries,...ranking.tomorrow.entries].map(e=>[e.rank,e.slug]));
    assert.ok(html.indexOf('KS-MODEL:ranking:END')<html.indexOf('KS-RESEARCH:ranking:START'));
-  }else{assert.ok(html.includes('今日のモデル予報'));assert.ok(html.includes('明日のモデル予報'));}
+  }else{
+   assert.doesNotMatch(modelMarkup,/BEST9|参考ランキング|[1-9]位|<ol/);
+   assert.match(modelMarkup,/順位・おすすめは付けていません/);
+   assert.ok(html.includes('今日のモデル予報'));assert.ok(html.includes('明日のモデル予報'));
+  }
  }
  render();assert.deepEqual(snap(),before,'Idempotent rendering');
  // Verified editorial should replace only the articles, never ranks or forecast metadata.
@@ -112,6 +118,10 @@ try{
  const heldDirection=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
  assert.equal(heldDirection.today.status,'held');
  assert.equal(heldDirection.tomorrow.status,'model_reference');
+ const half=snap()[0];
+ assert.match(half,/今日の関東 波情報.*参考順位は保留です/);
+ assert.match(half,/明日の関東 KSモデル参考ランキング BEST9/);
+ assert.equal((half.match(/KSモデル参考ランキング BEST9/g)||[]).length,1);
  existing.hourly[0].model_wave_direction_deg=165;
  fs.writeFileSync(missingDirection,JSON.stringify(existing));
  // A missing or malformed numeric field must not silently become zero.
@@ -144,8 +154,8 @@ try{
  render();
  const held=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
  assert.equal(held.today.status,'held');assert.equal(held.tomorrow.status,'held');
- assert.ok(snap()[0].includes('比較を見送ります'));
+ assert.ok(snap()[0].includes('参考順位は保留です'));
  assert.ok(snap().every(html=>html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）')),'held dates remain visible');
  assert.ok(!snap()[0].includes('KSモデル参考ランキング BEST9'));
- console.log('PASS model: unranked same-hour public comparison, intact internal artifacts, baseline preservation, idempotence, held fallback');
+ console.log('PASS model: home-only today/tomorrow reference ranking, intact internal artifacts, baseline preservation, idempotence, held fallback');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
