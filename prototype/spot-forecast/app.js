@@ -15,10 +15,13 @@ document.addEventListener("click",event=>{
 });
 const root=document.querySelector("[data-forecast]");if(!root)return;
 const title=document.querySelector("#forecast-title"),panel=root.querySelector("#panel-forecast");
-const grid=root.querySelector("[data-grid]");
-const scroll=root.querySelector("[data-scroll]"),chartScroll=root.querySelector("[data-chart-scroll]"),chartInner=root.querySelector("[data-chart-inner]"),chart=root.querySelector("[data-chart]");
-const chartEmpty=root.querySelector("[data-chart-empty]"),state=root.querySelector("[data-state]");
+const legacyRoot=root.querySelector(".ksg-legacy")||root;
+const grid=legacyRoot.querySelector("[data-grid]");
+const scroll=legacyRoot.querySelector("[data-scroll]"),chartScroll=legacyRoot.querySelector("[data-chart-scroll]"),chartInner=legacyRoot.querySelector("[data-chart-inner]"),chart=legacyRoot.querySelector("[data-chart]");
+const chartEmpty=legacyRoot.querySelector("[data-chart-empty]"),state=legacyRoot.querySelector("[data-state]");
 const compactTest=root.dataset.compactTest==="1";
+const unifiedRoot=root.querySelector("#ks-graphs");
+let unifiedAPI=null;
 let compactDay=0,compactSelected=null;
 const waveLabel=root.querySelector("[data-wave-label]"),notice=document.querySelector("[data-forecast-note]");
 const observationBox=root.querySelector("[data-observation]");
@@ -437,7 +440,44 @@ if(compactTest){
   });
 }
 
+
+// Display adapter only. Preserve the existing payload, field precedence and tide station.
+function renderUnifiedGraphs(){
+  const tideDays=Array.isArray(source.tide?.days)?source.tide.days:[];
+  const rows=Array.isArray(source.hourly)?source.hourly:[];
+  const arrowFor=direction=>{
+    const index=compass16.indexOf(String(direction||""));
+    return index<0?null:(index*22.5)-180;
+  };
+  const days=Array.from({length:3},(_,offset)=>{
+    const date=dateKey(new Date(Date.now()+offset*86400000));
+    const tide=tideDays.find(d=>d.date===date);
+    const slots=rows.filter(s=>!s.placeholder&&slotDate(s)&&dateKey(slotDate(s))===date).map(s=>{
+      const direction=s.wind_direction_label??s.wind?.direction_label??"";
+      return {
+        hour:Number(getJst(slotDate(s)).hour),
+        wave_m:s.wave_height_m??s.model_wave_height_m??s.wave?.height_m??null,
+        period_s:s.period_s??s.swell?.period_s??null,
+        wind_ms:s.wind_speed_ms??s.wind?.speed_ms??null,
+        wind_direction:direction, wind_arrow:arrowFor(direction)===null?"":"↑", wind_arrow_deg:arrowFor(direction),
+        weather_icon:s.weather_label||s.weather?(compactWeather(s)==="?"?"":compactWeather(s)):"",
+        rain_mm:s.precipitation_1h_mm??null,
+        rain_pct:s.precipitation_probability_pct??null,
+        temp_c:s.temperature_c??null
+      };
+    });
+    return {date,slots,tide_hourly_cm:tide?.hourly_cm??[],high:tide?.high??[],low:tide?.low??[],
+      tide_cycle:tideCycleForDate(date),
+      tide_source:source.tide?.station?"気象庁・"+source.tide.station+" 天文潮位（実測でない）／潮回りは目安":"",
+      wave_source:rows.length?"Open-Meteoモデル（実際のブレイクサイズではない）":"",
+      data_state:slots.length?connectionLabel():"予報データ未取得"};
+  });
+  if(unifiedAPI)unifiedAPI.update({days});
+  else unifiedAPI=window.KSGraphs.mount(unifiedRoot,{days});
+}
+
 function renderGrid(){
+  if(unifiedRoot&&window.KSGraphs){renderUnifiedGraphs();return;}
   if(compactTest){renderCompactGrid();return;}
   const slots=getSlots(),nowIndex=currentIndex(slots);grid.style.setProperty("--columns",slots.length);grid.replaceChildren();
   const waveName=source.wave_metric_label||"モデル波高";
@@ -544,7 +584,7 @@ function renderKugenumaAdvice(){
   const dir=calm.dir?"（"+calm.dir+"）":"";
   box.textContent="今日の残り時間帯のモデル波高は"+min.toFixed(1)+"〜"+max.toFixed(1)+"m。風が比較的弱い予報は"+String(calm.hour).padStart(2,"0")+":00ごろ、"+calm.speed.toFixed(1)+"m/s"+dir+"です。波の割れ方や混雑はライブカメラと現地で確認してください。";
 }
-function selectMode(){title.textContent="波・風";renderGrid()}
+function selectMode(){title.textContent="波・風";if(unifiedRoot&&!window.KSGraphs){unifiedRoot.hidden=true;const legacy=root.querySelector(".ksg-legacy");if(legacy)legacy.hidden=false;if(notice)notice.hidden=false;}renderGrid()}
 panel.setAttribute("aria-busy","true");
 selectMode();
 state.textContent="読み込み中";
@@ -557,7 +597,8 @@ loadSource().then(data=>{
   panel.setAttribute("aria-busy","false");
   selectMode();renderDaily();renderKugenumaAdvice();
   // Keep the pulsing current-time marker aligned to the clock without a page reload.
-  if(compactTest)setInterval(()=>{
+  if(unifiedRoot&&unifiedAPI)setInterval(renderUnifiedGraphs,60000);
+  else if(compactTest)setInterval(()=>{
     if(compactDay!==0)return;
     const slots=compactSlots();
     if(!slots.length)return;
