@@ -23,6 +23,8 @@ resetDirectory($outputDir, $root);
 ensureDirectory($outputDir . '/data');
 copyRequired($root . '/prototype/spot-forecast/app.js', $outputDir . '/app.js');
 copyRequired($root . '/prototype/spot-forecast/styles.css', $outputDir . '/styles.css');
+copyRequired($root . '/prototype/spot-forecast/ks-graphs.css', $outputDir . '/ks-graphs.css');
+copyRequired($root . '/prototype/spot-forecast/ks-graphs.js', $outputDir . '/ks-graphs.js');
 foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg', 'page-share.css', 'page-share.js'] as $asset) {
     copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
 }
@@ -317,6 +319,10 @@ function buildForecastPage(
         ($yuigahamaPilot ? buildYuigahamaBottom($context) : ($ibarakiPilot ? buildIbarakiBottom($activeSpot, $context) : ($chibaPilot ? buildChibaBottom($activeSpot, $context) : '')));
     if ($spotPilot) $context = '';
     $compactAttrs = $spotPilot ? ' data-compact-test="1"' : '';
+    // All nine spot pages use the shared graph after the Kugenuma pilot.
+    $unifiedGraphs = $spotPilot;
+    $unifiedMarkup = $unifiedGraphs ? file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/ks-graphs.html') : '';
+    $unifiedAssets = $unifiedGraphs ? '<link rel="stylesheet" href="' . h($assetPrefix) . 'ks-graphs.css?v=' . substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/ks-graphs.css'), 0, 12) . '"><script defer src="' . h($assetPrefix) . 'ks-graphs.js?v=' . substr(hash_file('sha256', dirname(__DIR__) . '/prototype/spot-forecast/ks-graphs.js'), 0, 12) . '"></script>' : '';
     $compactDays = $spotPilot ? '<nav class="compact-days" aria-label="日付切替"><button type="button" data-compact-day="0" class="is-active" aria-pressed="true">今日</button><button type="button" data-compact-day="1" aria-pressed="false">明日</button><button type="button" data-compact-day="2" aria-pressed="false">明後日</button></nav>' : '';
     $compactExtras = $spotPilot ? '<div class="compact-extras" data-compact-extras>
   <section class="compact-extra-panel compact-tide-rain-panel" aria-labelledby="kugenuma-tide-rain-title">
@@ -375,6 +381,7 @@ function buildForecastPage(
   <meta property="og:url" content="' . h($canonicalUrl) . '">
   <meta property="og:locale" content="ja_JP">
   <link rel="stylesheet" href="' . h($assetPrefix) . 'styles.css?v=' . h($styleVersion) . '">
+  ' . $unifiedAssets . '
   <script defer src="' . h($assetPrefix) . 'app.js?v=' . h($appVersion) . '"></script>
   ' . menuGuideBadgeStyles() . '
   ' . ($homePage ? '' : '<style id="ks-guide-entry-neon">' . file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/guide-entry.css') . '</style>') . '
@@ -399,16 +406,16 @@ function buildForecastPage(
       <p class="current-spot">SPOT <strong data-spot-name>' . h($name) . '</strong></p>
       <div class="section-title"><span class="section-number">' . ($spotPilot ? '03' : '04') . '</span><span class="section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" data-ks-heading-icon="forecast"><path d="M2 7c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2M2 12c2.3 0 2.3-2 4.7-2s2.3 2 4.6 2 2.4-2 4.7-2"/></svg></span><h2 id="forecast-title">波・風</h2></div>
       <div class="forecast-shell" data-forecast' . $compactAttrs . ' data-data-base="' . h($dataBase) . '" data-default-spot="' . h($id) . '">
-        <div class="forecast-panel" id="panel-forecast" aria-labelledby="forecast-title">' . $compactDays . '
+        <div class="forecast-panel" id="panel-forecast" aria-labelledby="forecast-title">' . $unifiedMarkup . ($unifiedGraphs ? '<div class="ksg-legacy" hidden>' : '') . $compactDays . '
           <div class="forecast-legend" aria-label="グラフ凡例"><span><i class="legend-wave"></i><span data-wave-label>モデル波高(m)</span></span><span><i class="legend-wind"></i>風(m/s)</span><span class="data-state" data-state>読み込み中</span></div>
           <div class="chart-wrap" aria-label="モデル波高と風速の推移"><div class="chart-scroll" data-chart-scroll><div class="chart-inner" data-chart-inner><svg class="forecast-chart" viewBox="0 0 800 240" preserveAspectRatio="none" data-chart aria-hidden="true"></svg></div></div><p class="chart-empty" data-chart-empty>予報データ未接続</p></div>
           <div class="scroll-hint" aria-hidden="true">← 横にスワイプ →</div>
           <div class="forecast-scroll" tabindex="0" aria-label="予報表。左右にスクロールできます" data-scroll><div class="forecast-grid" data-grid></div></div>
-          ' . $compactExtras . '
+          ' . $compactExtras . ($unifiedGraphs ? '</div>' : '') . '
           <aside class="verified-observation" data-observation hidden aria-live="polite"></aside>
         </div>
       </div>
-      <p class="forecast-note" id="forecast-note" data-forecast-note>Open-Meteoの海洋モデル波高です。実際のブレイクサイズを直接示す値ではありません。</p>
+      <p class="forecast-note" id="forecast-note" data-forecast-note' . ($unifiedGraphs ? ' hidden' : '') . '>Open-Meteoの海洋モデル波高です。実際のブレイクサイズを直接示す値ではありません。</p>
     </section>
     ' . ($showDaily ? buildDailySection($name, $spotPilot ? '04' : '05') : '')
       . ($kugenumaPilot ? buildKugenumaWindy() : ($yuigahamaPilot ? buildYuigahamaWindy() : ($ibarakiPilot ? buildIbarakiWindy($activeSpot) : ($chibaPilot ? buildChibaWindy($activeSpot) : ''))))

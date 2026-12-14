@@ -1,0 +1,13 @@
+<section class="ksg" id="ks-graphs" aria-label="時間別波・風・潮位・降水予報">
+ <nav class="ksg-tabs" aria-label="日付切替"><button type="button" data-day="0">今日</button><button type="button" data-day="1">明日</button><button type="button" data-day="2">明後日</button></nav>
+ <div class="ksg-legend"><span><i style="background:var(--wave)"></i>波高(m)</span><span><i class="ksg-wind-line" style="background:var(--wind)"></i>風(m/s)</span><span class="ksg-state" data-state>予報データ未取得</span></div>
+ <div class="ksg-pair"><svg class="ksg-axis" data-wave-axis aria-hidden="true"></svg><div class="ksg-scroll" data-scroll tabindex="0" aria-label="波・風グラフ"><svg data-wave role="img" aria-label="波高0〜3m、風速0〜15m/s。上限超過は赤"></svg></div></div>
+ <div class="ksg-hint">← 横にスワイプ →</div>
+ <div class="ksg-pair"><div class="ksg-table-labels" data-wave-labels></div><div class="ksg-scroll" data-scroll tabindex="0" aria-label="時間別の波・風表"><div class="ksg-table-data" data-wave-table></div></div></div>
+ <div class="ksg-tide-section">
+ <div class="ksg-legend"><span>潮位<i class="line" style="background:var(--tide)"></i></span><span>降水量<i style="background:var(--rain)"></i></span><span class="ksg-state" data-rain-state></span></div>
+ <div class="ksg-pair"><svg class="ksg-axis" data-tide-axis aria-hidden="true"></svg><div class="ksg-scroll" data-scroll tabindex="0" aria-label="潮位・降水グラフ"><svg data-tide role="img" aria-label="潮位cmと降水量mmは独立スケール"></svg></div></div>
+ <div class="ksg-pair"><div class="ksg-table-labels" data-tide-labels></div><div class="ksg-scroll" data-scroll tabindex="0" aria-label="潮位・降水の時間別表"><div class="ksg-table-data" data-tide-table></div></div></div>
+ <div class="ksg-cycle" data-cycle></div><div class="ksg-events" data-events></div><div class="ksg-credit" data-credit></div>
+ </div>
+</section>
