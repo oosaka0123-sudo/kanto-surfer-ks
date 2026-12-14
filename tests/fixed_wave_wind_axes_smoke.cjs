@@ -1,0 +1,22 @@
+﻿const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const source=fs.readFileSync(require("node:path").join(__dirname,"../prototype/spot-forecast/app.js"),"utf8");
+const fn=source.slice(source.indexOf("function renderCompactChart("),source.indexOf("function compactSvgAdd("));
+const nodes=[];
+const chart={replaceChildren(){nodes.length=0},setAttribute(){},appendChild(e){nodes.push(e)}};
+const document={createElementNS(ns,tag){return {tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=String(v)},appendChild(e){this.children.push(e)}}}};
+const ctx={chart,document,numeric:v=>v==null?NaN:Number(v),chartEmpty:{},chartScroll:{clientWidth:320},chartInner:{style:{}},getColWidth:()=>40,getLabelWidth:()=>48,compactWeather:()=>"",compactDay:1,slotDate:()=>null};
+vm.createContext(ctx);vm.runInContext(fn,ctx);
+const render=(a,b)=>ctx.renderCompactChart(a.map((v,i)=>({wave_height_m:v,wind_speed_ms:b[i]})),1);
+render([0,1.5,3,3.8,null],[0,7.5,15,18.25,null]);
+const bars=()=>nodes.filter(n=>"data-wave-value" in n.attrs);
+assert.deepEqual(bars().map(n=>Number(n.attrs.height)),[0,71,142,142]);
+assert.equal(bars()[2].attrs.fill,"#0b8ca3");
+assert.equal(bars()[3].attrs.fill,"#EF4444");
+assert.equal(bars()[3].children[0].textContent,"3.8 m");
+assert(nodes.some(n=>n.attrs["data-wind-value"]==="18.25"&&n.attrs.fill==="#EF4444"&&n.attrs.cy==="42"));
+assert(nodes.some(n=>n.tag==="text"&&n.textContent==="3.0"));
+assert(nodes.some(n=>n.tag==="text"&&n.textContent==="15"));
+render([0.3,1.5],[2,7.5]);assert.equal(Number(bars()[1].attrs.height),71);
+assert(nodes.some(n=>n.tag==="circle"&&n.attrs.cy==="113"));
+console.log("PASS fixed wave/wind axes, overflow colors, raw values and cross-day consistency");
+
