@@ -15,3 +15,22 @@
 既存PRなどの正確なコミットに対し、同じ引数に `--ref <40文字のSHA>` を付ければ読み取りだけで保存済みのバイト一致を確認できる。書き込みを伴う経路には `gh` の認証済み環境が必要で、新しいSecretsや有料APIは不要。ツール権限のない環境では成功扱いにせず、候補JSONを引き継ぐ。
 
 検査: `node tests/editorial_slot_writer_smoke.cjs`。JSON仕様は [独立調査v2](daily-research-v2.md) と [モデル解説v3](model-editorial-v3.md)。
+
+## 独立調査の保存と中断時の再開
+
+既存の朝7:30（当日）と夕19:30（翌日）は日本時間のまま。GPTタスク側に実行環境とGitHub接続が必要。このリポジトリ自体はタスク履歴やメールを取得しない。
+
+- 先に元タスクの結果と対象日を確認する。通知メールに全文があればその内容を使い、途中で切れていれば元結果の全文を使う。再検索せず、断片・未実行・取得不能から記事や held を作らない。調査済みで掲載可能な地点がゼロなら9地点の不足理由付き held、一部なら partial とする。どちらも順位は空。全9地点の独立した根拠がそろい既存基準で比較できる時だけ published。
+- 完全な v2 JSON を保持し、朝は下記、夕は morning を evening に置き換える。入力を失わないよう保存確認まで原稿を保持する。公開側は main のみ読むため、ドラフトPR作成後も個別承認・CI・マージ・本番10ページの確認が必要。
+
+```sh
+node scripts/check_editorial_slot.cjs --slot morning --research "$V2_JSON" --open-pr yes
+```
+
+一時的な読み取り障害は最大2回再試行する。書き込み応答が途切れたら、まず対象ブランチと既存PRを確認。PRがあればそれを使用する。専用ブランチが未変更の main を指すだけなら、同じ対象日の間に元の入力で再実行できる。既存コミットがあれば以下で再取得して照合する。SHA は40桁のコミットIDを指定する。
+
+```sh
+node scripts/check_editorial_slot.cjs --slot morning --research "$V2_JSON" --resume "$SHA"
+```
+
+readback_verified の後、PRがない場合だけ同じコマンドに --open-pr yes を付ける。automation/editorial/{slot}-{date} または dot/recover-kanto-held-{slot}-{date} の1コミットで該当JSONだけを追加した場合に限り、既存SHAで下書きPRを作る。日付は保存済み原稿の generated_at から検証し、過去分を今日に振り替えない。内容の差異、複数ブランチ、既存PRや main との重複は手動確認する。過去分は履歴として残り、期限後に記事として掲載しない。

@@ -15,7 +15,7 @@ function args(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i], v = argv[i + 1];
-    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
+    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr|resume)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
     out[k] = v;
   }
   return out;
@@ -26,7 +26,17 @@ function execute(bin, argv, input) {
   return p.stdout;
 }
 function gh(argv, body) {
-  return JSON.parse(execute('gh', argv, body && JSON.stringify(body)));
+  const read = !body || (argv[1] === 'graphql' && body.query.startsWith('query'));
+  return retryRead(() => JSON.parse(execute('gh', argv, body && JSON.stringify(body))), read);
+}
+function retryRead(run, read = true) {
+  for (let attempt = 0; ; attempt++) {
+    try { return run(); }
+    catch (error) {
+      if (!read || attempt >= 2 || !/ETIMEDOUT|ECONNRESET|timeout|unexpected EOF|HTTP 50[0234]/i.test(error.message)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 * 2 ** attempt);
+    }
+  }
 }
 function getContent(target, ref, ghCall = gh) {
   return ghCall(['api', 'repos/' + repo + '/contents/' + target + '?ref=' + ref]);
@@ -36,7 +46,7 @@ function checkBytes(res, bytes, target) {
     Buffer.from(res.content, 'base64').equals(bytes), 'GitHub readback differs: ' + target);
   return res.sha;
 }
-function openPR(slot, date, changes, ghCall = gh, now = Date.now) {
+function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume) {
   const prefix = 'repos/' + repo;
   const main = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
   assert(/^[a-f0-9]{40}$/.test(main), 'Invalid main commit');
@@ -45,12 +55,31 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now) {
   for (const x of changes) {
     assert(!tree.tree.some(f => f.path === x.path), 'Existing main input; never overwrite: ' + x.path);
   }
-  assert(jstDate(now() + (slot === 'evening' ? 86400000 : 0)) === date, 'JST date changed during validation');
-  const branch = 'automation/editorial/' + slot + '-' + date;
-  const refs = ghCall(['api', prefix + '/git/matching-refs/heads/' + branch]);
-  if (refs.some(x => x.ref === 'refs/heads/' + branch)) {
-    throw Error('Slot branch already exists; inspect existing PR or incomplete operation instead of duplicating: ' + branch);
+  const current = () => jstDate(now() + (slot === 'evening' ? 86400000 : 0));
+  assert(resume ? date <= current() : date === current(), 'JST date changed during validation');
+  const primary = 'automation/editorial/' + slot + '-' + date;
+  const candidates = [primary];
+  if (changes.some(x => x.path.startsWith('content/research/'))) {
+    candidates.push('dot/recover-kanto-held-' + slot + '-' + date);
   }
+  const existing = [];
+  for (const name of candidates) {
+    const refs = ghCall(['api', prefix + '/git/matching-refs/heads/' + name]);
+    const hit = refs.find(x => x.ref === 'refs/heads/' + name);
+    if (hit) existing.push({ name, sha: hit.object?.sha });
+  }
+  assert(existing.length <= 1, 'Multiple slot branches; inspect manually');
+  const branch = existing[0]?.name || primary;
+  // A lost ref creation response can leave a branch pointing to unchanged main.
+  const empty = branch === primary && existing[0]?.sha === main &&
+    changes.length === 1 && changes[0].path === 'content/research/' + slot + '/' + date + '.json';
+  if (resume) {
+    assert(existing[0]?.sha === resume && changes.length === 1 &&
+      changes[0].path === 'content/research/' + slot + '/' + date + '.json', 'Unexpected recovery branch or input');
+    const diff = ghCall(['api', prefix + '/compare/' + main + '...' + resume]);
+    assert(diff.ahead_by === 1 && diff.files?.length === 1 && diff.files[0].status === 'added' &&
+      diff.files[0].filename === changes[0].path, 'Recovery must only add this research file');
+  } else assert(empty || !existing.length, 'Slot branch already exists; inspect before resuming: ' + branch);
   const open = ghCall(['api', 'graphql', '--input', '-'], {
     query: 'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { pullRequests(states: OPEN, baseRefName: "main", first: 30) { pageInfo { hasNextPage } nodes { number files(first: 50) { pageInfo { hasNextPage } nodes { path } } } } } }',
     variables: { owner: 'oosaka0123-sudo', repo: 'kanto-surfer-ks' },
@@ -62,29 +91,49 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now) {
   }
   const before = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
   assert(before === main, 'Main changed during preflight, rerun from scratch');
-  const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
-  assert(ref.object.sha === main, 'Unexpected staging branch head');
-  const g = ghCall(['api', 'graphql', '--input', '-'], {
-    query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
-    variables: { input: {
-      branch: { repositoryNameWithOwner: repo, branchName: branch }, expectedHeadOid: main,
-      message: { headline: 'Stage ' + date + ' ' + slot + ' Kanto inputs' },
-      fileChanges: { additions: changes.map(x => ({ path: x.path, contents: x.bytes.toString('base64') })) },
-    } },
-  });
-  const commit = g?.data?.createCommitOnBranch?.commit?.oid;
-  assert(/^[a-f0-9]{40}$/.test(commit), 'Missing commit SHA; inspect staging branch before retrying');
+  const prior = () => ghCall(['api', prefix + '/pulls?state=all&head=oosaka0123-sudo:' + encodeURIComponent(branch)]);
+  assert(prior().length === 0, 'Slot PR already exists or closed');
+  let commit = resume;
+  if (!resume) {
+    assert(current() === date, 'JST date changed before write');
+    if (!empty) {
+      const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
+      assert(ref.object.sha === main, 'Unexpected staging branch head');
+    }
+    const g = ghCall(['api', 'graphql', '--input', '-'], {
+      query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
+      variables: { input: {
+        branch: { repositoryNameWithOwner: repo, branchName: branch }, expectedHeadOid: main,
+        message: { headline: 'Stage ' + date + ' ' + slot + ' Kanto inputs' },
+        fileChanges: { additions: changes.map(x => ({ path: x.path, contents: x.bytes.toString('base64') })) },
+      } },
+    });
+    commit = g?.data?.createCommitOnBranch?.commit?.oid;
+    assert(/^[a-f0-9]{40}$/.test(commit), 'Missing commit SHA; inspect staging branch before retrying');
+  }
   const receipts = changes.map(x => ({
     path: x.path, status: x.status, sha256: x.sha256, commit, blob: checkBytes(getContent(x.path, commit, ghCall), x.bytes, x.path),
   }));
   const stagedKinds = receipts.map(x => '- ' + x.path + ' (' + x.status + ')').join('\n');
-  const pr = ghCall(['api', prefix + '/pulls', '--input', '-'], {
+  const head = ghCall(['api', prefix + '/git/ref/heads/' + branch]);
+  assert(head.object.sha === commit, 'Staging branch moved');
+  assert(ghCall(['api', prefix + '/git/ref/heads/main']).object.sha === main, 'Main changed before PR');
+  const payload = {
     title: 'Stage Kanto editorial ' + slot + ' / ' + date,
     head: branch, base: 'main', draft: true,
     body: '## 変更内容\n' + stagedKinds
       + '\n\n## テスト結果\nSlot validator and exact GitHub readback passed. '
       + commit + '\n\n## 未確認の点\nCI and production are not yet verified. No merge or deployment performed.',
-  });
+  };
+  let pr;
+  try { pr = ghCall(['api', prefix + '/pulls', '--input', '-'], payload); }
+  catch (error) {
+    // A lost POST response is not permission to POST twice.
+    const matches = prior().filter(p => p.state === 'open' && p.base.ref === 'main' && p.head.sha === commit);
+    if (matches.length !== 1) throw error;
+    [pr] = matches;
+  }
+  assert(pr.head.sha === commit && pr.draft === true, 'PR head or draft state changed');
   assert(Number.isInteger(pr.number) && typeof pr.html_url === 'string', 'Missing PR receipt; inspect the slot branch');
   return { status: 'draft_pr_readback_verified', slot, date, pr: pr.html_url, receipts };
 }
@@ -97,7 +146,13 @@ function check(argv) {
   if (a['--ref']) assert(/^[a-f0-9]{40}$/.test(a['--ref']), '--ref is an exact GitHub commit SHA');
   // --now is useful for local fixtures only. Production readback always binds to current JST.
   assert(!(a['--ref'] && a['--now']), 'Readback must use real current JST');
-  const now = a['--now'] ? Date.parse(a['--now']) : Date.now();
+  const resume = a['--resume'];
+  if (resume) assert(/^[a-f0-9]{40}$/.test(resume) && a['--research'] && !a['--editorial'] &&
+    !a['--ref'] && !a['--now'], 'Resume needs an exact research commit only');
+  const candidate = resume && fs.readFileSync(a['--research']);
+  const now = resume ? Date.parse(JSON.parse(candidate).generated_at) :
+    a['--now'] ? Date.parse(a['--now']) : Date.now();
+  assert(!resume || now <= Date.now(), 'Future recovery candidate');
   assert(Number.isFinite(now), 'Invalid time');
   const date = jstDate(now + (slot === 'evening' ? 86400000 : 0));
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'kanto-slot-check-'));
@@ -119,7 +174,7 @@ function check(argv) {
     const receipts = [], changes = [];
     for (const [flag, kind, script, rendererFlag] of inputs) {
       if (!a[flag]) continue;
-      const bytes = fs.readFileSync(a[flag]), doc = JSON.parse(bytes.toString('utf8'));
+      const bytes = candidate || fs.readFileSync(a[flag]), doc = JSON.parse(bytes.toString('utf8'));
       assert(doc.slot === slot && doc.date === date, kind + ': expected ' + slot + '/' + date);
       const base = path.join(stage, kind), f = path.join(base, slot, date + '.json');
       fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -140,14 +195,15 @@ function check(argv) {
       }
       const target = 'content/' + kind + '/' + slot + '/' + date + '.json';
       const receipt = { path: target, sha256: hash(bytes), status: doc.status };
-      if (a['--ref']) {
-        receipt.commit = a['--ref'];
-        receipt.blob = checkBytes(getContent(target, a['--ref']), bytes, target);
+      const verify = a['--ref'] || (resume && !a['--open-pr'] ? resume : undefined);
+      if (verify) {
+        receipt.commit = verify;
+        receipt.blob = checkBytes(getContent(target, verify), bytes, target);
       }
       receipts.push(receipt);
       changes.push({ ...receipt, bytes });
     }
-    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes) : { status: a['--ref'] ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
+    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes, gh, Date.now, resume) : { status: (a['--ref'] || resume) ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
   }
@@ -156,4 +212,4 @@ if (require.main === module) {
   try { check(process.argv.slice(2)); }
   catch (e) { console.error('BLOCKED: ' + e.message); process.exitCode = 1; }
 }
-module.exports = { openPR };
+module.exports = { openPR, retryRead };
