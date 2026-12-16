@@ -34,3 +34,19 @@ node scripts/check_editorial_slot.cjs --slot morning --research "$V2_JSON" --res
 ```
 
 readback_verified の後、PRがない場合だけ同じコマンドに --open-pr yes を付ける。automation/editorial/{slot}-{date} または dot/recover-kanto-held-{slot}-{date} の1コミットで該当JSONだけを追加した場合に限り、既存SHAで下書きPRを作る。日付は保存済み原稿の generated_at から検証し、過去分を今日に振り替えない。内容の差異、複数ブランチ、既存PRや main との重複は手動確認する。過去分は履歴として残り、期限後に記事として掲載しない。
+
+## 復旧ブランチからの引き継ぎ
+
+既存の朝夕タスクで原稿を保存したら、終了前に必ず保存先を読み直す。独立記事だけの保存ブランチが既にある場合は、正本 main の作業ディレクトリで次を使う。BRANCH は automation/editorial/{slot}-{date} または dot/recover-kanto-held-{slot}-{date}、SHA は保存時に返された40桁のコミットID。既存の gh 認証を利用する。
+
+```sh
+node scripts/research_handoff.cjs "$BRANCH" "$SHA" --open-pr
+```
+
+候補ブランチをチェックアウトせず、対象日、枠、v2、バイト一致、変更範囲、既存PRを検証する。main と同一なら already_merged、同じPRがあれば awaiting_review で終了する。--open-pr を省略すると読み取り専用になり、未提出なら needs_pr と終了コード 2 を返す。複数候補、内容の競合、取り下げ済みのPRは人が確認する。再実行時は同じSHAを使う。新規PRは下書きで、CIと個別承認を経る。
+
+## 既存の見回りと連携
+
+本番監視で取得済みのトップと9地点について、正本を一時ディレクトリに描画して KS-RESEARCH 区間を照合する。10ページ一致でも、保存すべきファイルがない場合は別に報告する。前夜分は対象日当日、朝枠は当日正午から、夕枠は実行日23時から確認する。これは既存配信の再試行を待つ監視上の猶予で、GPTの実行時刻は変更しない。held の理由や partial の出典も照合する。
+
+research-input を検知したら、該当日の既存PRと上記2種類のブランチを先に確認する。保存済みなら上の手順で引き継ぐ。候補がなければ元タスク結果を確認し、全文を取得できない時は未確認として報告する。research-html は保存状況と公開側の実行履歴を別々に確認する。監視自体はメール・GPTタスクの取得、PR作成、マージ、配信を行わない。
