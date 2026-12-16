@@ -52,3 +52,6 @@ Safely build and maintain the Kanto Surfer KS wave-information project while kee
 - 障害が発生した場合も、安全に進められる他の作業を継続する。
 - 承認待ちのPRは一覧にまとめて報告する。
 - 同一タスクの重複作業は禁止する。
+
+## 関東の独立調査記事に限る保存確認
+- 朝夕の独立調査を保存するタスクと、見回りで独立記事の欠落が報告されたときは、作業前に既存PR・保存ブランチと `docs/editorial-slot-handoff.md` を確認する。復旧ブランチに保存済みの単独原稿は、正本の `scripts/research_handoff.cjs` で保存SHAを照合し、PR作成まで許可されたタスクでは `--open-pr` で既存作業を引き継ぐ。二重投稿、未実施の調査を held とすること、承認なしのマージは禁止。モデル記事・予報値には適用しない。

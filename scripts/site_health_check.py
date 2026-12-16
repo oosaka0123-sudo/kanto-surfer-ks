@@ -9,6 +9,7 @@ workflow uses to open, update or close one GitHub Issue. See docs/auto-repair/.
 What it checks (all public, so the report is safe for a public repository):
   - each page returns 200 with HTML, a non-empty <title> and no PHP error text
   - the page's own CSS and JS files (same host) return 200
+  - independent research HTML matches the local v2 renderer on all ten routes
   - data/index.json parses, is fresh enough, and every spot file it lists parses
     and has enough hourly rows
 
@@ -26,7 +27,9 @@ import datetime as dt
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -81,6 +84,7 @@ class Config:
     retry_delay_seconds: float
     issue_title: str
     issue_label: str
+    check_independent_research: bool = False
     host: str = field(init=False)
 
     def __post_init__(self) -> None:
@@ -100,6 +104,7 @@ def load_config(path: str, root: Path | None = None) -> Config:
     seen: set[str] = set()
     pages = [p for p in pages if not (p in seen or seen.add(p))]
     cfg = Config(
+        check_independent_research=raw.get("site_id") == "kanto",
         site_name=raw["site_name"],
         base_url=raw["base_url"],
         pages=pages,
@@ -265,17 +270,96 @@ def check_data(cfg: Config, fetch: Fetch, now: dt.datetime) -> list[Problem]:
     return problems
 
 
+def research_due(now: dt.datetime) -> list[tuple[str, str]]:
+    # Allow the existing publisher's retries through 11:15 and 22:15 JST.
+    local = now.astimezone(JST)
+    today = local.date()
+    due = [("evening", today.isoformat())]
+    if local.hour >= 12:
+        due.append(("morning", today.isoformat()))
+    if local.hour >= 23:
+        due.append(("evening", (today + dt.timedelta(days=1)).isoformat()))
+    return due
+
+
+def research_pages(root: Path, now: dt.datetime) -> dict[str, bytes]:
+    """Render only independent article blocks, never modify the checkout or live HTML."""
+    config = root / "config/representative-spots.json"
+    spots = json.loads(config.read_text(encoding="utf-8"))["spots"]
+    paths = {"": "ranking", **{f"spots/{s['slug']}/": s["id"] for s in spots}}
+    if len(paths) != 10 or not all(re.fullmatch(r"spots/[a-z0-9-]+/", p) for p in paths if p):
+        raise ValueError("Invalid research routes")
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel in paths:
+            page = Path(tmp) / rel / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text('<main><section class="forecast-section" data-forecast></section></main>', encoding="utf-8")
+        proc = subprocess.run(["node", str(root / "scripts/render_research_v2.cjs"),
+                               "--root", tmp, "--config", str(config),
+                               "--research-dir", str(root / "content/research"),
+                               "--now", now.isoformat()], check=True, timeout=30, capture_output=True)
+        print(proc.stdout.decode().strip())
+        blocks = {}
+        for rel, key in paths.items():
+            data = (Path(tmp) / rel / "index.html").read_bytes()
+            start = f"<!-- KS-RESEARCH:{key}:START -->".encode()
+            end = f"<!-- KS-RESEARCH:{key}:END -->".encode()
+            blocks[rel] = data[data.index(start):data.index(end) + len(end)]
+        return blocks
+
+
+def check_research(base: str, pages: dict[str, Response], now: dt.datetime,
+                   root: Path = Path(__file__).resolve().parents[1]) -> list[Problem]:
+    issues = []
+    for slot, date in research_due(now):
+        target = f"content/research/{slot}/{date}.json"
+        if not (root / target).is_file():
+            issues.append(Problem("research-input", base + "#" + slot + "-" + date,
+                                  f"main に {target} なし。既存PRと保存ブランチを確認。"
+                                  "docs/editorial-slot-handoff.md に従い全文を照合。未調査を held にしない。"))
+    try:
+        expected = research_pages(root, now)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return issues + [Problem("research-render", base, "独立記事の正本を検証できません")]
+    matched = 0
+    for rel, block in expected.items():
+        url = urljoin(base, rel)
+        response = pages.get(url)
+        if response is None:
+            issues.append(Problem("research-route", url, "独立記事の監視対象URLが設定にありません"))
+            continue
+        if response.status != 200:
+            continue  # HTTP failures are already reported by check_page.
+        body = response.body
+        if body.count(b"<!-- KS-RESEARCH:") != 2 or block not in body:
+            issues.append(Problem("research-html", url,
+                                  "独立調査欄が正本と不一致。対象日、本文、出典、保留理由と配信履歴を確認。"))
+        else:
+            matched += 1
+    summary = (f"{now.astimezone(JST):%Y-%m-%d %H:%M} JST independent research HTML "
+               f"matched {matched}/10, overdue inputs {sum(p.check == 'research-input' for p in issues)}")
+    # Keep offline test output distinct from the production check annotation.
+    print(("::notice title=Kanto research HTML::" if __name__ == "__main__" else "") + summary)
+    return issues
+
+
 # ---------------------------------------------------------------- run
 def run_once(cfg: Config, fetch: Fetch, now: dt.datetime) -> list[Problem]:
     problems: list[Problem] = []
     assets: list[str] = []
+    pages = {}
     for url in cfg.pages:
-        page_problems, page_assets = check_page(url, fetch(url), cfg.host)
+        response = fetch(url)
+        if url == cfg.base_url or url.startswith(cfg.base_url + "spots/"):
+            pages[url] = response
+        page_problems, page_assets = check_page(url, response, cfg.host)
         problems += page_problems
         assets += [a for a in page_assets if a not in assets]
     for url in assets:
         problems += check_asset(url, fetch(url))
     problems += check_data(cfg, fetch, now)
+    if cfg.check_independent_research:
+        problems += check_research(cfg.base_url, pages, now)
     return problems
 
 
