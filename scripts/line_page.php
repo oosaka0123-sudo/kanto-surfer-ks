@@ -3,14 +3,15 @@ declare(strict_types=1);
 
 function lineCommunityPage(array $spots): array
 {
-    $title = '関東のサーフィン仲間募集｜湘南・千葉のLINEオープンチャット｜関東サーファーKS';
-    $description = '関東でサーフィン仲間を探すなら、湘南・千葉北・千葉南のLINEオープンチャットへ。鵠沼や一宮、御宿など海に行くエリアから参加先を選べます。初心者向けの自己紹介例、現地集合や相乗りの注意点も紹介します。';
+    $title = '関東のサーフィン仲間募集｜湘南・千葉・茨城のLINEオープンチャット｜関東サーファーKS';
+    $description = '関東でサーフィン仲間を探すなら、湘南・千葉北・千葉南・茨城のLINEオープンチャットへ。鵠沼や一宮、御宿、大洗、鹿嶋など海に行くエリアから参加先を選べます。初心者向けの自己紹介例、現地集合や相乗りの注意点も紹介します。';
     $url = 'https://kanto.rss7.net/line/';
     $image = 'https://kanto.rss7.net/media/line-community.jpg';
     $regions = [
         '湘南' => ['SHONAN', 'kugenuma', '朝のひと波を一緒に楽しめる人を探すなら、よく入る海岸と時間帯を添えて。'],
         '千葉北' => ['CHIBA NORTH', 'katakai', '片貝から太東まで、どこで入るか迷ったら、風向きや混雑の様子を聞いてみよう。'],
         '千葉南' => ['CHIBA SOUTH', 'onjuku', '御宿や鴨川へ足を延ばす週末に。出発するエリアや現地集合の希望を伝えよう。'],
+        '茨城' => ['IBARAKI', 'oarai_onuki', '大洗や鹿嶋で一緒に海に入る仲間を募集。希望の海岸と集合時間、サーフィン歴を添えてみよう。'],
     ];
     $cards = '';
     foreach ($regions as $region => [$en, $photo, $intro]) {
@@ -54,7 +55,7 @@ function lineCommunityPage(array $spots): array
       <section class="lc-hero">
         <p class="lc-label">KANTO SURFER　/　LINE COMMUNITY</p>
         <h1>関東のサーフィン<br>仲間募集</h1>
-        <p>いつもの海で、次は誰かと。<br>湘南・千葉の仲間をLINEで探そう。</p>
+        <p>いつもの海で、次は誰かと。<br>湘南・千葉・茨城の仲間をLINEで探そう。</p>
         <a class="lc-join" href="#areas">エリアから選ぶ<span aria-hidden="true">↓</span></a>
       </section>
       <section id="areas">
@@ -62,7 +63,6 @@ function lineCommunityPage(array $spots): array
         <h2>よく行く海から選ぶ</h2>
         <p>地名を押すと波情報へ、緑のボタンを押すと各エリアのLINEオープンチャットへ移動します。</p>
         <div class="lc-grid">{$cards}</div>
-        <p class="lc-other">茨城へ行く方は、<a href="../spots/oarai-onuki/">大洗・大貫</a>と<a href="../spots/kashima-hirai/">鹿嶋・平井</a>の波情報もチェック。</p>
       </section>
       <section class="lc-start">
         <div><p class="lc-label">02　/　FIRST MESSAGE</p>

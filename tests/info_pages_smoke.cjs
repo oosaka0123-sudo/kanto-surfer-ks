@@ -79,4 +79,6 @@ const regional=['kugenuma','yuigahama','katakai','ichinomiya','taito','onjuku','
   .flatMap(slug=>invites(fs.readFileSync(path.join(root,'spots',slug,'index.html'),'utf8')));
 assert.equal(regional.length,7);
 assert.equal(new Set(regional).size,3);
-assert.deepEqual(invites(lineHtml),[...new Set(regional)]);
+const ibaraki='https://line.me/ti/g2/hptwSJx9a7hOVYlrPAUbRyRtBuweUiETloEUtg?utm_source=invitation&amp;utm_medium=link_copy&amp;utm_campaign=default';
+assert.deepEqual(invites(lineHtml),[...new Set(regional),ibaraki]);
+assert(lineHtml.includes('茨城のLINEを開く'));

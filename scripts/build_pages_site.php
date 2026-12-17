@@ -453,6 +453,7 @@ function regionalLineUrl(string $region): string
         '千葉北' => 'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ',
         '千葉南' => 'opn-JZttmCrSU_MvBRZiG4Ufdk7XJs4hzWmyKw',
         '湘南' => 'bVzRGR_zTjeAWidcpzeBUeCsmJ-I2MGb1SrQ_Q',
+        '茨城' => 'hptwSJx9a7hOVYlrPAUbRyRtBuweUiETloEUtg',
     };
     return 'https://line.me/ti/g2/' . $invite . '?utm_source=invitation&utm_medium=link_copy&utm_campaign=default';
 }
