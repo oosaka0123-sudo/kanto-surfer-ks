@@ -1,0 +1,48 @@
+.ks-info-page:has(.lc-page){padding-top:12px}
+.lc-page{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;--mint:#74efab;--pale:#c7dbe0}
+.lc-page nav{font-size:12px;color:var(--pale);padding:10px 0 18px}
+.lc-page nav a,.lc-page .lc-places a,.lc-page .lc-other a{text-decoration:underline;text-underline-offset:4px}
+.lc-page p,.lc-page blockquote{font-size:15px;line-height:1.9;color:var(--pale);margin:0}
+.lc-page .lc-label,.lc-coast small{color:var(--mint);font:700 11px/1.5 Arial,sans-serif;letter-spacing:.18em}
+.lc-hero{background:linear-gradient(90deg,#031c2aeb,rgba(3,28,42,.68) 35%,transparent 68%),url(../media/line-community.jpg) center/cover;border-radius:20px;padding:clamp(32px,5vw,62px)}
+.lc-hero h1{font:bold clamp(35px,4.5vw,56px)/1.26 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.02em;margin:16px 0;color:#fff9ed}
+.lc-hero p:not(.lc-label){color:white;line-height:1.75;font-size:16px}
+.lc-page .lc-join{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#42e78b;color:#032918;border-radius:9px;font-weight:700;font-size:15px;line-height:1.4;padding:12px 18px;text-decoration:none;min-height:48px}
+.lc-page .lc-join:hover{background:#94ffc3;color:#032918}
+.lc-join span{font:22px/1 Arial,sans-serif}
+.lc-hero .lc-join{width:fit-content;gap:30px;margin-top:26px}
+.lc-page section:not(.lc-hero){padding-top:46px;margin-top:42px;border-top:1px solid var(--line2);scroll-margin-top:72px}
+.lc-page #areas{border:0;margin-top:0}
+.lc-page h2{font-weight:700;margin:7px 0 12px;font-size:clamp(24px,3vw,32px)}
+.lc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:24px 0 16px}
+.lc-card{border-radius:15px;overflow:hidden;background:#103443;border:1px solid var(--line);display:flex;flex-direction:column}
+.lc-coast{position:relative;isolation:isolate;display:flex;align-items:end;min-height:145px;background:#082331}
+.lc-coast img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.lc-coast:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#021924e8);z-index:-1}
+.lc-page .lc-coast h3{margin:0;padding:20px;font-weight:700;font-size:27px;line-height:1.2;color:white}
+.lc-coast small{display:block;margin-top:5px}
+.lc-info{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1;gap:14px}
+.lc-info p,.lc-page .lc-other{font-size:14px}
+.lc-info .lc-join{margin-top:auto}
+.lc-start{display:grid;grid-template-columns:1fr 1.12fr;gap:36px;align-items:center}
+.lc-example{border-left:3px solid var(--mint);background:#103443;border-radius:0 12px 12px 0;padding:24px}
+.lc-example strong{color:var(--mint);font-size:13px}
+.lc-example blockquote{margin-top:8px;color:#fff}
+.lc-faq details{border-bottom:1px solid var(--line2)}
+.lc-faq summary{padding:21px 0;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:16px;list-style:none}
+.lc-faq summary::-webkit-details-marker{display:none}
+.lc-faq summary:after{content:"＋";color:var(--mint)}
+.lc-faq details[open] summary:after{content:"−"}
+.lc-faq details p{padding-bottom:20px}
+.lc-return{display:inline-block;margin-top:30px}
+@media(max-width:780px){
+ .lc-grid,.lc-start{grid-template-columns:1fr;gap:20px}
+ .lc-hero{padding:clamp(180px,50vw,260px) 20px 26px;background-image:linear-gradient(0deg,#021925 5%,#021925de 39%,transparent 74%),url(../media/line-community.jpg);background-position:80% top;background-size:cover,auto 72%;background-repeat:no-repeat;background-color:#021925}
+ .lc-hero .lc-label{font-size:10px;letter-spacing:.1em}
+ .lc-hero h1{font-size:clamp(26px,7.7vw,40px);margin:12px 0}
+ .lc-hero p:not(.lc-label){font-size:14px}
+ .lc-hero .lc-join{width:100%;margin-top:18px}
+ .lc-page section:not(.lc-hero){padding-top:32px}
+ .lc-page #areas{margin-top:0}
+ .lc-page .lc-join{font-size:14px}
+}
