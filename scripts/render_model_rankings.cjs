@@ -199,13 +199,27 @@ function comparison(e,key){
  const label='朝9時の沖合モデル：波高 '+round(e.model_wave_min_m,2)+' m ／ 周期 '+round(e.model_period_s,1)+' 秒 ／ 風 '+e.wind.label+' '+round(e.wind.speed,1)+' m/s';
  return '<p>'+esc(label)+'</p>'+reviewedProse(e,key)+(e.tide?'<p class="ks-model-info">'+esc(e.tide)+'。</p>':'');
 }
+function calendarDay(iso){
+ const [,m,d]=iso.split('-');
+ return Number(m)+'月'+Number(d)+'日（'+'日月火水木金土'[new Date(iso+'T00:00:00Z').getUTCDay()]+'）';
+}
+function rankingHeading(d,label){
+ const jst=model.generated_at && new Date(Date.parse(model.generated_at)+9*3600000).toISOString();
+ const stamp=jst?'<time datetime="'+esc(model.generated_at)+'">'+calendarDay(jst.slice(0,10))+' '+jst.slice(11,16)+' 更新</time>':'更新時刻を確認できません';
+ const title=d.status==='model_reference'
+  ?'<span title="'+label+'の関東 KSモデル参考ランキング BEST9">関東 波ランキング BEST9</span>'
+  :label+'の関東 波情報';
+ return '<h2 style="font:700 clamp(16px,4.8vw,22px)/1.5 system-ui,sans-serif;letter-spacing:0">'+title+
+  '<span style="display:block;font-size:clamp(12px,3.6vw,16px);margin-top:5px"><span style="background:var(--day-accent);color:#102f42;border-radius:3px;padding:1px 4px">予報対象</span> '+label+' <time datetime="'+d.date+'">'+calendarDay(d.date)+'</time> 朝9時</span>'+
+  '<span style="display:block;font-size:13px;margin-top:4px">'+stamp+'</span></h2>';
+}
 function blockDay(d,label){
  const open='<div class="ks-model-day" data-day="'+(label==='今日'?'today':'tomorrow')+'">';
- const date='（'+esc(d.date)+'）</h2>';
- if(d.status!=='model_reference')return open+'<h2>'+label+'の関東 波情報'+date+'<p>9地点の比較可能なモデル予報が揃わなかったため、参考順位は保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
+ const heading=rankingHeading(d,label);
+ if(d.status!=='model_reference')return open+heading+'<p>9地点の比較可能なモデル予報が揃わなかったため、参考順位は保留です。</p><p class="ks-model-info">不足：'+esc(d.missing.join('、'))+'</p></div>';
  const notice='<p class="ks-model-info">Open-Meteoの朝9時（JST）の沖合モデル値と海岸向きを使った参考順位です。現地の波サイズ・実測や入水のおすすめ、安全性を示すものではありません。独立調査は下の別欄です。</p>';
  const lis=d.entries.map(e=>'<li class="ks-model-item"><h3>'+e.rank+'位 <a href="spots/'+esc(e.slug)+'/">'+esc(e.name)+'</a></h3>'+comparison(e,'home')+'</li>').join('');
- return open+'<h2>'+label+'の関東 KSモデル参考ランキング BEST9'+date+notice+'<ol class="ks-model-list">'+lis+'</ol></div>';
+ return open+heading+notice+'<ol class="ks-model-list">'+lis+'</ol></div>';
 }
 function spotDay(d,s,label){
  const e=d.entries.find(x=>x.id===s.id);
@@ -224,7 +238,7 @@ function inject(file,id,body){
  const at=html.indexOf(editorial)>=0?html.indexOf(editorial):
    id==='ranking'?(html.includes('<!-- KS-HOME-REGION:START -->')?html.indexOf('<!-- KS-HOME-REGION:START -->'):html.indexOf('</main>')):html.indexOf('<section class="forecast-section"');
  if(at<0||(id!=='ranking'&&!html.includes('data-forecast'))||!html.includes('</main>'))throw Error('Unexpected page '+file);
- const content=a+'<section class="ks-model" id="ks-model-'+id+'">'+style+sourceStamp()+body+'</section>'+b;
+ const content=a+'<section class="ks-model" id="ks-model-'+id+'">'+style+(id==='ranking'?'':sourceStamp())+body+'</section>'+b;
  fs.writeFileSync(file,html.slice(0,at)+content+html.slice(at));
 }
 const pages=[{id:'ranking',rel:'index.html',body:blockDay(model.today,'今日')+blockDay(model.tomorrow,'明日')}];
