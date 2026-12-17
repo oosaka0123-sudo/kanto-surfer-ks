@@ -48,11 +48,17 @@ try{
   assert.equal(strip(html,p.id),p.id==='ranking'?homeOriginal:original);
   if(p.id==='ranking')assert.ok(!html.includes('data-forecast')&&!html.includes('daily-forecast'));
   assert.ok(html.includes('ks-model'));
-  assert.ok(html.includes('<div class="ks-model-day" data-day="today"><h2>今日') && html.includes('<div class="ks-model-day" data-day="tomorrow"><h2>明日'),'day colors on '+p.id);
+  if(p.id==='ranking'){
+   assert.equal(html.split('関東 波ランキング BEST9</span>').length,3);
+   assert.ok(html.includes('今日 <time datetime="'+today+'">11月27日（金）</time> 朝9時'));
+   assert.ok(html.includes('明日 <time datetime="'+tomorrow+'">11月28日（土）</time> 朝9時'));
+   assert.equal(html.split('11月27日（金） 07:20 更新').length,3);
+   assert.ok(!html.includes('予報データ生成：'));
+  }else assert.ok(html.includes('<div class="ks-model-day" data-day="today"><h2>今日') && html.includes('<div class="ks-model-day" data-day="tomorrow"><h2>明日'),'day colors on '+p.id);
   assert.ok(html.includes('--day-head:#075985')&&html.includes('--day-head:#9a3412'),'distinct palette on '+p.id);
 
-  assert.ok(html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）'),'absolute dates on '+p.id);
-  assert.ok(html.includes('<time datetime="'+gen+'">2026-11-27 07:20 JST</time>'),'JST generation time on '+p.id);
+  if(p.id!=='ranking')assert.ok(html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）'),'absolute dates on '+p.id);
+  if(p.id!=='ranking')assert.ok(html.includes('<time datetime="'+gen+'">2026-11-27 07:20 JST</time>'),'JST generation time on '+p.id);
   const modelMarkup=html.slice(html.indexOf('<!-- KS-MODEL:'), html.indexOf('<!-- KS-MODEL:'+p.id+':END -->')).replace(/<style[^>]*>[\s\S]*?<\/style>/g,'');
   assert.doesNotMatch(modelMarkup,/試験推定|波サイズ予想/);
   assert.match(modelMarkup,/朝9時の沖合モデル：波高 [0-9.]+ m ／ 周期 [0-9.]+ 秒 ／ 風/);
@@ -155,7 +161,7 @@ try{
  const held=JSON.parse(fs.readFileSync(path.join(site,'data/model-ranking.json'),'utf8'));
  assert.equal(held.today.status,'held');assert.equal(held.tomorrow.status,'held');
  assert.ok(snap()[0].includes('参考順位は保留です'));
- assert.ok(snap().every(html=>html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）')),'held dates remain visible');
+ assert.ok(snap().every((html,i)=>i===0?html.includes("11月27日（金）")&&html.includes("11月28日（土）"):html.includes('（'+today+'）')&&html.includes('（'+tomorrow+'）')),'held dates remain visible');
  assert.ok(!snap()[0].includes('KSモデル参考ランキング BEST9'));
  console.log('PASS model: home-only today/tomorrow reference ranking, intact internal artifacts, baseline preservation, idempotence, held fallback');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
