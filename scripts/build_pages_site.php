@@ -120,7 +120,10 @@ foreach ($spots as $spot) {
     );
 }
 
+require_once __DIR__ . '/line_page.php';
+copyRequired($root . '/media/line-community.jpg', $outputDir . '/media/line-community.jpg');
 $infoPages = require __DIR__ . '/info_pages.php';
+$infoPages['line'] = lineCommunityPage($spots);
 $infoPages['model'] = require __DIR__ . '/model_page.php';
 foreach (modelMediaAssets() as $name => $sha) {
     $source = $root . '/media/' . $name;
@@ -133,7 +136,7 @@ foreach ($infoPages as $slug => $page) {
     ensureDirectory($dir);
     atomicWrite(
         $dir . '/index.html',
-        buildInfoPage($spots, $slug, $page['title'], $page['description'], $page['heading'], $page['body'])
+        buildInfoPage($spots, $slug, $page['title'], $page['description'], $page['heading'], $page['body'], '../', false, $page['options'] ?? [])
     );
 }
 
@@ -444,42 +447,39 @@ function buildForecastPage(
     return $pageHtml;
 }
 
-function buildRegionalLineOpenchat(string $id, string $region): string
+function regionalLineUrl(string $region): string
 {
-    if ($region === '千葉北' && in_array($id, ['katakai', 'ichinomiya', 'taito'], true)) {
-        return buildChibaNorthLineOpenchat();
-    }
-    if ($region === '千葉南' && in_array($id, ['onjuku', 'kamogawa_maruki'], true)) {
-        return strtr(buildChibaNorthLineOpenchat(), [
-            '千葉北' => '千葉南',
-            'ks-chiba-north-line' => 'ks-chiba-south-line',
-            'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ' => 'opn-JZttmCrSU_MvBRZiG4Ufdk7XJs4hzWmyKw',
-        ]);
-    }
-    if ($region === '湘南' && in_array($id, ['kugenuma', 'yuigahama'], true)) {
-        return strtr(buildChibaNorthLineOpenchat(), [
-            '千葉北' => '湘南',
-            'ks-chiba-north-line' => 'ks-shonan-line',
-            'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ' => 'bVzRGR_zTjeAWidcpzeBUeCsmJ-I2MGb1SrQ_Q',
-        ]);
-    }
-    return '';
+    $invite = match ($region) {
+        '千葉北' => 'CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ',
+        '千葉南' => 'opn-JZttmCrSU_MvBRZiG4Ufdk7XJs4hzWmyKw',
+        '湘南' => 'bVzRGR_zTjeAWidcpzeBUeCsmJ-I2MGb1SrQ_Q',
+        '茨城' => 'hptwSJx9a7hOVYlrPAUbRyRtBuweUiETloEUtg',
+    };
+    return 'https://line.me/ti/g2/' . $invite . '?utm_source=invitation&utm_medium=link_copy&utm_campaign=default';
 }
 
-function buildChibaNorthLineOpenchat(): string
+function buildRegionalLineOpenchat(string $id, string $region): string
 {
-    return <<<'HTML'
-    <div class="ks-chiba-north-line-wrap">
+    $areas = [
+        '千葉北' => ['chiba-north', ['katakai', 'ichinomiya', 'taito']],
+        '千葉南' => ['chiba-south', ['onjuku', 'kamogawa_maruki']],
+        '湘南' => ['shonan', ['kugenuma', 'yuigahama']],
+    ];
+    if (!isset($areas[$region]) || !in_array($id, $areas[$region][1], true)) return '';
+    $area = $areas[$region][0];
+    $url = h(regionalLineUrl($region));
+    return <<<HTML
+    <div class="ks-{$area}-line-wrap">
       <style>
-        .ks-chiba-north-line-wrap{box-sizing:border-box;width:min(calc(100% - 36px),var(--max,1120px));margin:12px auto;display:flex;justify-content:center}
-        .ks-chiba-north-line-wrap .ks-chiba-north-line{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;padding:7px 13px;border:1px solid #32c76a;border-radius:8px;background:#087b39;color:#fff;text-decoration:none;font:700 13px/1.45 "Yu Gothic",sans-serif}
-        .ks-chiba-north-line svg{width:27px;height:27px;flex:none}
-        .ks-chiba-north-line:hover,.ks-chiba-north-line:focus-visible{background:#09672f;color:#fff}
-        .ks-chiba-north-line:focus-visible{outline:2px solid #fff;outline-offset:3px}
+        .ks-{$area}-line-wrap{box-sizing:border-box;width:min(calc(100% - 36px),var(--max,1120px));margin:12px auto;display:flex;justify-content:center}
+        .ks-{$area}-line-wrap .ks-{$area}-line{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;padding:7px 13px;border:1px solid #32c76a;border-radius:8px;background:#087b39;color:#fff;text-decoration:none;font:700 13px/1.45 "Yu Gothic",sans-serif}
+        .ks-{$area}-line svg{width:27px;height:27px;flex:none}
+        .ks-{$area}-line:hover,.ks-{$area}-line:focus-visible{background:#09672f;color:#fff}
+        .ks-{$area}-line:focus-visible{outline:2px solid #fff;outline-offset:3px}
       </style>
-      <a class="ks-chiba-north-line" href="https://line.me/ti/g2/CRtRYl1MCwODuL0EvCGmwo2QOQoOl_JesSfZLQ?utm_source=invitation&amp;utm_medium=link_copy&amp;utm_campaign=default" target="_blank" rel="noopener noreferrer" aria-label="千葉北エリア LINEオープンチャットに参加（外部リンク）">
+      <a class="ks-{$area}-line" href="{$url}" target="_blank" rel="noopener noreferrer" aria-label="{$region}エリア LINEオープンチャットに参加（外部リンク）">
         <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#fff" d="M16 4C8.8 4 3 8.7 3 14.5c0 5.2 4.5 9.5 10.6 10.4.8.2 1.2.6 1 1.2l-.4 2c-.2.7.2 1.1 1 .7 1.2-.5 8.2-4.5 11.3-8.1 1.7-1.8 2.5-4 2.5-6.2C29 8.7 23.2 4 16 4Z"/><text x="16" y="17.7" fill="#087b39" font-family="Arial,sans-serif" font-size="7.8" font-weight="900" text-anchor="middle">LINE</text></svg>
-        <span>千葉北エリア LINEオープンチャット</span><span aria-hidden="true">→</span>
+        <span>{$region}エリア LINEオープンチャット</span><span aria-hidden="true">→</span>
       </a>
     </div>
 HTML;
@@ -1328,7 +1328,7 @@ HTML;
 
 function buildTrustFooterLinks(string $prefix): string
 {
-    $links = ['blog/' => '地域ブログ', 'about/' => 'サイト概要', 'model/' => 'モデル紹介', 'contact/' => 'お問い合わせ', 'privacy/' => 'プライバシー'];
+    $links = ['blog/' => '地域ブログ', 'line/' => 'サーフィン仲間募集', 'about/' => 'サイト概要', 'model/' => 'モデル紹介', 'contact/' => 'お問い合わせ', 'privacy/' => 'プライバシー'];
     $html = '<nav class="trust-links" aria-label="サイト情報">';
     foreach ($links as $route => $label) {
         $html .= '<a href="' . h($prefix . $route) . '">' . h($label) . '</a>';
@@ -1353,6 +1353,7 @@ function buildHeaderMenu(string $spotLinks, string $basePrefix): string
         . '<p class="menu-group-label">サーフスポット（9地点）</p>' . $spotLinks . '</div>'
         . '<div class="menu-info-group" role="group" aria-label="サイト情報">'
         . '<a href="' . h($basePrefix . 'blog/') . '">地域ブログ</a>'
+        . '<a href="' . h($basePrefix . 'line/') . '">LINEで仲間募集</a>'
         . '<a href="' . h($basePrefix . 'about/') . '">サイト概要</a>'
         . '<a href="' . h($basePrefix . 'contact/') . '">お問い合わせ</a>'
         . '<a href="' . h($basePrefix . 'privacy/') . '">プライバシー</a></div>'
@@ -1419,6 +1420,7 @@ function buildInfoPage(
         default => $guideSpot !== '' && hasFullOverlayMedia($guideSpot),
     };
     $mainContent = $leadNav . '<p class="beta-label">' . h($eyebrow) . '</p><h1>' . h($heading) . '</h1>' . $body;
+    if (!empty($options['custom_intro'])) $mainContent = $body;
     if ($guideOverlay) {
         $guideStyles = katakaiGuideOverlayStyles();
         $guideHero = katakaiGuideOverlay($heading, $relativePrefix);

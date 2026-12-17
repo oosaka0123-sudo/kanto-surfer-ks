@@ -58,9 +58,27 @@ function verifyFooterTree(dir) {
     const nav=footer[0].match(/<nav class="trust-links" aria-label="サイト情報">([\s\S]*?)<\/nav>/g);
     assert.equal(nav?.length,1,'one shared site-info navigation '+file);
     const links=[...nav[0].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m=>[new URL(m[1],'https://kanto.rss7.net/'+path.relative(root,dir).split(path.sep).join('/')+(dir===root?'':'/')).pathname,m[2]]);
-    const expected=[['/blog/','地域ブログ'],['/about/','サイト概要'],['/model/','モデル紹介'],['/contact/','お問い合わせ'],['/privacy/','プライバシー']];
+    const expected=[['/blog/','地域ブログ'],['/line/','サーフィン仲間募集'],['/about/','サイト概要'],['/model/','モデル紹介'],['/contact/','お問い合わせ'],['/privacy/','プライバシー']];
     if(fs.existsSync(path.join(root,'app','index.html')))expected.push(['/app/','アプリとして追加']);
     assert.deepEqual(links,expected,'shared footer links '+file);
   }
 }
 verifyFooterTree(root);
+
+const lineHtml=fs.readFileSync(path.join(root,'line/index.html'),'utf8');
+const lineUrl='https://kanto.rss7.net/line/';
+assert.equal(lineHtml.match(/<h1\b/g)?.length,1);
+assert(lineHtml.includes('rel="canonical" href="'+lineUrl+'"'));
+assert(lineHtml.includes('name="robots" content="index,follow"'));
+const schema=JSON.parse(lineHtml.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+assert.equal(schema.url,lineUrl);
+assert.equal(schema.breadcrumb.itemListElement[1].item,lineUrl);
+assert(fs.existsSync(path.join(root,new URL(schema.image).pathname)));
+const invites=html=>html.match(/https:\/\/line\.me\/ti\/g2\/[^"]+/g)||[];
+const regional=['kugenuma','yuigahama','katakai','ichinomiya','taito','onjuku','kamogawa-maruki']
+  .flatMap(slug=>invites(fs.readFileSync(path.join(root,'spots',slug,'index.html'),'utf8')));
+assert.equal(regional.length,7);
+assert.equal(new Set(regional).size,3);
+const ibaraki='https://line.me/ti/g2/hptwSJx9a7hOVYlrPAUbRyRtBuweUiETloEUtg?utm_source=invitation&amp;utm_medium=link_copy&amp;utm_campaign=default';
+assert.deepEqual(invites(lineHtml),[...new Set(regional),ibaraki]);
+assert(lineHtml.includes('茨城のLINEを開く'));
