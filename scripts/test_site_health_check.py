@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -172,6 +173,23 @@ class FlowTests(unittest.TestCase):
 class IndependentResearchTests(unittest.TestCase):
     when = dt.datetime(2026, 12, 16, 12, 0, tzinfo=shc.JST)
 
+    def research_root(self, day=None):
+        # Freeze the inputs for historical checks. Later evening files may
+        # have been created after the time being replayed.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "config").mkdir()
+        (root / "scripts").mkdir()
+        shutil.copy(HERE.parent / "config/representative-spots.json", root / "config")
+        shutil.copy(HERE / "render_research_v2.cjs", root / "scripts")
+        for slot in ("morning", "evening"):
+            folder = Path("content/research") / slot
+            (root / folder).mkdir(parents=True)
+            if day:
+                shutil.copy(HERE.parent / folder / f"{day}.json", root / folder)
+        return root
+
     def test_due_slots(self):
         prior = ("evening", "2026-12-16")
         morning = ("morning", "2026-12-16")
@@ -183,34 +201,28 @@ class IndependentResearchTests(unittest.TestCase):
         self.assertEqual(shc.research_due(self.when + dt.timedelta(hours=12)), [evening])
 
     def test_saved_held_and_drift(self):
-        root = HERE.parent
+        root = self.research_root(self.when.date())
         blocks = shc.research_pages(root, self.when)
         self.assertEqual(len(blocks), 10)
         pages = {BASE + rel: R(200, "text/html", b"<main>" + body + b"</main>")
                  for rel, body in blocks.items()}
-        self.assertEqual(shc.check_research(BASE, pages, self.when), [])
+        self.assertEqual(shc.check_research(BASE, pages, self.when, root), [])
         pages[BASE] = R(200, "text/html", blocks[""] * 2)
         rel = "spots/kugenuma/"
         pages[BASE + rel] = R(200, "text/html", blocks[rel].replace(b"2026-12-16", b"2026-12-15"))
-        self.assertEqual({p.url for p in shc.check_research(BASE, pages, self.when)}, {BASE, BASE + rel})
+        self.assertEqual({p.url for p in shc.check_research(BASE, pages, self.when, root)}, {BASE, BASE + rel})
 
     def test_partial_and_missing(self):
         when = self.when.replace(day=6, hour=15)
-        blocks = shc.research_pages(HERE.parent, when)
+        root = self.research_root(when.date())
+        blocks = shc.research_pages(root, when)
         pages = {BASE + rel: R(200, "text/html", body) for rel, body in blocks.items()}
-        self.assertEqual(shc.check_research(BASE, pages, when), [])
+        self.assertEqual(shc.check_research(BASE, pages, when, root), [])
         rel = next(r for r in blocks if r and "出典・確認時刻".encode() in blocks[r])
         pages[BASE + rel] = R(200, "text/html", blocks[rel].replace(b"https://", b"https://changed.invalid/"))
-        self.assertEqual([p.url for p in shc.check_research(BASE, pages, when)], [BASE + rel])
-        with tempfile.TemporaryDirectory() as tmp:
-            from shutil import copytree
-            root = Path(tmp)
-            copytree(HERE.parent / "config", root / "config")
-            (root / "scripts").mkdir()
-            (root / "scripts/render_research_v2.cjs").write_bytes((HERE / "render_research_v2.cjs").read_bytes())
-            (root / "content/research").mkdir(parents=True)
-            problems = shc.check_research(BASE, pages, when, root)
-            self.assertEqual(sum(p.check == "research-input" for p in problems), 2)
+        self.assertEqual([p.url for p in shc.check_research(BASE, pages, when, root)], [BASE + rel])
+        problems = shc.check_research(BASE, pages, when, self.research_root())
+        self.assertEqual(sum(p.check == "research-input" for p in problems), 2)
 
 
 if __name__ == "__main__":
