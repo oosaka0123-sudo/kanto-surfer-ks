@@ -322,6 +322,7 @@ def check_research(base: str, pages: dict[str, Response], now: dt.datetime,
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return issues + [Problem("research-render", base, "独立記事の正本を検証できません")]
     matched = 0
+    differences = []
     for rel, block in expected.items():
         url = urljoin(base, rel)
         response = pages.get(url)
@@ -332,12 +333,26 @@ def check_research(base: str, pages: dict[str, Response], now: dt.datetime,
             continue  # HTTP failures are already reported by check_page.
         body = response.body
         if body.count(b"<!-- KS-RESEARCH:") != 2 or block not in body:
+            differences.append((url, block, body))
             issues.append(Problem("research-html", url,
                                   "独立調査欄が正本と不一致。対象日、本文、出典、保留理由と配信履歴を確認。"))
         else:
             matched += 1
     summary = (f"{now.astimezone(JST):%Y-%m-%d %H:%M} JST independent research HTML "
                f"matched {matched}/10, overdue inputs {sum(p.check == 'research-input' for p in issues)}")
+    # Compare a fresh public response separately; do not suppress a mismatch
+    # on the ordinary URL. Only emit counts, never the response body.
+    if __name__ == "__main__" and differences:
+        fresh = dated = markers = unavailable = 0
+        day = now.astimezone(JST).date().isoformat().encode()
+        for url, block, body in differences:
+            markers += int(body.count(b"<!-- KS-RESEARCH:") == 2)
+            dated += int(day + " 対象".encode() in body)
+            check = http_get(url + "?best9_check=monitor-" + str(time.time_ns()), timeout=10)
+            unavailable += int(check.status != 200)
+            fresh += int(check.status == 200 and block in check.body and check.body.count(b"<!-- KS-RESEARCH:") == 2)
+        summary += (f", mismatches with markers {markers}, dated today {dated}, "
+                    f"fresh URL matches {fresh}/{len(differences)}, fetch failures {unavailable}")
     # Keep offline test output distinct from the production check annotation.
     print(("::notice title=Kanto research HTML::" if __name__ == "__main__" else "") + summary)
     return issues
