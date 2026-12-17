@@ -46,3 +46,6 @@
  .lc-page #areas{margin-top:0}
  .lc-page .lc-join{font-size:14px}
 }
+.lc-guide{max-width:48rem;margin:48px auto 0}
+.lc-guide h3{margin:32px 0 10px;font-size:clamp(18px,2vw,21px);line-height:1.55}
+.lc-guide blockquote{margin-top:14px;padding:10px 16px;border-left:3px solid var(--mint)}
