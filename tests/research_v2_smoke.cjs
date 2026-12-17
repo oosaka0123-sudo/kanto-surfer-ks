@@ -25,6 +25,41 @@ function run(now,ok=true){const p=spawnSync(process.execPath,[path.join(base,'sc
 const snapshot=()=>pages.map(p=>fs.readFileSync(path.join(site,p),'utf8'));
 const strip=s=>s.replace(/<!-- KS-RESEARCH:[a-z0-9_]+:START -->[\s\S]*?<!-- KS-RESEARCH:[a-z0-9_]+:END -->/g,'');
 try{
+ // One external point report can inform readers without qualifying for ranking.
+ const am='2026-11-25T07:40:00+09:00', pm='2026-11-25T19:40:00+09:00';
+ const single=fixture('morning','2026-11-25',am,1);
+ const point=single.reports[spots[0].id];
+ point.sources.pop();
+ point.sources[0].kind='observed';point.basis='observed';
+ single.missing[spots[1].id]='Missing <unsafe>';
+ const night=fixture('evening','2026-11-26',pm,1);
+ night.reports[spots[0].id].sources.pop();
+ write(single);write(night);run(pm);
+ const limited=snapshot();
+ for (const page of limited.slice(0,2)) {
+   assert.equal(page.split('波の根拠は1系統のみ').length-1,2);
+   assert(!page.includes('波ランキング BEST9'));
+ }
+ assert(limited[1].includes('現地観測｜確度 低'));
+ assert(limited[1].includes('予報・推定｜確度 低'));
+ assert(limited[1].includes('Test paragraph A') && limited[1].includes('出典・確認時刻'));
+ assert(limited[0].includes('Missing &lt;unsafe&gt;') && !limited[0].includes('<unsafe>'));
+ assert(limited.every(s=>strip(s)===html));
+ for(const override of [{scope:'region'},{kind:'tide'},{kind:'official_warning'},
+    {kind:'observed'},{target_date:'2026-11-25'},{upstream:'不明'},
+    {upstream:'Open-Meteo'},{url:'https://surf-ok.jp/test'},{url:'https://kanto.rss7.net/test'},
+    {url:'https://marine-api.open-meteo.com/test'}]) {
+   const bad=structuredClone(night);
+   Object.assign(bad.reports[spots[0].id].sources[0],override);
+   write(bad);run(pm,false);assert.deepEqual(snapshot(),limited);
+ }
+ const nine=fixture('evening','2026-11-26',pm,9);
+ nine.reports[spots[0].id].sources.pop();
+ write(nine);run(pm,false);assert.deepEqual(snapshot(),limited);
+ nine.status='partial';nine.rankings=[];write(nine);run(pm);
+ assert(snapshot()[0].includes('9/9')&&!snapshot()[0].includes('波ランキング BEST9'));
+ assert(!snapshot()[2].includes('波の根拠は1系統のみ'));
+ console.log('PASS single-source morning and evening, disclosure, unsafe inputs and unchanged BEST9 gate');
  const evening=fixture('evening','2026-11-26','2026-11-25T19:40:00+09:00',9);
  const morning=fixture('morning','2026-11-25','2026-11-25T07:40:00+09:00',3);
  write(morning);write(evening);
@@ -88,7 +123,7 @@ try{
  Object.assign(m.sources[1],{url:'https://www.surfline.com/forecast',upstream:'Surfline',kind:'forecast'});
  write(mixed);run('2026-11-26T08:00:00+09:00');
  assert(snapshot()[1].includes('観測と予報を区別して掲載'));assert(snapshot()[0].includes('1/9'));
- const held=fixture('morning','2026-11-26','2026-11-26T08:10:00+09:00',0);write(held);run('2026-11-26T08:20:00+09:00');assert(snapshot()[0].includes('0/9'));assert(snapshot()[0].includes('今日の関東 波情報'));assert(!snapshot()[0].includes('今日の関東 波ランキング BEST9'));assert(snapshot()[1].includes('参考：昨夜の予報'));
+ const held=fixture('morning','2026-11-26','2026-11-26T08:10:00+09:00',0);write(held);run('2026-11-26T08:20:00+09:00');assert(snapshot()[0].includes('0/9'));assert(snapshot()[0].includes('掲載を見送った地点と理由（9地点）'));assert(snapshot()[0].includes('今日の関東 波情報'));assert(!snapshot()[0].includes('今日の関東 波ランキング BEST9'));assert(snapshot()[1].includes('参考：昨夜の予報'));
  run('2026-11-27T00:01:00+09:00');out=snapshot();assert(!out[0].includes('2026-11-26'));assert(out.every(s=>strip(s)===html));
  console.log('PASS: partial, held, evening, rollover, ranking replacement, no duplicate ranks, independence, escaping, idempotency, original HTML, expiry');
 }finally{fs.rmSync(root,{recursive:true,force:true});}

@@ -49,6 +49,8 @@ function sourceOrigin(s,u){
   if(/^(jcg|海上保安庁|japancoastguard)$/.test(origin)) return 'jcg';
   return origin;
 }
+// Derive the disclosure from validated sources, never from a caller-supplied label.
+const limitedReports=new WeakSet();
 function read(slot,date) {
   const file = path.join(opts['research-dir'],slot,date+'.json');
   if(!fs.existsSync(file)) return null;
@@ -66,7 +68,7 @@ function read(slot,date) {
     if(!r || !str(r.title,140) || !str(r.summary,240) || !str(r.wave,90) || !str(r.wind,90) ||
        !['low','medium','high'].includes(r.confidence) || !['forecast','observed','mixed'].includes(r.basis) ||
        (slot==='evening' && r.basis!=='forecast') || !Array.isArray(r.paragraphs) || r.paragraphs.length<2 || r.paragraphs.length>5 ||
-       !r.paragraphs.every(p=>str(p,800)) || !Array.isArray(r.sources) || r.sources.length<2 || r.sources.length>8) bad('report '+k);
+       !r.paragraphs.every(p=>str(p,800)) || !Array.isArray(r.sources) || r.sources.length<1 || r.sources.length>8) bad('report '+k);
     const domains=new Set(), upstream=new Set();
     const waveOrigins=new Set(), wavePublishers=new Set();
     let hasWave=false, hasObserved=false, hasForecast=false;
@@ -87,11 +89,19 @@ function read(slot,date) {
       if(s.scope==='spot' && s.kind==='observed') hasObserved=true;
       if(s.kind==='forecast') hasForecast=true;
     }
-    if(domains.size<2 || upstream.size<2 || !hasWave ||
+    const single=d.status==='partial' && r.sources.length===1;
+    if(single) {
+      const host=canonicalHost(new URL(r.sources[0].url).hostname);
+      if(upstream.has('open-meteo') || hostIs(host,'open-meteo.com') || hostIs(host,'kanto.rss7.net')) bad('model alone '+k);
+    }
+    if((!single && (domains.size<2 || upstream.size<2)) || !hasWave ||
        (r.basis!=='forecast' && !hasObserved) || (r.basis!=='observed' && !hasForecast) ||
        (slot==='evening' && r.sources.some(s=>s.kind==='observed'))) bad('independence or basis '+k);
     // Warning/tide alone are valuable supporting evidence, not a second wave forecast.
-    if(d.status==='published'&&(waveOrigins.size<2||wavePublishers.size<2)) bad('rank requires two independent wave sources '+k);
+    if(waveOrigins.size<2 || wavePublishers.size<2) {
+      if(d.status==='published') bad('rank requires two independent wave sources '+k);
+      limitedReports.add(r);
+    }
     if(r.warning!==undefined && !str(r.warning,300)) bad('warning '+k);
   }
   if(d.status==='published') {
@@ -117,10 +127,13 @@ function ranked(d){
     return '<li><a href="spots/'+esc(s.slug)+'/"><strong>'+esc(s.display_name)+'</strong></a> '+esc(v.wave)+'｜'+esc(v.wind)+'<p>'+esc(r.summary)+'</p></li>';
   }).join('')+'</ol>';
 }
+function disclosure(r) {
+  return limitedReports.has(r)?'<p class="ks-note">参考情報｜波の根拠は1系統のみです。別の情報源との照合はできていません。</p>':'';
+}
 function candidates(d) {
   if (!d || !Object.keys(d.reports).length) return '';
   return '<h3>確認できたポイント（順位なし）</h3><ul class="ks-candidates">'+spots.filter(s=>d.reports[s.id]).map(s=>{
-    const r=d.reports[s.id]; return '<li><a href="spots/'+esc(s.slug)+'/"><strong>'+esc(s.display_name)+'</strong></a><br>'+esc(r.wave)+'｜'+esc(r.wind)+'</li>';
+    const r=d.reports[s.id]; return '<li><a href="spots/'+esc(s.slug)+'/"><strong>'+esc(s.display_name)+'</strong></a><br>'+esc(r.wave)+'｜'+esc(r.wind)+disclosure(r)+'</li>';
   }).join('')+'</ul>';
 }
 function homeDay(day,d,fallback){
@@ -132,8 +145,14 @@ function homeDay(day,d,fallback){
     out+=stamp(d);
     const count=Object.keys(d.reports).length;
     out+='<p>ランキングは保留です（掲載基準を満たした地点 '+count+'/9）。'+
-      (count?'確認できた地点の予報記事を掲載しています。':'比較可能な9地点の調査結果が揃っていません。')+'</p>';
+      (count?'確認できた地点の解説を掲載しています。':'比較可能な9地点の調査結果が揃っていません。')+'</p>';
     out+=candidates(d);
+    const missing=spots.filter(s=>Object.hasOwn(d.missing,s.id));
+    if(missing.length) {
+      out+='<details><summary>掲載を見送った地点と理由（'+missing.length+'地点）</summary><ul>'+
+        missing.map(s=>'<li><a href="spots/'+esc(s.slug)+'/">'+esc(s.display_name)+'</a>：'+esc(d.missing[s.id])+'</li>').join('')+
+        '</ul></details>';
+    }
   } else {
     out+='<p>'+(day==='今日'?
       '今朝の調査結果が保存されていないため、当日のランキングは掲載できません。前夜の予報を参考情報として表示します。':
@@ -146,7 +165,7 @@ function homeDay(day,d,fallback){
 function reportMarkup(d,s){
   const r=d.reports[s.id];
   const basis={forecast:'予報・推定',observed:'現地観測',mixed:'観測と予報を区別して掲載'}[r.basis];
-  return stamp(d)+'<h3>'+esc(r.title)+'</h3><p><strong>'+esc(r.wave)+'｜'+esc(r.wind)+'</strong></p><p class="ks-note">'+basis+'｜確度 '+({low:'低',medium:'中',high:'高'}[r.confidence])+'</p><p>'+esc(r.summary)+'</p>'+
+  return stamp(d)+disclosure(r)+'<h3>'+esc(r.title)+'</h3><p><strong>'+esc(r.wave)+'｜'+esc(r.wind)+'</strong></p><p class="ks-note">'+basis+'｜確度 '+({low:'低',medium:'中',high:'高'}[limitedReports.has(r)?'low':r.confidence])+'</p><p>'+esc(r.summary)+'</p>'+
     r.paragraphs.filter(p=>p.trim()!==r.summary.trim()).map(p=>'<p>'+esc(p)+'</p>').join('')+
     (r.warning?'<p><strong>注意：</strong>'+esc(r.warning)+'</p>':'')+
     '<details><summary>出典・確認時刻</summary><ul>'+r.sources.map(s=>'<li><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+'</a>（'+(s.scope==='spot'?'地点':'地域')+'・'+({forecast:'予報',observed:'実況',official_warning:'注意報・警報',tide:'潮汐'}[s.kind])+'｜発表 '+esc(s.issued_at||'不明')+'｜確認 '+esc(s.checked_at)+'）</li>').join('')+'</ul></details>';
