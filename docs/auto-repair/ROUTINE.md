@@ -32,7 +32,7 @@ GitHub Actions のトークンで付けたラベルが①を起動するかは�
 
 0. 予報データの更新と見回りを走らせる
    GitHub の定時実行は混雑時に抜けることが多い（2026-12-11 に、毎時のはずの deploy-pages.yml が2日で4回、chat-homepage の反映役が2日で3回しか動いていなかった）。そこで毎回、次の順に進める。どれかが起動できなかったり終わらなかったりしても、そのまま次へ進む。
-   a. 予報データを作る deploy-pages.yml の、main での最後の成功した実行（pull_request 以外）が2時間より前なら、workflow_dispatch で main に対して1回起動する。実行中か、2時間以内に成功していれば起動しない。
+   a. 予報データを作る deploy-pages.yml の、main での最後の成功した実行（pull_request 以外）が2時間より前か、日本時間の今日の0時より前なら、workflow_dispatch で main に対して1回起動する（反映役は日本時間の今日の分の予報しか本番に出さないので、日付が変わった直後は作り直しが要る）。実行中なら起動しない。
    b. 見回り site-health-monitor.yml を workflow_dispatch で main に対して1回起動し、終わるまで待つ（5分ほど。a の起動もこの間に終わる）。
    c. 本番への反映役（リポジトリ oosaka0123-sudo/chat-homepage の .github/workflows/kanto-model-ranking-lolipop.yml）を確かめる。実行中か待機中なら何もしない。そうでなく、deploy-pages.yml の main での最後の成功した実行（pull_request 以外）の終了時刻が、反映役の最後の成功した実行の開始時刻より後なら、反映役を workflow_dispatch で main に対して1回起動する（終わるのは待たなくてよい）。chat-homepage でしてよいのはこの起動と、実行結果を読むことだけ。
 
