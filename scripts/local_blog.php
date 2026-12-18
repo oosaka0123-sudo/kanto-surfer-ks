@@ -240,8 +240,9 @@ function localBlogRegionSlug(array $post, array $config): string
 /**
  * One card: picture + date, region tag, category and title (+ summary on wide screens).
  * The picture is the post's generated image when the build found one (`_hero`), else its SVG.
- * The same markup is used on /blog/, under articles, and in the region block on spot/guide pages.
- * The region block passes $withImage = false: spot/guide pages carry no <img> (image-rights rule), so they keep the SVG.
+ * The same markup is used on /blog/, under articles, and in the region block on spot/guide pages,
+ * so a card always shows the same picture as the article it links to.
+ * $withImage = false forces the SVG.
  */
 function localBlogCard(array $post, array $config, string $idSuffix = 'card', bool $withSummary = true, bool $withImage = true): string
 {
@@ -302,7 +303,7 @@ function localBlogRegionBlock(array $posts, array $config, string $area, int $li
     $picked = array_slice(array_merge($mine, $others), 0, $limit);
     $heading = $mine !== [] ? $regionName . 'エリアの地域ブログ' : '関東の地域ブログ';
     $cards = '';
-    foreach ($picked as $p) $cards .= localBlogCard($p, $config, 'rb', false, false);
+    foreach ($picked as $p) $cards .= localBlogCard($p, $config, 'rb', false);
     $more = $mine !== [] ? '<a class="ks-rb-more" href="/blog/#' . localBlogH($region) . '">' . localBlogH($regionName) . 'の記事をもっと見る →</a>' : '<a class="ks-rb-more" href="/blog/">地域ブログをもっと見る →</a>';
     return $start . '<section class="ks-rb" aria-labelledby="ks-rb-h"><style>'
         . '.ks-rb{box-sizing:border-box;width:min(calc(100% - 24px),1120px);margin:44px auto 28px;padding:22px 20px 20px;border:1px solid rgba(183,236,242,.22);border-radius:16px;background:#0b2533;color:#eaf4f6;font-family:system-ui,sans-serif}'
