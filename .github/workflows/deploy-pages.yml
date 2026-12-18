@@ -52,6 +52,8 @@ on:
       - 'content/research/**'
       - 'content/model-editorial/**'
       - 'scripts/render_daily_research.cjs'
+      - 'scripts/check_editorial_slot.cjs'
+      - 'tests/editorial_slot_writer_smoke.cjs'
       - 'scripts/render_research_v2.cjs'
       - 'scripts/render_model_rankings.cjs'
       - 'tests/model_rankings_smoke.cjs'
@@ -139,6 +141,7 @@ jobs:
           node tests/research_best9_smoke.cjs
           node --check scripts/render_research_v2.cjs
           node tests/research_v2_smoke.cjs
+          node tests/editorial_slot_writer_smoke.cjs
           node --check scripts/render_model_rankings.cjs
           node tests/model_rankings_smoke.cjs
           php -l scripts/local_blog.php

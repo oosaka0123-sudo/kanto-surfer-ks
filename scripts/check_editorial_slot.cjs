@@ -15,7 +15,7 @@ function args(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i], v = argv[i + 1];
-    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr|resume)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
+    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr|resume|late-evening)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
     out[k] = v;
   }
   return out;
@@ -46,7 +46,7 @@ function checkBytes(res, bytes, target) {
     Buffer.from(res.content, 'base64').equals(bytes), 'GitHub readback differs: ' + target);
   return res.sha;
 }
-function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume) {
+function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late = false) {
   const prefix = 'repos/' + repo;
   const main = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
   assert(/^[a-f0-9]{40}$/.test(main), 'Invalid main commit');
@@ -55,7 +55,9 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume) {
   for (const x of changes) {
     assert(!tree.tree.some(f => f.path === x.path), 'Existing main input; never overwrite: ' + x.path);
   }
-  const current = () => jstDate(now() + (slot === 'evening' ? 86400000 : 0));
+  if (late) assert(!resume && slot === 'evening' && changes.length === 1 &&
+    changes[0].path === 'content/research/evening/' + date + '.json', 'Late recovery requires evening research only');
+  const current = () => jstDate(now() + (slot === 'evening' && !late ? 86400000 : 0));
   assert(resume ? date <= current() : date === current(), 'JST date changed during validation');
   const primary = 'automation/editorial/' + slot + '-' + date;
   const candidates = [primary];
@@ -100,15 +102,28 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume) {
       const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
       assert(ref.object.sha === main, 'Unexpected staging branch head');
     }
-    const g = ghCall(['api', 'graphql', '--input', '-'], {
+    const mutation = {
       query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
       variables: { input: {
         branch: { repositoryNameWithOwner: repo, branchName: branch }, expectedHeadOid: main,
         message: { headline: 'Stage ' + date + ' ' + slot + ' Kanto inputs' },
         fileChanges: { additions: changes.map(x => ({ path: x.path, contents: x.bytes.toString('base64') })) },
       } },
-    });
-    commit = g?.data?.createCommitOnBranch?.commit?.oid;
+    };
+    try {
+      const g = ghCall(['api', 'graphql', '--input', '-'], mutation);
+      commit = g?.data?.createCommitOnBranch?.commit?.oid;
+    } catch (error) {
+      // A lost mutation response may follow a successful commit. Never replay the mutation.
+      if (!/ETIMEDOUT|ECONNRESET|timeout|unexpected EOF|HTTP 50[0234]/i.test(error.message)) throw error;
+      const tip = ghCall(['api', prefix + '/git/ref/heads/' + branch]).object.sha;
+      if (tip === main || !/^[a-f0-9]{40}$/.test(tip)) throw error;
+      const diff = ghCall(['api', prefix + '/compare/' + main + '...' + tip]);
+      assert(diff.status === 'ahead' && diff.ahead_by === 1 && diff.files?.length === changes.length &&
+        changes.every(x => diff.files.some(f => f.status === 'added' && f.filename === x.path)),
+        'Unexpected branch changes after lost commit response');
+      commit = tip;
+    }
     assert(/^[a-f0-9]{40}$/.test(commit), 'Missing commit SHA; inspect staging branch before retrying');
   }
   const receipts = changes.map(x => ({
@@ -147,6 +162,9 @@ function check(argv) {
   // --now is useful for local fixtures only. Production readback always binds to current JST.
   assert(!(a['--ref'] && a['--now']), 'Readback must use real current JST');
   const resume = a['--resume'];
+  const late = a['--late-evening'];
+  if (late) assert(late === 'yes' && slot === 'evening' && a['--research'] && !a['--editorial'] && !resume,
+    'Late recovery requires evening research only');
   if (resume) assert(/^[a-f0-9]{40}$/.test(resume) && a['--research'] && !a['--editorial'] &&
     !a['--ref'] && !a['--now'], 'Resume needs an exact research commit only');
   const candidate = resume && fs.readFileSync(a['--research']);
@@ -154,7 +172,7 @@ function check(argv) {
     a['--now'] ? Date.parse(a['--now']) : Date.now();
   assert(!resume || now <= Date.now(), 'Future recovery candidate');
   assert(Number.isFinite(now), 'Invalid time');
-  const date = jstDate(now + (slot === 'evening' ? 86400000 : 0));
+  const date = jstDate(now + (slot === 'evening' && !late ? 86400000 : 0));
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'kanto-slot-check-'));
   try {
     const spots = JSON.parse(fs.readFileSync(config, 'utf8')).spots;
@@ -186,7 +204,7 @@ function check(argv) {
       }
       const log = execute(process.execPath, [path.join(root, 'scripts', script), ...options]);
       if (kind === 'research') {
-        const field = slot === 'morning' ? 'morning' : 'tomorrow';
+        const field = slot === 'morning' ? 'morning' : late ? 'prior' : 'tomorrow';
         assert(['held', 'partial', 'published'].includes(doc.status) &&
           log.includes(field + '=' + doc.status) && log.includes('10 pages staged'), 'Research renderer did not adopt candidate');
       } else {
@@ -203,7 +221,7 @@ function check(argv) {
       receipts.push(receipt);
       changes.push({ ...receipt, bytes });
     }
-    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes, gh, Date.now, resume) : { status: (a['--ref'] || resume) ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
+    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes, gh, Date.now, resume, !!late) : { status: (a['--ref'] || resume) ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
   }
