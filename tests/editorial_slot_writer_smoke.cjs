@@ -72,8 +72,8 @@ assert(!empty.calls.some(p => p.endsWith('/git/refs')));
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 for (const [slot, date, day] of [['morning', '2026-12-06', '2026-12-06'], ['evening', '2026-11-30', '2026-11-29']]) {
-  const run = time => spawnSync(process.execPath, ['scripts/check_editorial_slot.cjs', '--slot', slot,
-    '--research', 'content/research/' + slot + '/' + date + '.json', '--now', time],
+  const run = (time, ...extra) => spawnSync(process.execPath, ['scripts/check_editorial_slot.cjs', '--slot', slot,
+    '--research', 'content/research/' + slot + '/' + date + '.json', '--now', time, ...extra],
   { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
   const before = run(day + 'T23:59:59+09:00');
   assert.equal(before.status, 0, before.stderr);
@@ -83,5 +83,30 @@ for (const [slot, date, day] of [['morning', '2026-12-06', '2026-12-06'], ['even
   const after = run(day + 'T15:00:00Z');
   assert.equal(after.status, 1);
   assert.match(after.stderr, /research: expected/);
+  const late = run(day + 'T15:00:00Z', '--late-evening', 'yes');
+  if (slot === 'morning') assert.match(late.stderr, /evening research only/);
+  else {
+    assert.equal(late.status, 0, late.stderr);
+    assert.equal(JSON.parse(late.stdout).date, date);
+    assert.equal(run(date + 'T15:00:00Z', '--late-evening', 'yes').status, 1);
+  }
 }
 console.log('PASS saved partial reports before and after JST midnight');
+
+for (const option of ['normal', 'tampered', 'extra']) {
+  const h = harness(option);
+  let mutations = 0;
+  const save = () => openPR('morning', '2026-12-09', paths, (args, body) => {
+    if (body?.query?.startsWith('mutation')) { mutations++; throw Error('ETIMEDOUT'); }
+    const value = h.gh(args, body);
+    if (args[1].includes('/compare/')) {
+      value.status = 'ahead';
+      if (option === 'extra') value.files.push({ filename: 'other', status: 'added' });
+    }
+    return value;
+  }, now);
+  if (option === 'normal') assert.equal(save().receipts[0].commit, commit);
+  else assert.throws(save, /readback differs|Unexpected branch changes/);
+  assert.equal(mutations, 1);
+  assert.equal(h.calls.filter(p => p.endsWith('/pulls')).length, option === 'normal' ? 1 : 0);
+}
