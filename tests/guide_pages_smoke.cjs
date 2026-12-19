@@ -43,7 +43,10 @@ for(const spot of spots){
   assert(html.includes('<meta property="og:url" content="'+canonical+'">'),slug+' og:url');
   assert(html.includes('<meta property="og:title" content="'+title+'">'),slug+' og:title matches title');
   assert(!html.includes('og:image'),slug+' no unverified OG image');
-  assert(!/<img\b/.test(html),slug+' no images without verified rights');
+  // The only images allowed are the site's own local-blog hero images inside the region blog block.
+  const regionBlock=(html.match(/<!-- ks-region-blog:start -->[\s\S]*?<!-- ks-region-blog:end -->/)||[''])[0];
+  assert(!/<img\b/.test(html.replace(regionBlock,'')),slug+' no images without verified rights');
+  for(const img of regionBlock.match(/<img\b[^>]*>/g)||[])assert(/^<img src="\/blog\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\/hero\.webp"/.test(img),slug+' region blog image is a blog hero: '+img);
 
   // Guide overlay is isolated to Taito and activated only by the verified media pair.
   const overlay=slug==='taito'&&hasGuideOverlay;

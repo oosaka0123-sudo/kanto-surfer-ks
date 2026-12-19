@@ -176,7 +176,7 @@ $card = localBlogCard(['_hero' => $hero] + $posts[$id], $config);
 icheck(str_contains($card, '<img src="/blog/2026-12-11-test-post/hero.webp" width="1200"') && !str_contains($card, '<svg'), 'card shows the generated image');
 icheck(str_contains(localBlogCard($posts[$id], $config), '<svg') , 'card without an image keeps the SVG');
 $rb = localBlogRegionBlock([$id => ['_hero' => $hero] + $posts[$id]], $config, 'onjuku');
-icheck(!preg_match('/<img\b/', $rb) && str_contains($rb, '<svg'), 'region block on spot/guide pages keeps the SVG (no <img> there)');
+icheck(str_contains($rb, '<img src="/blog/2026-12-11-test-post/hero.webp" width="1200"') && !str_contains($rb, '<svg'), 'region block on spot/guide pages shows the same image as the article');
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'broken image file falls back to the SVG');
 file_put_contents("$images/$id.webp", str_repeat('x', LOCAL_BLOG_IMAGE_MAX_BYTES + 1));
 icheck(localBlogHeroImage([$postsDir], $post) === null, 'oversized file falls back to the SVG');
