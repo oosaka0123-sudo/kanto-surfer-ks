@@ -88,59 +88,73 @@
     },
     "post:2026-12-20-katsuura-asaichi": {
         "post": "2026-12-20-katsuura-asaichi",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-21-taitozaki-lighthouse": {
         "post": "2026-12-21-taitozaki-lighthouse",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-22-zaimokuza-komyoji-joya-no-kane": {
         "post": "2026-12-22-zaimokuza-komyoji-joya-no-kane",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-23-enoshima-aquarium-enosui-christmas": {
         "post": "2026-12-23-enoshima-aquarium-enosui-christmas",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-24-kashima-jingu-new-year-hakubasai": {
         "post": "2026-12-24-kashima-jingu-new-year-hakubasai",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-25-oarai-isosaki-jinja-hatsuhinode": {
         "post": "2026-12-25-oarai-isosaki-jinja-hatsuhinode",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-26-kamogawa-seaworld-night-adventure": {
         "post": "2026-12-26-kamogawa-seaworld-night-adventure",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-19"
+        "reserved_on": "2026-12-19",
+        "note": "ok",
+        "input": "article"
     },
     "preview:2026-12-11": {
         "post": "2026-12-11-katakai-ganjitsu-festival",
