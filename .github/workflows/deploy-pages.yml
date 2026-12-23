@@ -22,6 +22,7 @@ on:
       - 'scripts/build_public_forecast.php'
       - 'scripts/tide_jma.php'
       - 'tests/tide_jma_smoke.php'
+      - 'tests/public_forecast_stamp_smoke.php'
       - 'tests/kugenuma_hourly_smoke.cjs'
       - 'data/tide-jma/**'
       - 'scripts/build_pages_site.php'
@@ -66,6 +67,7 @@ on:
       - 'scripts/build_public_forecast.php'
       - 'scripts/tide_jma.php'
       - 'tests/tide_jma_smoke.php'
+      - 'tests/public_forecast_stamp_smoke.php'
       - 'tests/kugenuma_hourly_smoke.cjs'
       - 'data/tide-jma/**'
       - 'scripts/build_pages_site.php'
@@ -123,6 +125,7 @@ jobs:
           php -l scripts/build_public_forecast.php
           php -l scripts/tide_jma.php
           php tests/tide_jma_smoke.php
+          php tests/public_forecast_stamp_smoke.php
           php -l scripts/build_pages_site.php
           php -l scripts/guide_pages.php
           node --check tests/guide_pages_smoke.cjs

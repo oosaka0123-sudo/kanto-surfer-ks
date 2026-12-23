@@ -33,6 +33,10 @@ try {
 }
 
 $now = new DateTimeImmutable('now', $tz);
+// One stamp for the whole build. render_model_rankings.cjs only compares spots whose generated_at
+// is identical, so a per-spot clock read that crossed a second boundary held both BEST9 rankings
+// and failed the Pages verification (12/23 11:26 and 12/24 4:50 JST).
+$generatedAt = gmdate('c', $now->getTimestamp());
 $verified = loadVerifiedObservations($validationDir);
 $spots = $normalized['spots'] ?? null;
 if (!is_array($spots) || $spots === []) {
@@ -41,7 +45,7 @@ if (!is_array($spots) || $spots === []) {
 ensureDirectory($outputDir);
 $index = [
     'schema_version' => 'public-forecast/1.0',
-    'generated_at' => gmdate('c'),
+    'generated_at' => $generatedAt,
     'timezone' => $timezoneName,
     'spots' => [],
 ];
@@ -69,7 +73,7 @@ foreach ($spots as $spotId => $spotEntry) {
 
     $payload = [
         'schema_version' => 'public-forecast/1.0',
-        'generated_at' => gmdate('c'),
+        'generated_at' => $generatedAt,
         'source_generated_at' => $normalized['source_generated_at'] ?? null,
         'timezone' => $timezoneName,
         'spot' => [
