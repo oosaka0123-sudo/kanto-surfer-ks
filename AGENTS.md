@@ -55,3 +55,8 @@ Safely build and maintain the Kanto Surfer KS wave-information project while kee
 
 ## 関東の独立調査記事に限る保存確認
 - 朝夕の独立調査を保存するタスクと、見回りで独立記事の欠落が報告されたときは、作業前に既存PR・保存ブランチと `docs/editorial-slot-handoff.md` を確認する。復旧ブランチに保存済みの単独原稿は、正本の `scripts/research_handoff.cjs` で保存SHAを照合し、PR作成まで許可されたタスクでは `--open-pr` で既存作業を引き継ぐ。二重投稿、未実施の調査を held とすること、承認なしのマージは禁止。モデル記事・予報値には適用しない。
+
+## 朝夕データPRの例外（このPRのマージをもってオーナー決定とする）
+- `scripts/check_editorial_slot.cjs --open-pr yes` が作ったPRで、`content/research/{morning,evening}/YYYY-MM-DD.json` と `content/model-editorial/{morning,evening}/YYYY-MM-DD.json` のその回の分の新規追加だけを含むもの（朝夕データPR）は、PRごとのオーナー承認なしでマージしてよい。
+- 条件：1コミットで、対象日がまだ掲載期間内（朝は当日、夜は翌日）、PR の Pages ビルド `build` が成功していること。それ以外のファイルを1つでも含むPRは、上の「Owner Approval per PR」に従う。
+- 作成とマージは Claude の定時実行が `docs/claude-slot-routine.md` の手順で行う。架空の調査結果やダミーの順位は保存しない。上の「関東の独立調査記事に限る保存確認」のうち「承認なしのマージは禁止」は、この例外に当てはまるPRには適用しない。
