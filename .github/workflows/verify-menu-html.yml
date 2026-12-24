@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/build_pages_site.php'
+      - 'scripts/kanto_web_app.php'
+      - 'tests/kanto_home_screen_smoke.cjs'
+      - 'prototype/spot-forecast/kanto.webmanifest'
+      - 'prototype/spot-forecast/app-icons/**'
       - 'tests/guide_pages_smoke.cjs'
       - '.github/workflows/verify-menu-html.yml'
 permissions:
@@ -38,6 +42,9 @@ jobs:
         run: |
           php -l scripts/build_pages_site.php
           php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site"
+          php -l scripts/kanto_web_app.php
+          php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site-base" --without-web-app
+          node tests/kanto_home_screen_smoke.cjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/site-base"
           node tests/sns_links_smoke.cjs "$RUNNER_TEMP/site"
           node tests/guide_pages_smoke.cjs "$RUNNER_TEMP/site"
           node tests/info_pages_smoke.cjs "$RUNNER_TEMP/site"
