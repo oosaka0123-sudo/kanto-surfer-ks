@@ -158,59 +158,73 @@
     },
     "post:2026-12-27-kujukuri-ji-hamaguri": {
         "post": "2026-12-27-kujukuri-ji-hamaguri",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-28-kamakura-hatsumode-traffic-control": {
         "post": "2026-12-28-kamakura-hatsumode-traffic-control",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-29-katsuura-big-hinamatsuri-2027": {
         "post": "2026-12-29-katsuura-big-hinamatsuri-2027",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-30-katase-higashihama-hatsuhinode": {
         "post": "2026-12-30-katase-higashihama-hatsuhinode",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2026-12-31-hasaki-beach-hatsuhinode": {
         "post": "2026-12-31-hasaki-beach-hatsuhinode",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2027-01-01-kamogawa-seaworld-hatsuwarai-2027": {
         "post": "2027-01-01-kamogawa-seaworld-hatsuwarai-2027",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "post:2027-01-02-chikura-shiramazu-hanatsumi": {
         "post": "2027-01-02-chikura-shiramazu-hanatsumi",
-        "status": "reserved",
-        "calls": 0,
+        "status": "ok",
+        "calls": 1,
         "model": "gemini-2.5-flash-image",
         "tier": "flex",
-        "reserved_on": "2026-12-26"
+        "reserved_on": "2026-12-26",
+        "note": "ok",
+        "input": "article"
     },
     "preview:2026-12-11": {
         "post": "2026-12-11-katakai-ganjitsu-festival",
