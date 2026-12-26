@@ -36,6 +36,10 @@ icheck(str_contains($prompt, 'halfway between ultra-detailed photorealism and hi
 icheck(str_contains($prompt, (string)$post['description']) || str_contains($prompt, str_replace('"', '', (string)$post['description'])), 'prompt carries the article summary');
 icheck(str_contains($prompt, 'Main subject') && str_contains($prompt, LOCAL_BLOG_IMAGE_THEMES[$post['category']]), 'prompt names the main subject for the category');
 icheck(str_contains($prompt, 'may appear small in the far background or be left out'), 'the area landmark no longer takes over the picture');
+icheck(str_contains($prompt, 'bright, high-key exposure') && str_contains($prompt, 'wide-angle view') && str_contains($prompt, 'ultra-high detail') && str_contains($prompt, 'Never dark'), 'prompt asks for a bright, sharp, wide-angle picture (owner, 2026-12-26)');
+icheck(!str_contains($prompt, 'soft haze'), 'no haze that dulls the picture');
+icheck(str_contains(localBlogImageTime(['art' => ['scene' => 'night']]), 'brightly lit'), 'night pictures stay bright');
+icheck(str_contains(localBlogImageTime(['art' => ['scene' => 'day']]), 'blue sky') && str_contains(localBlogImageTime(['art' => ['scene' => 'day']]), 'strong sunshine'), 'daytime is a clear blue sky with strong sun');
 // Time of day from the post: art.scene first, then the first clock time, else daytime.
 icheck(str_contains(localBlogImageTime(['facts' => [['label' => '日時', 'value' => '2026年12月12日（土）14:00〜16:00']]]), 'daytime'), '14:00 is daytime');
 icheck(str_contains(localBlogImageTime(['facts' => [['label' => '日時', 'value' => '2027年1月1日 5:00〜7:00']]]), 'dawn'), '5:00 is dawn');
