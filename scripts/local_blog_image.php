@@ -86,10 +86,10 @@ function localBlogImageSeason(string $date): string
 function localBlogImageTime(array $post): string
 {
     $map = [
-        'dawn' => 'at dawn, in the first light of sunrise',
-        'day' => 'in bright daytime under a clear blue sky',
-        'sunset' => 'at sunset, in warm golden evening light',
-        'night' => 'at night, under a starry sky with warm lights',
+        'dawn' => 'at dawn as the sun rises, with the bright golden morning sun already lighting the whole scene',
+        'day' => 'in brilliant daytime under a deep clear blue sky with big white cumulus clouds and strong sunshine with a gentle sun flare',
+        'sunset' => 'at sunset, still bright, in glowing warm golden light with a luminous sky',
+        'night' => 'at night but brightly lit: glowing warm lights and a luminous deep-blue starry sky, well exposed and easy to see',
     ];
     $scene = is_array($post['art'] ?? null) ? (string)($post['art']['scene'] ?? '') : '';
     if (isset($map[$scene])) return $map[$scene];
@@ -115,8 +115,11 @@ function localBlogImagePrompt(array $post): string
         . 'a cartoon or a simple shapes drawing. '
         . 'Style: exactly halfway between ultra-detailed photorealism and high-quality Japanese anime background art '
         . '(semi-real), like a richly painted anime film background with photographic detail: real materials and '
-        . 'textures, natural depth, luminous light, soft haze and sparkling reflections, with a fantastical and '
+        . 'textures, natural depth, luminous light, clear air and sparkling reflections, with a fantastical and '
         . 'mysterious atmosphere. '
+        . 'Look: bright, high-key exposure; vivid, saturated colors; crisp ultra-high detail and sharp focus everywhere; '
+        . 'a wide-angle view that takes in a vast open landscape and a far horizon. '
+        . 'Never dark, dim, gloomy, murky, foggy or underexposed, even at sunset or at night. '
         . 'What the article is about (in Japanese; use it only to choose what to show, never write it): "' . $about . '". '
         . 'Main subject, large and close in the foreground: ' . $theme . '. '
         . 'Time: ' . $time . ', in ' . $season . '. '
