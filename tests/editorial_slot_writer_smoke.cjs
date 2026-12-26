@@ -11,8 +11,14 @@ function harness(option) {
   return { calls, gh: (args, body) => {
     const p = args[1];
     calls.push(p);
+    if (p.includes('/git/refs/heads/automation/') && args.includes('PATCH')) {
+      assert.deepEqual(body, { sha: commit, force: false });
+      return { object: { sha: commit } };
+    }
     if (p.endsWith('/git/ref/heads/main')) return { object: { sha: option === 'moving' && ++refs > 1 ? commit : main } };
     if (p.includes('/git/trees/')) return { truncated: option === 'incomplete', tree: option === 'existing' ? [{ path: input.path }] : [] };
+    if (p.includes('/pulls?state=open&base=main')) return option === 'open-pr' ? [{ number: 7 }] : [];
+    if (p.includes('/pulls/7/files')) return [{ filename: input.path }];
     if (p.includes('/pulls?')) return [];
     if (p.includes('/git/ref/heads/automation/')) return { object: { sha: commit } };
     if (p.includes('/compare/')) return { ahead_by: 1, files: [{ filename: input.path, status: 'added' }] };
@@ -20,12 +26,19 @@ function harness(option) {
       return [{ ref: 'refs/heads/automation/editorial/morning-2026-12-09', object: { sha: option === 'empty' ? main : commit } }];
     if (p.includes('/git/matching-refs/')) return option === 'duplicate' ? [{ ref: 'refs/heads/automation/editorial/morning-2026-12-09' }] : [];
     if (p.endsWith('/git/refs')) { assert.equal(body.sha, main); assert.ok(body.ref.startsWith('refs/heads/automation/editorial/')); return { object: { sha: main } }; }
-    if (p === 'graphql' && body.query.startsWith('query')) return { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: option === 'open-pr' ? [{ number: 7, files: { pageInfo: { hasNextPage: false }, nodes: [{ path: input.path }] } }] : [] } } } };
-    if (p === 'graphql') {
-      const x = body.variables.input;
-      assert.equal(x.expectedHeadOid, main);
-      assert.deepEqual(x.fileChanges.additions, [{ path: input.path, contents: input.bytes.toString('base64') }]);
-      return { data: { createCommitOnBranch: { commit: { oid: commit } } } };
+    if (p.endsWith('/git/blobs')) {
+      assert.deepEqual(body, { content: input.bytes.toString('base64'), encoding: 'base64' });
+      return { sha: 'c'.repeat(40) };
+    }
+    if (p.endsWith('/git/trees')) {
+      assert.equal(body.base_tree, main);
+      assert.deepEqual(body.tree, [{ path: input.path, mode: '100644', type: 'blob', sha: 'c'.repeat(40) }]);
+      return { sha: 'd'.repeat(40) };
+    }
+    if (p.endsWith('/git/commits')) {
+      assert.deepEqual(body.parents, [main]);
+      assert.equal(body.tree, 'd'.repeat(40));
+      return { sha: commit, parents: [{ sha: main }] };
     }
     if (p.includes('/contents/')) return { encoding: 'base64', sha: main, content: option === 'tampered' ? 'YQ==' : input.bytes.toString('base64') };
     if (p.endsWith('/pulls')) { assert.equal(body.base, 'main'); assert.equal(body.draft, true); return { draft: true, head: { sha: commit }, number: 1, html_url: 'https://example.invalid/pull/1' }; }
@@ -34,14 +47,15 @@ function harness(option) {
 }
 const normal = harness();
 assert.equal(openPR('morning', '2026-12-09', paths, normal.gh, now).status, 'draft_pr_readback_verified');
+assert.ok(!normal.calls.includes('graphql'), 'writer must not use GitHub GraphQL');
 for (const [option, pattern] of [['existing', /never overwrite/], ['duplicate', /already exists/], ['moving', /Main changed/], ['incomplete', /incomplete/], ['tampered', /readback differs/], ['open-pr', /already on open PR/]]) {
   const h = harness(option);
   assert.throws(() => openPR('morning', '2026-12-09', paths, h.gh, now), pattern);
   assert.ok(!h.calls.some(p => p.endsWith('/pulls')));
-  if (option !== 'tampered') assert.ok(!h.calls.some(p => p.endsWith('/git/refs')));
+  if (option !== 'tampered') assert.ok(!h.calls.some(p => p.endsWith('/git/refs') || p.endsWith('/git/blobs')));
 }
 assert.throws(() => openPR('morning', '2026-12-08', paths, harness().gh, now), /date changed/);
-console.log('PASS writer: draft only, atomic exact-head commit, duplicate/no-overwrite, stale JST, incomplete tree, moving main and readback failure');
+console.log('PASS writer: REST only, draft only, atomic fast-forward commit, duplicate/no-overwrite, stale JST, incomplete tree, moving main and readback failure');
 const recovered = harness('resume');
 const nextDay = () => now() + 86400000;
 assert.equal(openPR('morning', '2026-12-09', paths, recovered.gh, nextDay, commit).receipts[0].commit, commit);
@@ -97,7 +111,7 @@ for (const option of ['normal', 'tampered', 'extra']) {
   const h = harness(option);
   let mutations = 0;
   const save = () => openPR('morning', '2026-12-09', paths, (args, body) => {
-    if (body?.query?.startsWith('mutation')) { mutations++; throw Error('ETIMEDOUT'); }
+    if (args.includes('PATCH')) { mutations++; throw Error('ETIMEDOUT'); }
     const value = h.gh(args, body);
     if (args[1].includes('/compare/')) {
       value.status = 'ahead';

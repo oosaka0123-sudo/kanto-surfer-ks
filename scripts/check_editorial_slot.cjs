@@ -26,7 +26,7 @@ function execute(bin, argv, input) {
   return p.stdout;
 }
 function gh(argv, body) {
-  const read = !body || (argv[1] === 'graphql' && body.query.startsWith('query'));
+  const read = !body;
   return retryRead(() => JSON.parse(execute('gh', argv, body && JSON.stringify(body))), read);
 }
 function retryRead(run, read = true) {
@@ -82,14 +82,13 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late =
     assert(diff.ahead_by === 1 && diff.files?.length === 1 && diff.files[0].status === 'added' &&
       diff.files[0].filename === changes[0].path, 'Recovery must only add this research file');
   } else assert(empty || !existing.length, 'Slot branch already exists; inspect before resuming: ' + branch);
-  const open = ghCall(['api', 'graphql', '--input', '-'], {
-    query: 'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { pullRequests(states: OPEN, baseRefName: "main", first: 30) { pageInfo { hasNextPage } nodes { number files(first: 50) { pageInfo { hasNextPage } nodes { path } } } } } }',
-    variables: { owner: 'oosaka0123-sudo', repo: 'kanto-surfer-ks' },
-  }).data?.repository?.pullRequests;
-  assert(open?.pageInfo?.hasNextPage === false && Array.isArray(open.nodes), 'Could not fully check open PRs for overlap');
-  for (const pr of open.nodes) {
-    assert(pr.files?.pageInfo?.hasNextPage === false && Array.isArray(pr.files.nodes), 'Could not fully check files on open PR #' + pr.number);
-    assert(!pr.files.nodes.some(f => changes.some(x => x.path === f.path)), 'Input already on open PR #' + pr.number);
+  // REST only: Claude Code sessions cannot use GitHub GraphQL.
+  const open = ghCall(['api', prefix + '/pulls?state=open&base=main&per_page=100']);
+  assert(Array.isArray(open) && open.length < 100, 'Could not fully check open PRs for overlap');
+  for (const pr of open) {
+    const files = ghCall(['api', prefix + '/pulls/' + pr.number + '/files?per_page=100']);
+    assert(Array.isArray(files) && files.length < 100, 'Could not fully check files on open PR #' + pr.number);
+    assert(!files.some(f => changes.some(x => x.path === f.filename)), 'Input already on open PR #' + pr.number);
   }
   const before = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
   assert(before === main, 'Main changed during preflight, rerun from scratch');
@@ -102,19 +101,23 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late =
       const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
       assert(ref.object.sha === main, 'Unexpected staging branch head');
     }
-    const mutation = {
-      query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
-      variables: { input: {
-        branch: { repositoryNameWithOwner: repo, branchName: branch }, expectedHeadOid: main,
-        message: { headline: 'Stage ' + date + ' ' + slot + ' Kanto inputs' },
-        fileChanges: { additions: changes.map(x => ({ path: x.path, contents: x.bytes.toString('base64') })) },
-      } },
-    };
+    // One commit on top of main with exactly these files, made with the REST git data API.
+    // The ref update is a fast-forward only (force: false), so it fails if the branch moved.
+    const blobs = changes.map(x => ghCall(['api', prefix + '/git/blobs', '--input', '-'],
+      { content: x.bytes.toString('base64'), encoding: 'base64' }).sha);
+    const newTree = ghCall(['api', prefix + '/git/trees', '--input', '-'], {
+      base_tree: main, tree: changes.map((x, i) => ({ path: x.path, mode: '100644', type: 'blob', sha: blobs[i] })),
+    }).sha;
+    const made = ghCall(['api', prefix + '/git/commits', '--input', '-'], {
+      message: 'Stage ' + date + ' ' + slot + ' Kanto inputs', tree: newTree, parents: [main],
+    });
+    assert(/^[a-f0-9]{40}$/.test(made?.sha) && (!made.parents || (made.parents.length === 1 && made.parents[0].sha === main)),
+      'Unexpected staging commit');
     try {
-      const g = ghCall(['api', 'graphql', '--input', '-'], mutation);
-      commit = g?.data?.createCommitOnBranch?.commit?.oid;
+      const moved = ghCall(['api', prefix + '/git/refs/heads/' + branch, '-X', 'PATCH', '--input', '-'], { sha: made.sha, force: false });
+      commit = moved?.object?.sha;
     } catch (error) {
-      // A lost mutation response may follow a successful commit. Never replay the mutation.
+      // A lost ref update response may follow a successful update. Never replay it.
       if (!/ETIMEDOUT|ECONNRESET|timeout|unexpected EOF|HTTP 50[0234]/i.test(error.message)) throw error;
       const tip = ghCall(['api', prefix + '/git/ref/heads/' + branch]).object.sha;
       if (tip === main || !/^[a-f0-9]{40}$/.test(tip)) throw error;
