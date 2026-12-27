@@ -30,7 +30,7 @@ for(const value of ['藤沢 美緒','Mio Fujisawa','1999年4月8日','神奈川�
 }
 assert(!data.model.includes('（モデル名）')&&!data.model.includes('ks-photo-slot'),'model placeholders remain');
 for(const slug of ['about','contact','privacy','model']) assert(data[slug].includes('model/">モデル紹介</a>'),'footer model link '+slug);
-for(const name of ['model-wax.jpg','model-cafe.jpg','model-sea.jpg']) assert(fs.existsSync(path.join(root,'media',name)),'model media '+name);
+for(const name of ['model-wax.jpg','model-cafe.jpg','model-sea.jpg','model-writer.jpg']) assert(fs.existsSync(path.join(root,'media',name)),'model media '+name);
 for(const value of ['個人情報の取得と利用','アクセス記録とCookie','外部サービス','AIによる記事と波予報','著作権','2026年11月27日']){
   assert(data.privacy.includes(value),'Missing privacy '+value);
 }
