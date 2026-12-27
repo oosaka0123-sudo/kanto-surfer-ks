@@ -186,6 +186,8 @@ jobs:
           fi
 
       - name: Build Pages site
+        env:
+          KS_GUIDE_MAPS_BROWSER_KEY: ${{ secrets.KS_GUIDE_MAPS_BROWSER_KEY }}
         run: php scripts/build_pages_site.php --public-dir="$RUNNER_TEMP/public" --output-dir="$RUNNER_TEMP/site" --local-blog-dirs="content/local-blog/posts,$RUNNER_TEMP/local-blog/content/local-blog/posts"
 
       - name: Insert validated morning and evening research
