@@ -53,7 +53,7 @@ function localBlogValidate(mixed $post, string $fileName, array $config): array
 {
     $e = [];
     if (!is_array($post)) return ['root must be a JSON object'];
-    $allowed = ['schema_version', 'date', 'slug', 'area', 'category', 'title', 'description', 'lead', 'facts', 'sections', 'sources', 'art'];
+    $allowed = ['schema_version', 'date', 'slug', 'area', 'category', 'title', 'description', 'lead', 'facts', 'sections', 'sources', 'art', 'place'];
     foreach (array_keys($post) as $key) {
         if (!in_array($key, $allowed, true)) $e[] = 'unknown field: ' . $key;
     }
@@ -130,6 +130,18 @@ function localBlogValidate(mixed $post, string $fileName, array $config): array
             || (isset($art['motif']) && !in_array($art['motif'], $motifs, true))
             || (isset($art['scene']) && !in_array($art['scene'], LOCAL_BLOG_SCENES, true))) {
             $e[] = 'art must be {motif?: ' . implode('|', LOCAL_BLOG_ART_MOTIFS) . ', scene?: ' . implode('|', LOCAL_BLOG_SCENES) . '}';
+        }
+    }
+    if (isset($post['place'])) {
+        $place = $post['place'];
+        $pkeys = is_array($place) ? array_keys($place) : [];
+        if (!is_array($place) || !isset($place['name'], $place['query']) || array_diff($pkeys, ['name', 'query', 'zoom']) !== []
+            || !is_string($place['name']) || trim($place['name']) !== $place['name'] || preg_match('/[\r\n]/', $place['name'])
+            || localBlogLength($place['name']) < 1 || localBlogLength($place['name']) > 40
+            || !is_string($place['query']) || trim($place['query']) !== $place['query'] || preg_match('/[\r\n]/', $place['query'])
+            || localBlogLength($place['query']) < 2 || localBlogLength($place['query']) > 120
+            || (isset($place['zoom']) && (!is_int($place['zoom']) || $place['zoom'] < 14 || $place['zoom'] > 20))) {
+            $e[] = 'place must be {name (1-40 chars), query (2-120 chars), zoom?: 14-20}';
         }
     }
 
@@ -222,12 +234,13 @@ function localBlogStyles(): string
         . '@media(prefers-reduced-motion:no-preference){.ks-lb-animate .ks-lb-float{animation:ks-lb-float 14s ease-in-out infinite alternate;transform-origin:center}.ks-lb-animate .ks-lb-twinkle{animation:ks-lb-twinkle 3.2s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-shimmer{animation:ks-lb-shimmer 7s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-pulse{animation:ks-lb-twinkle 2.4s ease-in-out infinite alternate}.ks-lb-animate .ks-lb-blink{animation:ks-lb-twinkle 1.2s steps(2) infinite}.ks-lb-animate .ks-lb-spin{animation:ks-lb-spin 9s linear infinite}.ks-lb-animate .ks-lb-steam{animation:ks-lb-steam 4s ease-in-out infinite alternate}}'
         . '@keyframes ks-lb-float{from{transform:translate(-10px,4px)}to{transform:translate(10px,-6px)}}@keyframes ks-lb-twinkle{from{opacity:.45}to{opacity:1}}@keyframes ks-lb-shimmer{from{transform:translateX(-14px)}to{transform:translateX(14px)}}@keyframes ks-lb-spin{to{transform:rotate(360deg)}}@keyframes ks-lb-steam{from{transform:translateY(4px);opacity:.35}to{transform:translateY(-8px);opacity:.8}}'
         . '.ks-lb-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 18px;color:#9fc2cc;font:12px/1.6 system-ui,sans-serif}.ks-lb-chip{border:1px solid rgba(183,236,242,.35);border-radius:99px;padding:2px 10px;color:#e1ebee}'
-        . '.ks-lb-facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:22px 0;padding:16px 18px;border:1px solid rgba(183,236,242,.22);border-radius:10px;background:rgba(5,29,40,.25)}.ks-lb-facts dt{color:#9fc2cc;font:12px/1.8 system-ui,sans-serif}.ks-lb-facts dd{margin:0;color:#eaf4f6;font:14px/1.8 system-ui,sans-serif}'
+        . '.ks-lb-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0;padding:12px;border:1px solid rgba(183,236,242,.22);border-radius:14px;background:rgba(5,29,40,.45)}.ks-lb-facts::before{content:"おでかけデータ";grid-column:1/-1;font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.14em;color:#e8dcc4;padding:0 2px 6px;border-bottom:1px solid rgba(183,236,242,.22)}.ks-lb-facts div{background:rgba(6,18,32,.82);border:1px solid rgba(183,236,242,.22);border-left:3px solid #f28060;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}.ks-lb-facts div:last-child:nth-child(odd){grid-column:1/-1}.ks-lb-facts dt{display:inline-block;width:fit-content;padding:2px 9px;border-radius:999px;background:rgba(45,100,112,.55);color:#e8dcc4;font:700 12px/1.45 system-ui,sans-serif;letter-spacing:.03em}.ks-lb-facts dd{margin:0;color:#eaf4f6;font:15px/1.62 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}'
+        . '.ks-lb-map{margin:16px 0 22px;display:flex;flex-direction:column;gap:10px}.ks-lb-map iframe{display:block;width:100%;height:320px;border:1px solid rgba(183,236,242,.28);border-radius:12px;background:#061220}.ks-lb-map-go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;padding:10px 16px;border-radius:10px;background:#f28060;color:#fff!important;font:700 15px/1.4 system-ui,sans-serif;text-decoration:none;text-align:center;box-sizing:border-box}.ks-lb-map-go:hover{opacity:.92}'
         . '.ks-lb-body h2{font-size:clamp(20px,3vw,28px);margin:34px 0 12px}.ks-lb-sources ol{padding-left:1.3em}.ks-lb-sources li{font-size:13px}.ks-lb-note{font-size:12px!important;color:#9fc2cc!important}'
         . '.ks-lb-writer{display:flex;align-items:flex-start;gap:16px;margin:28px 0;padding:18px;border:1px solid rgba(239,179,204,.35);border-radius:14px;background:rgba(10,31,48,.45)}.ks-lb-writer__avatar{display:block;position:relative;flex:0 0 80px;width:80px;height:80px;overflow:hidden;border-radius:50%;border:2px solid #efb3cc}.ks-lb-writer__avatar img{position:absolute;width:250%;max-width:none;height:auto;left:-55%;top:0;display:block}.ks-lb-writer__copy{flex:1;min-width:0}.ks-lb-writer .ks-lb-writer__label{font:12px/1.5 system-ui,sans-serif;color:#efb3cc;margin:0 0 5px}.ks-lb-writer h2{font-size:19px;line-height:1.4;margin:0 0 5px}.ks-lb-writer .ks-lb-writer__role{font-size:12px;line-height:1.6;color:#c5dce4;margin:0 0 8px}.ks-lb-writer .ks-lb-writer__bio{font-size:13px;line-height:1.7;margin:0 0 8px}.ks-lb-writer a{color:#efb3cc}.ks-lb-writer a:focus-visible{outline:2px solid #efb3cc;outline-offset:3px}@media(max-width:420px){.ks-lb-writer{gap:12px;padding:14px}.ks-lb-writer__avatar{flex-basis:68px;width:68px;height:68px}}'
         . localBlogCardCss()
         . localBlogFilterCss()
-        . '.ks-lb-related{margin-top:40px}@media(max-width:720px){.ks-lb-facts{grid-template-columns:1fr}.ks-lb-facts dd{margin-bottom:6px}}'
+        . '.ks-lb-related{margin-top:40px}@media(max-width:720px){.ks-lb-facts{grid-template-columns:1fr;gap:8px;padding:10px}}'
         . '</style>';
 }
 
@@ -341,11 +354,32 @@ function localBlogHeroImage(array $postDirs, array $post): ?array
     return null;
 }
 
-function localBlogArticle(array $post, array $all, array $config, ?array $image = null): array
+function localBlogRenderMap(array $post, string $mapsKey): string
+{
+    $place = $post['place'] ?? null;
+    if (!is_array($place) || !isset($place['name'], $place['query'])) return '';
+    $q = rawurlencode((string)$place['query']);
+    $zoom = (int)($place['zoom'] ?? 18);
+    $dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' . $q;
+    $iframe = '';
+    if ($mapsKey !== '' && preg_match('/^[A-Za-z0-9_-]{20,100}$/', $mapsKey)) {
+        $embedUrl = 'https://www.google.com/maps/embed/v1/place?key=' . rawurlencode($mapsKey)
+            . '&q=' . $q . '&maptype=satellite&zoom=' . $zoom . '&language=ja&region=JP';
+        $iframe = '<iframe src="' . localBlogH($embedUrl) . '" width="100%" height="320" style="border:0" allowfullscreen'
+            . ' loading="lazy" referrerpolicy="strict-origin-when-cross-origin"'
+            . ' title="' . localBlogH($place['name']) . 'の航空写真マップ"></iframe>';
+    }
+    $btn = '<a class="ks-lb-map-go" href="' . localBlogH($dirUrl) . '" target="_blank"'
+        . ' rel="nofollow noopener noreferrer">🚗 ' . localBlogH($place['name']) . 'へ行く</a>';
+    return '<div class="ks-lb-map">' . $iframe . $btn . '</div>';
+}
+
+function localBlogArticle(array $post, array $all, array $config, ?array $image = null, ?string $mapsKey = null): array
 {
     $area = $config['areas'][$post['area']];
     $cat = $config['categories'][$post['category']];
     $url = LOCAL_BLOG_SITE . localBlogUrlPath($post);
+    $key = $mapsKey === null ? trim((string)(getenv('KS_GUIDE_MAPS_BROWSER_KEY') ?: '')) : trim($mapsKey);
     $hero = $image === null
         ? '<figure class="ks-lb-hero">' . localBlogSvg($post, $config) . '</figure>'
         : '<figure class="ks-lb-hero"><img class="ks-lb-photo" src="hero.webp" width="' . (int)$image['width'] . '" height="' . (int)$image['height']
@@ -356,9 +390,10 @@ function localBlogArticle(array $post, array $all, array $config, ?array $image 
         . '<div class="ks-lb-body"><p class="ks-lead">' . localBlogH($post['lead']) . '</p>';
     if (($post['facts'] ?? []) !== []) {
         $body .= '<dl class="ks-lb-facts">';
-        foreach ($post['facts'] as $f) $body .= '<dt>' . localBlogH($f['label']) . '</dt><dd>' . localBlogH($f['value']) . '</dd>';
+        foreach ($post['facts'] as $f) $body .= '<div><dt>' . localBlogH($f['label']) . '</dt><dd>' . localBlogH($f['value']) . '</dd></div>';
         $body .= '</dl>';
     }
+    $body .= localBlogRenderMap($post, $key);
     foreach ($post['sections'] as $s) {
         $body .= '<h2>' . localBlogH($s['heading']) . '</h2>';
         foreach ($s['paragraphs'] as $p) $body .= '<p>' . localBlogH($p) . '</p>';

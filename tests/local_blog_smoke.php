@@ -148,4 +148,25 @@ check(substr_count($index, '<script>') === 1 && str_contains($index, 'cache:"rel
 check(str_contains($index, 'id="chiba-south"') && str_contains($index, 'href="#chiba-south"') && str_contains($index, 'data-region="chiba-south"'), 'blog index region filter');
 check(str_contains($index, 'ks-lb-empty-shonan') === false && str_contains($index, 'ks-lb-empty-ibaraki'), 'empty-region note only where needed');
 
-echo "PASS local blog: validation, escaping, deterministic SVG, hold/skip/kill switch, validator CLI, region cards\n";
+// Optional place field and aerial map card below facts.
+$pPlace = $base;
+$pPlace['place'] = ['name' => 'おさかな新鮮大使', 'query' => '九十九里漁協直売所 おさかな新鮮大使 千葉県山武郡九十九里町小関2347-36'];
+check(localBlogValidate($pPlace, '2026-12-11-test-post.json', $config) === [], 'valid place accepted');
+$bad(fn(&$p) => $p['place'] = ['name' => 'おさかな新鮮大使'], 'place without query rejected');
+$bad(fn(&$p) => $p['place'] = ['name' => 'おさかな新鮮大使', 'query' => 'https://example.com'], 'place url rejected');
+$bad(fn(&$p) => $p['place'] = ['name' => 'おさかな新鮮大使', 'query' => '千葉県九十九里町', 'zoom' => 99], 'place zoom out of range rejected');
+
+$artPlain = localBlogArticle($base, [$base], $config, null, 'AIzaSyDummyKeyForUnitTest1234567890');
+check(!str_contains($artPlain['body'], 'class="ks-lb-map"') && !str_contains($artPlain['body'], '<iframe'), 'post without place hides map');
+check(str_contains($artPlain['body'], '<dl class="ks-lb-facts"><div><dt>'), 'facts rendered in card wrappers');
+
+$artNoKey = localBlogArticle($pPlace, [$pPlace], $config, null, '');
+check(str_contains($artNoKey['body'], 'class="ks-lb-map-go"') && str_contains($artNoKey['body'], 'おさかな新鮮大使へ行く') && !str_contains($artNoKey['body'], '<iframe'), 'place without maps key shows button only');
+
+$artKey = localBlogArticle($pPlace, [$pPlace], $config, null, 'AIzaSyDummyKeyForUnitTest1234567890');
+check(str_contains($artKey['body'], '<iframe') && str_contains($artKey['body'], 'https://www.google.com/maps/embed/v1/place'), 'maps embed iframe emitted');
+check(str_contains($artKey['body'], 'maptype=satellite') && str_contains($artKey['body'], 'zoom=18') && str_contains($artKey['body'], 'language=ja') && str_contains($artKey['body'], 'region=JP') && !str_contains($artKey['body'], 'solution_id'), 'satellite zoom=18 locale set without solution_id');
+check(str_contains($artKey['body'], 'referrerpolicy="strict-origin-when-cross-origin"') && str_contains($artKey['body'], 'allowfullscreen'), 'referrerpolicy and allowfullscreen set');
+check(strpos($artKey['body'], 'class="ks-lb-facts"') < strpos($artKey['body'], 'class="ks-lb-map"') && strpos($artKey['body'], 'class="ks-lb-map"') < strpos($artKey['body'], '<h2>'), 'map placed directly after facts and before body headings');
+
+echo "PASS local blog: validation, escaping, deterministic SVG, hold/skip/kill switch, validator CLI, region cards, aerial map\n";
