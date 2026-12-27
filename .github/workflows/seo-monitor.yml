@@ -80,8 +80,31 @@ jobs:
           cat "$RUNNER_TEMP/technical-audit.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           exit $code
 
-      - name: Upload technical audit (public data only)
+      - name: Guard technical audit artifact before upload
         if: always()
+        id: guard_audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/technical-audit-stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          found=0
+          for f in "$RUNNER_TEMP/technical-audit.json" "$RUNNER_TEMP/technical-audit.md"; do
+            if [ -f "$f" ]; then
+              cp "$f" "$STAGE/"
+              found=1
+            fi
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 scripts/backup_artifact_guard.py check-dir "$STAGE"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload technical audit (public data only)
+        if: always() && steps.guard_audit.outputs.ready == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: technical-audit
