@@ -454,9 +454,9 @@ function spotLineFloatStyles(): string
 {
     return <<<'HTML'
 <style id="ks-line-float-style">
-.ks-line-float{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #32c76a;border-radius:12px;background:#087b39;color:#fff;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font:700 10px/1.1 "Yu Gothic",sans-serif}
-.ks-line-float svg{display:block;width:30px;height:30px;flex:none}
-.ks-line-float:hover,.ks-line-float:focus-visible{background:#09672f;color:#fff}
+.ks-line-float{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #69af23;border-radius:12px;background:#8bdd43;color:#15340a;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font:700 10px/1.1 "Yu Gothic",sans-serif}
+.ks-line-float svg{display:block;width:30px;height:30px;flex:none;background:#166534;border-radius:8px}
+.ks-line-float:hover,.ks-line-float:focus-visible{background:#9be956;color:#15340a}
 .ks-line-float:focus-visible{outline:2px solid #fff;outline-offset:3px}
 body:has(.menu-button[aria-expanded="true"],.ks-share-toggle[aria-expanded="true"])>.ks-line-float{display:none}
 body:has(>.ks-line-float)>.site-footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}

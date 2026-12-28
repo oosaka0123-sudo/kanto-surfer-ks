@@ -123,6 +123,9 @@ for(const file of findHtml(root)){
   assert.equal(links[0],'<a class="ks-line-float" href="/line/" aria-label="関東のサーフィン仲間募集（LINE）">',rel+': canonical recruitment destination');
   assert(html.includes('position:fixed;right:calc(12px + env(safe-area-inset-right,0px))'));
   assert(html.includes('width:56px;height:56px'));
+  assert(html.includes('background:#8bdd43;color:#15340a'),rel+': bright lime button and dark label');
+  assert(html.includes('background:#166534;border-radius:8px'),rel+': white LINE icon dark-green background');
+  assert(html.includes('background:#9be956;color:#15340a'),rel+': accessible hover color');
   assert(html.includes('body:has(.menu-button[aria-expanded="true"],.ks-share-toggle[aria-expanded="true"])>.ks-line-float{display:none}'));
  }
 }
