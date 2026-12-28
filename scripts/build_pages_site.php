@@ -388,6 +388,7 @@ function buildForecastPage(
   <script defer src="' . h($assetPrefix) . 'app.js?v=' . h($appVersion) . '"></script>
   ' . menuGuideBadgeStyles() . '
   ' . ($homePage ? '' : '<style id="ks-guide-entry-neon">' . file_get_contents(dirname(__DIR__) . '/prototype/spot-forecast/guide-entry.css') . '</style>') . '
+  ' . ($homePage ? '' : spotLineFloatStyles()) . '
 </head>
 <body' . ($spotPilot ? ' class="kugenuma-landing' . ($yuigahamaPilot ? ' yuigahama-landing' : ($ibarakiPilot ? ' ibaraki-landing' : ($chibaPilot ? ' chiba-landing' : ''))) . '"' : '') . '>
   <header class="site-header">
@@ -427,6 +428,7 @@ function buildForecastPage(
       . ($homePage ? '' : buildSpotGuideLink($activeSpot, $assetPrefix)) . '
   </main>
   <footer class="site-footer"><span>KS / KANTO SURFER</span><span>MODEL FORECAST</span><a class="youtube-link" href="https://www.youtube.com/channel/UCsGqnLPpcWnAB740uqkglzg" target="_blank" rel="noopener noreferrer" aria-label="関東サーファー YouTube"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 25 0.6C22.8 0 14 0 14 0S5.2 0 3 0.6A3.5 3.5 0 0 0 0.6 3.1C0 5.3 0 10 0 10s0 4.7 0.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2 0.6 11 0.6 11 0.6s8.8 0 11-0.6a3.5 3.5 0 0 0 2.4-2.5C28 14.7 28 10 28 10s0-4.7-0.6-6.9Z"/><path class="youtube-play" d="m11.2 14.3 7.3-4.3-7.3-4.3v8.6Z"/></svg><span>YouTube</span></a>' . buildKantoSnsLinks(true) . '<nav class="footer-spot-nav" aria-label="サーフスポット個別ページ"><strong>サーフスポット</strong><div class="footer-spot-grid">' . $spotNavLinks . '</div></nav>' . buildSurfFooterLinks() . buildTrustFooterLinks($trustPrefix) . '</footer>
+  ' . ($homePage ? '' : buildSpotLineFloat()) . '
 </body>
 </html>
 ';
@@ -445,6 +447,32 @@ function buildForecastPage(
         $pageHtml = substr($pageHtml, 0, $begin) . buildHomeRegionalArticle() . substr($pageHtml, $end);
     }
     return $pageHtml;
+}
+
+// Spot forecast pages only. Keep the shared recruitment page as the sole destination.
+function spotLineFloatStyles(): string
+{
+    return <<<'HTML'
+<style id="ks-line-float-style">
+.ks-line-float{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #32c76a;border-radius:12px;background:#087b39;color:#fff;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font:700 10px/1.1 "Yu Gothic",sans-serif}
+.ks-line-float svg{display:block;width:30px;height:30px;flex:none}
+.ks-line-float:hover,.ks-line-float:focus-visible{background:#09672f;color:#fff}
+.ks-line-float:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body:has(.menu-button[aria-expanded="true"],.ks-share-toggle[aria-expanded="true"])>.ks-line-float{display:none}
+body:has(>.ks-line-float)>.site-footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@media print{.ks-line-float{display:none}}
+</style>
+HTML;
+}
+
+function buildSpotLineFloat(): string
+{
+    return <<<'HTML'
+<a class="ks-line-float" href="/line/" aria-label="関東のサーフィン仲間募集（LINE）">
+  <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#fff" d="M16 4C8.8 4 3 8.7 3 14.5c0 5.2 4.5 9.5 10.6 10.4.8.2 1.2.6 1 1.2l-.4 2c-.2.7.2 1.1 1 .7 1.2-.5 8.2-4.5 11.3-8.1 1.7-1.8 2.5-4 2.5-6.2C29 8.7 23.2 4 16 4Z"/><text x="16" y="17.7" fill="#087b39" font-family="Arial,sans-serif" font-size="7.8" font-weight="900" text-anchor="middle">LINE</text></svg>
+  <span>仲間募集</span>
+</a>
+HTML;
 }
 
 function regionalLineUrl(string $region): string

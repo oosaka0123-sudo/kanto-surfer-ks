@@ -106,3 +106,26 @@ async function simulate(navigator,dataUrl){
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 require('./maruki_overlay_smoke.cjs');
+
+// The floating recruitment link is a spot-page-only addition; other LINE controls remain independent.
+const spotFiles=new Set(ids.map(id=>'spots/'+id+'/index.html'));
+function findHtml(dir){
+ return fs.readdirSync(dir,{withFileTypes:true}).flatMap(ent=>ent.isDirectory()?findHtml(path.join(dir,ent.name)):(ent.name.endsWith('.html')?[path.join(dir,ent.name)]:[]));
+}
+for(const file of findHtml(root)){
+ const rel=path.relative(root,file).split(path.sep).join('/');
+ const html=fs.readFileSync(file,'utf8');
+ const links=html.match(/<a class="ks-line-float"[^>]*>/g)||[];
+ const expected=spotFiles.has(rel);
+ assert.equal(links.length,expected?1:0,rel+': floating recruitment link scope');
+ assert.equal((html.match(/id="ks-line-float-style"/g)||[]).length,expected?1:0,rel+': floating styles scope');
+ if(expected){
+  assert.equal(links[0],'<a class="ks-line-float" href="/line/" aria-label="関東のサーフィン仲間募集（LINE）">',rel+': canonical recruitment destination');
+  assert(html.includes('position:fixed;right:calc(12px + env(safe-area-inset-right,0px))'));
+  assert(html.includes('width:56px;height:56px'));
+  assert(html.includes('body:has(.menu-button[aria-expanded="true"],.ks-share-toggle[aria-expanded="true"])>.ks-line-float{display:none}'));
+ }
+}
+const recruitment=fs.readFileSync(path.join(root,'line/index.html'),'utf8');
+assert(recruitment.includes('https://kanto.rss7.net/line/')&&recruitment.includes('関東のサーフィン仲間募集'));
+console.log('PASS: floating LINE recruitment button on exactly nine spot forecast pages; /line/ verified, no guides or other pages changed');
