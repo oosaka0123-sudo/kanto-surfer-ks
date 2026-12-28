@@ -132,3 +132,17 @@ for(const file of findHtml(root)){
 const recruitment=fs.readFileSync(path.join(root,'line/index.html'),'utf8');
 assert(recruitment.includes('https://kanto.rss7.net/line/')&&recruitment.includes('関東のサーフィン仲間募集'));
 console.log('PASS: floating LINE recruitment button on exactly nine spot forecast pages; /line/ verified, no guides or other pages changed');
+
+// Production homepage overlay is part of the canonical build, not a one-off server edit.
+const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
+assert(home.includes('<body class="ko-overlay-home">'));
+assert(home.includes('data-media="./media/ko-home-02.mp4 ./media/ko-home-03.mp4 ./media/ko-home-01.mp4"'));
+assert(home.includes('href="#ks-model-ranking"') && home.includes('背景動画を停止'));
+for(const name of ['ko-home-01.mp4','ko-home-02.mp4','ko-home-03.mp4','ko-home-overlay-v1.css','ko-home-overlay-v1.js']){
+ assert(fs.statSync(path.join(root,'media',name)).size>0);
+}
+for(const file of findHtml(root)){
+ if(path.relative(root,file)==='index.html')continue;
+ assert(!fs.readFileSync(file,'utf8').includes('class="beta-intro ko-full-hero"'),file+': homepage-only overlay');
+}
+console.log('PASS: home-only production overlay, all three existing videos, existing rank CTA and fallback');
