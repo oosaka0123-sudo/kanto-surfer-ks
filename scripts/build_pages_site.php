@@ -29,6 +29,10 @@ foreach (['scroll-effects.css', 'scroll-effects.js', 'favicon.svg', 'page-share.
     copyRequired($root . '/prototype/spot-forecast/' . $asset, $outputDir . '/' . $asset);
 }
 ensureDirectory($outputDir . '/media');
+// Preserve the existing production homepage overlay in the canonical Pages build.
+foreach (['ko-home-01.mp4', 'ko-home-02.mp4', 'ko-home-03.mp4', 'ko-home-overlay-v1.css', 'ko-home-overlay-v1.js'] as $asset) {
+    copyRequired($root . '/media/' . $asset, $outputDir . '/media/' . $asset);
+}
 copyRequired($root . '/media/kugenuma-hero-muted.mp4', $outputDir . '/media/kugenuma-hero-muted.mp4');
 copyRequired($root . '/media/kugenuma-hero-poster.jpg', $outputDir . '/media/kugenuma-hero-poster.jpg');
 // Tai-to artwork belongs only to this site; keep the existing gradient until both assets are present.
@@ -445,6 +449,7 @@ function buildForecastPage(
             throw new RuntimeException('Unexpected home forecast layout; refusing unsafe removal');
         }
         $pageHtml = substr($pageHtml, 0, $begin) . buildHomeRegionalArticle() . substr($pageHtml, $end);
+        $pageHtml = restoreHomeOverlay($pageHtml);
     }
     return $pageHtml;
 }
@@ -473,6 +478,32 @@ function buildSpotLineFloat(): string
   <span>仲間募集</span>
 </a>
 HTML;
+}
+
+
+// Reconcile the previously published homepage Hero without replacing the ranking, menu or footer.
+function restoreHomeOverlay(string $html): string
+{
+    $pattern = '~<section class="beta-intro" id="spots">.*?</section>~s';
+    if (preg_match_all($pattern, $html) !== 1 || substr_count($html, '<body>') !== 1 || substr_count($html, '</head>') !== 1) {
+        throw new RuntimeException('Unexpected homepage overlay integration anchors');
+    }
+    $hero = <<<'HTML'
+<section class="beta-intro ko-full-hero" id="spots" data-media="./media/ko-home-02.mp4 ./media/ko-home-03.mp4 ./media/ko-home-01.mp4">
+      <div class="ko-hero-videos" aria-hidden="true"><video muted playsinline preload="none" tabindex="-1" disablepictureinpicture></video><video muted playsinline preload="none" tabindex="-1" disablepictureinpicture></video></div>
+      <div class="ko-hero-content">
+      <p class="beta-label">KANTO SURFER KS / SURF FORECAST</p>
+      <h1>茨城・千葉・湘南のサーフィン波情報・波予報</h1>
+      <p>Open-Meteoの海洋モデルを使った波予報です。各スポットの個別予報はページ下部のリンクからご覧ください。</p>
+
+          <a class="ko-hero-cta" href="#ks-model-ranking">今日の波予報を見る ↓</a>
+      </div>
+      <div class="ko-hero-controls"><small>イメージ映像（ライブではありません）</small><button class="ko-hero-toggle" type="button" hidden>背景動画を停止</button></div>
+    </section>
+HTML;
+    $html = preg_replace_callback($pattern, static fn() => $hero, $html, 1);
+    $html = str_replace('<body>', '<body class="ko-overlay-home">', $html);
+    return str_replace('</head>', '<link rel="stylesheet" href="/media/ko-home-overlay-v1.css"><script defer src="/media/ko-home-overlay-v1.js"></script>' . "\n</head>", $html);
 }
 
 function regionalLineUrl(string $region): string
