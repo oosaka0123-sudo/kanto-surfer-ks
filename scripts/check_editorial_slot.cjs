@@ -15,7 +15,7 @@ function args(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i], v = argv[i + 1];
-    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr|resume|late-evening)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
+    assert(/^--(slot|research|editorial|data-dir|ref|now|open-pr|resume|late-evening|branch)$/.test(k) && v && !v.startsWith('--') && !(k in out), 'Unknown, duplicate or missing option: ' + k);
     out[k] = v;
   }
   return out;
@@ -24,6 +24,38 @@ function execute(bin, argv, input) {
   const p = spawnSync(bin, argv, { input, encoding: 'utf8', timeout: 30000, windowsHide: true });
   if (p.error || p.status !== 0) throw Error(p.error?.message || String(p.stderr || p.stdout).trim().slice(0, 1500));
   return p.stdout;
+}
+function git(argv, input, env) {
+  const p = spawnSync('git', argv, { input, cwd: root, encoding: 'utf8', timeout: 60000, windowsHide: true,
+    env: env ? { ...process.env, ...env } : process.env });
+  if (p.error || p.status !== 0) throw Error(p.error?.message || String(p.stderr || p.stdout).trim().slice(0, 1500));
+  return p.stdout.trim();
+}
+// Claude sessions may push only to their own claude/ branch, and GitHub refuses ref creation
+// through the API there (HTTP 403). In that case build the one commit locally and push it.
+function pushToSessionBranch(branch, main, changes, message, gitCall = git) {
+  gitCall(['fetch', '--quiet', 'origin', 'main']);
+  assert(gitCall(['rev-parse', 'FETCH_HEAD']) === main, 'Local fetch of main differs from GitHub main');
+  const index = path.join(os.tmpdir(), 'kanto-slot-index-' + process.pid + '-' + Date.now());
+  const env = { GIT_INDEX_FILE: index };
+  try {
+    gitCall(['read-tree', main], undefined, env);
+    for (const x of changes) {
+      const blob = gitCall(['hash-object', '-w', '--stdin'], x.bytes);
+      assert(/^[a-f0-9]{40}$/.test(blob), 'Invalid local blob');
+      gitCall(['update-index', '--add', '--cacheinfo', '100644,' + blob + ',' + x.path], undefined, env);
+    }
+    const tree = gitCall(['write-tree'], undefined, env);
+    const ident = { GIT_AUTHOR_NAME: 'Kanto editorial slot', GIT_AUTHOR_EMAIL: 'noreply@anthropic.com',
+      GIT_COMMITTER_NAME: 'Kanto editorial slot', GIT_COMMITTER_EMAIL: 'noreply@anthropic.com' };
+    const commit = gitCall(['commit-tree', tree, '-p', main, '-m', message], undefined, ident);
+    assert(/^[a-f0-9]{40}$/.test(commit), 'Invalid local commit');
+    // Plain push: no force, so it is refused if the branch already moved past main.
+    gitCall(['push', '--quiet', 'origin', commit + ':refs/heads/' + branch]);
+    return commit;
+  } finally {
+    try { fs.rmSync(index, { force: true }); } catch { /* temporary index only */ }
+  }
 }
 function gh(argv, body) {
   const read = !body;
@@ -46,7 +78,7 @@ function checkBytes(res, bytes, target) {
     Buffer.from(res.content, 'base64').equals(bytes), 'GitHub readback differs: ' + target);
   return res.sha;
 }
-function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late = false) {
+function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late = false, session = {}) {
   const prefix = 'repos/' + repo;
   const main = ghCall(['api', prefix + '/git/ref/heads/main']).object.sha;
   assert(/^[a-f0-9]{40}$/.test(main), 'Invalid main commit');
@@ -71,7 +103,15 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late =
     if (hit) existing.push({ name, sha: hit.object?.sha });
   }
   assert(existing.length <= 1, 'Multiple slot branches; inspect manually');
-  const branch = existing[0]?.name || primary;
+  const own = session.branch;
+  if (own) {
+    assert(/^claude\/[A-Za-z0-9._\/-]{1,100}$/.test(own) && !own.includes('..'), '--branch must be this session\'s claude/ branch');
+    assert(!resume && !existing.length, 'A slot branch already exists; inspect before saving from a session branch');
+    const refs = ghCall(['api', prefix + '/git/matching-refs/heads/' + own]);
+    const hit = refs.find(x => x.ref === 'refs/heads/' + own);
+    assert(!hit || hit.object?.sha === main, 'Session branch already has other commits; use a fresh session branch');
+  }
+  const branch = own || existing[0]?.name || primary;
   // A lost ref creation response can leave a branch pointing to unchanged main.
   const empty = branch === primary && existing[0]?.sha === main &&
     changes.length === 1 && changes[0].path === 'content/research/' + slot + '/' + date + '.json';
@@ -95,7 +135,23 @@ function openPR(slot, date, changes, ghCall = gh, now = Date.now, resume, late =
   const prior = () => ghCall(['api', prefix + '/pulls?state=all&head=oosaka0123-sudo:' + encodeURIComponent(branch)]);
   assert(prior().length === 0, 'Slot PR already exists or closed');
   let commit = resume;
-  if (!resume) {
+  if (own) {
+    assert(current() === date, 'JST date changed before write');
+    const message = 'Stage ' + date + ' ' + slot + ' Kanto inputs';
+    try { commit = pushToSessionBranch(own, main, changes, message, session.gitCall); }
+    catch (error) {
+      // A lost push response may follow a successful push. Accept it only if the branch is exactly one
+      // commit ahead of main and adds just these files; otherwise stop for inspection.
+      const tip = ghCall(['api', prefix + '/git/matching-refs/heads/' + own]).find(x => x.ref === 'refs/heads/' + own)?.object?.sha;
+      if (!tip || tip === main) throw error;
+      const diff = ghCall(['api', prefix + '/compare/' + main + '...' + tip]);
+      assert(diff.status === 'ahead' && diff.ahead_by === 1 && diff.files?.length === changes.length &&
+        changes.every(x => diff.files.some(f => f.status === 'added' && f.filename === x.path)),
+        'Unexpected branch changes after lost push response');
+      commit = tip;
+    }
+    assert(/^[a-f0-9]{40}$/.test(commit), 'Missing commit SHA; inspect the session branch before retrying');
+  } else if (!resume) {
     assert(current() === date, 'JST date changed before write');
     if (!empty) {
       const ref = ghCall(['api', prefix + '/git/refs', '--input', '-'], { ref: 'refs/heads/' + branch, sha: main });
@@ -160,6 +216,7 @@ function check(argv) {
   assert(['morning', 'evening'].includes(slot), 'Specify --slot morning|evening');
   assert(a['--research'] || a['--editorial'], 'Supply --research and/or --editorial candidate JSON');
   assert(!a['--open-pr'] || a['--open-pr'] === 'yes', '--open-pr requires explicit yes');
+  assert(!a['--branch'] || a['--open-pr'] === 'yes', '--branch is only for --open-pr yes');
   assert(!(a['--open-pr'] && (a['--ref'] || a['--now'])), 'Writer needs current JST and cannot be combined with readback');
   if (a['--ref']) assert(/^[a-f0-9]{40}$/.test(a['--ref']), '--ref is an exact GitHub commit SHA');
   // --now is useful for local fixtures only. Production readback always binds to current JST.
@@ -224,7 +281,7 @@ function check(argv) {
       receipts.push(receipt);
       changes.push({ ...receipt, bytes });
     }
-    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes, gh, Date.now, resume, !!late) : { status: (a['--ref'] || resume) ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
+    console.log(JSON.stringify(a['--open-pr'] ? openPR(slot, date, changes, gh, Date.now, resume, !!late, { branch: a['--branch'] }) : { status: (a['--ref'] || resume) ? 'readback_verified' : 'staged_not_saved', date, slot, receipts }));
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
   }

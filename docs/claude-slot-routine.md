@@ -29,4 +29,5 @@ ChatGPT の朝7:30／夜19:30タスクは、PC04 の環境に頼るため止ま�
 - リポジトリ oosaka0123-sudo/kanto-surfer-ks に書き込めるセッションで動かす。書き込めない実行環境（リポジトリが付いていない定時実行など）では、保存はできないので held または未保存として報告する。
 - 本番のモデル値（kanto.rss7.net）はファイルとしてそのまま保存する必要があるので、kanto.rss7.net への接続が許可された環境（環境「kanto-surfer-ks」など）で `curl` で取る。届かなければモデル解説は作らない。
 - 気象庁・NOWPHAS・波予報サイトの調査は、WebSearch / WebFetch で読む（実行環境のネットワーク設定でブロックされることがあるため、`curl` に頼らない）。読めなかったサイトは使わない。
+- 自分の作業ブランチ（`claude/...`）にしか書き込めないセッション（プロジェクトのスレッドなど）では、保存のときに `--branch "$(git branch --show-current)"` を足す。保存ゲートがその回の2ファイルだけのコミットを手元で作り、そのブランチに普通の push（強制なし）で載せてから下書きPRを作る。作業ブランチに main 以外のコミットが既にあるときは止まるので、新しいセッションのブランチで行う。このPRも「`check_editorial_slot.cjs --open-pr yes` が作ったPR」なので、AGENTS.md の朝夕データPRの例外に当たる。
 - 保存ゲート `check_editorial_slot.cjs` は GitHub の REST API だけを使う（Claude のセッションでは GraphQL が使えないため）。作られる PR は下書き（draft）なので、マージ前に `gh api -X POST repos/oosaka0123-sudo/kanto-surfer-ks/pulls/<番号>/ccr/ready_for_review` で準備完了にする。
