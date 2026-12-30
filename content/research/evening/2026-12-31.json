@@ -1,0 +1,254 @@
+{
+  "schema_version": 2,
+  "slot": "evening",
+  "date": "2026-12-31",
+  "generated_at": "2026-12-30T18:24:56+09:00",
+  "status": "partial",
+  "rankings": [],
+  "reports": {
+    "kugenuma": {
+      "title": "鵠沼・12月31日の波の解説",
+      "summary": "公開予報2系統がそろって小波の見立て。膝から腿くらいで1日あまり変わらない予想です。現地観測ではありません。",
+      "wave": "朝も日没近くも膝〜腿の予想。別系統の外海の予報値は0.1m",
+      "wind": "北〜北東が中心。別系統は15時に弱い南の風の予報",
+      "confidence": "medium",
+      "basis": "forecast",
+      "paragraphs": [
+        "湘南鎌倉の波予想（30日15時30分公開）は、31日の鵠沼を膝から腿くらいで始まり、日没近くも同じくらいとしています。うねりは1日中東南東から、風は北から北東で、サーフィンには厳しい1日になりそうとの見立てです。Surf-Forecast.comの鵠沼（河口）の予報（30日14時発表）も、朝6時から15時まで波高0.1mと小さく、小波という点で一致しています。",
+        "Surf-Forecast.comの波高は岸近くの外海の予報値で、割れる波のサイズではありません。風は朝が北の時速15km、15時は南の時速5kmの予報で、午後の向きは2つの予想で違います。31日朝の実際の波は確認できていないため、浜で割れる波があるかを確かめてください。"
+      ],
+      "sources": [
+        {
+          "name": "湘南鎌倉の波予想（山口健一）",
+          "url": "https://surf-paradise.net/information/archives/1220",
+          "upstream": "湘南鎌倉の波予想・山口健一",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T15:30:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        },
+        {
+          "name": "Surf-Forecast.com 鵠沼（Kugenuma Rivermouth）",
+          "url": "https://www.surf-forecast.com/breaks/Kugenuma/forecasts/latest",
+          "upstream": "Surf-Forecast.com（Meteo365 Ltd）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T14:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "yuigahama": {
+      "title": "由比ヶ浜・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、由比ヶ浜付近の外海の波高は0.1m。ごく小さい予報です。現地観測ではありません。",
+      "wave": "午前・午後とも外海の波高0.1mの予報",
+      "wind": "午前は北 時速15km、午後は南 時速5kmの予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surf-Forecast.comの鎌倉（Kamakura）の予報（30日14時発表）は、31日の午前を波高0.1m、南東うねり、周期11秒、午後も0.1mとしています。風は午前が北の時速15kmで岸から沖へ吹く向き、午後は南の時速5kmまで弱まる予報です。",
+        "この予報の地点名は鎌倉で、掲載座標が由比ヶ浜付近にあたるため参考にしました。波高は岸近くの外海の予報値で、割れる波のサイズではありません。由比ヶ浜を名指しした別系統の予報と、31日朝の実際の波は確認できていません。"
+      ],
+      "sources": [
+        {
+          "name": "Surf-Forecast.com 鎌倉（Kamakura）",
+          "url": "https://www.surf-forecast.com/breaks/Kamakura/forecasts/latest/six_day",
+          "upstream": "Surf-Forecast.com（Meteo365 Ltd）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T14:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "oarai_onuki": {
+      "title": "大洗・大貫・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、大洗の波高は朝6時0.5mから昼0.7mへ少し上がる予報。現地観測ではありません。",
+      "wave": "朝6時0.5m・9時0.6m・周期11秒、昼と15時は0.7m・周期9秒の予報",
+      "wind": "朝6時は北東4m/s、9時は北北東5m/s、15時は南西3m/sの予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Windfinderの大洗の予報は、31日の波高を朝6時0.5m、9時0.6m、昼と15時を0.7mとしています。周期は朝が11秒、昼から9秒で、波は東寄りからの向きです。風は6時が北東の4m/s、9時が北北東の5m/s、昼に北北西の3m/sへ変わり、15時は南西の3m/sの予報です。",
+        "地点は大洗で、大貫つるかめ下とは少し離れています。予報値は実際に割れる波のサイズではありません。発表の日付、別系統の地点予報、31日朝の実際の波は確認できていません。朝の北東寄りの風で面が乱れていないかを現地で確かめてください。"
+      ],
+      "warning": "tenki.jpの茨城県の予報（30日8時発表）は、海上で30日から31日にかけて波がやや高いとしています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Windfinder 大洗（Oarai）",
+          "url": "https://www.windfinder.com/forecast/oarai",
+          "upstream": "Windfinder（GFSモデル）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": null,
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "kashima_hirai": {
+      "title": "鹿嶋・平井・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、鹿嶋の波高は日中0.8〜0.9m・周期9〜10秒の予報。現地観測ではありません。",
+      "wave": "朝6時0.8m、9時0.9m・周期10秒、15時0.8m・周期9秒の予報",
+      "wind": "朝6時は北東5m/s、9時は北西3m/s、15時は西南西3m/sの予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Windfinderの鹿嶋（Kasima）の予報は、31日の波高を朝6時0.8m、9時と昼を0.9m、15時を0.8mとしています。周期は9時まで10秒、昼から9秒で、波は東からの向きです。風は6時が北東の5m/sで、9時に北西の3m/s、15時に西南西の3m/sへ変わる予報です。",
+        "地点は鹿嶋市の沿岸で、平井浜とは少し離れています。予報値は実際に割れる波のサイズではありません。発表の日付、別系統の地点予報、31日朝の実際の波は確認できていません。早朝は海から吹く風の影響と、横への流れを現地で確かめてください。"
+      ],
+      "warning": "tenki.jpの茨城県の予報（30日8時発表）は、海上で30日から31日にかけて波がやや高いとしています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Windfinder 鹿嶋（Kasima, Ibaraki）",
+          "url": "https://windfinder.com/forecast/kasima_ibaraki",
+          "upstream": "Windfinder（GFSモデル）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": null,
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "katakai": {
+      "title": "片貝・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、日中は外海の波高0.4m・周期11秒、夜に1.3mへ上がる予報。現地観測ではありません。",
+      "wave": "午前・午後は外海の波高0.4m、東南東うねり、周期11秒の予報",
+      "wind": "午前は西北西 時速15km、午後は西南西 時速10kmの予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surf-Forecast.comの片貝（Katagai）の予報（30日14時発表）は、31日の午前と午後を波高0.4m、東南東うねり、周期11秒としています。風は午前が西北西の時速15km、午後が西南西の時速10kmで、どちらも斜め沖向きです。夜は波高1.3m、周期9秒へ上がる予報です。",
+        "この波高は岸近くの外海の予報値で、割れる波のサイズではありません。別系統の地点予報と31日朝の実際の波は確認できていません。夕方以降は波が急に変わる可能性があるため、遅い時間まで入る場合は沖の様子と堤防沿いの流れに気を配ってください。"
+      ],
+      "warning": "tenki.jpの千葉県の予報（30日18時発表）は、太平洋沿岸の海上で31日は波が高い見込みとし、船舶に高波への注意を呼びかけています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Surf-Forecast.com 片貝（Katagai）",
+          "url": "https://www.surf-forecast.com/breaks/Katagai/forecasts/latest/six_day",
+          "upstream": "Surf-Forecast.com（Meteo365 Ltd）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T14:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "ichinomiya": {
+      "title": "一宮・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、9時の主なうねりは東北東0.8m・周期8.1秒、昼から0.6mの予報。現地観測ではありません。",
+      "wave": "9時は東北東うねり0.8m・周期8.1秒、昼と15時は0.6mの予報",
+      "wind": "朝から昼は西北西 時速10〜14km、15時は西南西 時速7kmの予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surfnerdの一宮の予報（30日9時更新）は、31日9時の主なうねりを東北東から0.8m、周期8.1秒、昼と15時は0.6mとしています。別に東南東から0.5m、周期11秒前後のうねりも重なる見立てです。風は6時から昼まで西北西で、時速10〜14kmの予報です。",
+        "うねりの高さは海上のモデル値で、実際に割れる波のサイズではありません。別系統の地点予報と31日朝の実際の波は確認できていません。向きの違ううねりが重なる予報なので、割れる場所とセットの間隔を岸から見てから入る場所を決めてください。"
+      ],
+      "warning": "tenki.jpの千葉県の予報（30日18時発表）は、太平洋沿岸の海上で31日は波が高い見込みとし、船舶に高波への注意を呼びかけています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Surfnerd 一宮（Ichinomiya）",
+          "url": "https://surfnerd.com/surf-forecast/ichinomiya",
+          "upstream": "Surfnerd（SN UNITY WAVE）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T09:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "taito": {
+      "title": "太東・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、日中の主なうねりは東北東0.6〜0.7m・周期8秒台。現地観測ではありません。",
+      "wave": "6時は東北東うねり0.6m、9時から15時は0.7m、周期8秒台の予報",
+      "wind": "朝から昼は西北西、15時は西南西の予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surfnerdの太東の予報（30日9時更新）は、31日の主なうねりを東北東から6時0.6m、9時から15時まで0.7mとしています。周期は8.3〜8.8秒です。東南東から0.5m、周期11秒前後のうねりも重なる見立てです。風は6時から昼まで西北西、15時には西南西へ変わる予報です。",
+        "うねりの高さは海上のモデル値で、実際に割れる波のサイズではありません。別系統の地点予報と31日朝の実際の波は確認できていません。予報元もうねりの届き方は不確かとしているため、堤防の周りで波がまとまっているかを現地で確かめてください。"
+      ],
+      "warning": "tenki.jpの千葉県の予報（30日18時発表）は、太平洋沿岸の海上で31日は波が高い見込みとし、船舶に高波への注意を呼びかけています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Surfnerd 太東（Taito）",
+          "url": "https://surfnerd.com/surf-forecast/taito",
+          "upstream": "Surfnerd（SN UNITY WAVE）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T09:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "onjuku": {
+      "title": "御宿・12月31日の波の解説",
+      "summary": "公開予報2系統が日中の小さめのうねりと西寄りの風で一致。夜は波が上がる予報もあります。現地観測ではありません。",
+      "wave": "朝から15時は外海の波高0.5m。別系統は東寄りのうねり0.7〜0.8mの予報",
+      "wind": "6時から昼は西北西〜西、15時は西南西の予報",
+      "confidence": "medium",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surf-Forecast.comの御宿の予報（30日14時発表）は、31日6時から15時までを波高0.5m、南東うねり、周期11秒としています。Surfnerdの予報（30日9時更新）は、北東から東北東のうねり0.7〜0.8m・周期8秒台に、東南東の0.5m・周期11秒前後が重なる見立てです。周期11秒ほどのうねりは両方に出ています。",
+        "風は6時から昼まで、どちらも西北西から西で、おおむね沖へ抜ける斜めの向きです。Surf-Forecast.comは18時に0.8m、21時に1mへ上がるとしています。どちらも海上の予報値で、割れる波のサイズではありません。31日朝の実際の波は確認できていないため、浜で割れ方を確かめてください。"
+      ],
+      "warning": "tenki.jpの千葉県の予報（30日18時発表）は、太平洋沿岸の海上で31日は波が高い見込みとし、船舶に高波への注意を呼びかけています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Surf-Forecast.com 御宿（Onjuku）",
+          "url": "https://www.surf-forecast.com/breaks/Onjuku/forecasts/latest",
+          "upstream": "Surf-Forecast.com（Meteo365 Ltd）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T14:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        },
+        {
+          "name": "Surfnerd 御宿（Onjuku Beach）",
+          "url": "https://surfnerd.com/surf-forecast/onjuku-beach",
+          "upstream": "Surfnerd（SN UNITY WAVE）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T09:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    },
+    "kamogawa_maruki": {
+      "title": "鴨川・マルキ・12月31日の波の参考解説",
+      "summary": "公開予報1系統では、日中の主なうねりは東北東0.7〜0.8m・周期8〜9秒台。現地観測ではありません。",
+      "wave": "6時は東北東うねり0.8m、9時から15時は0.7m、周期8〜9秒台の予報",
+      "wind": "6時と9時は北西、昼は西、15時は西南西の弱めの風の予報",
+      "confidence": "low",
+      "basis": "forecast",
+      "paragraphs": [
+        "Surfnerdのマルキの予報（30日9時更新）は、31日の主なうねりを東北東から6時0.8m、9時から15時まで0.7mとしています。周期は8.2〜9.2秒です。南東寄りの0.6m、周期11秒前後のうねりも重なる見立てです。風は6時と9時が北西の時速9〜11kmで、15時には西南西へ変わる予報です。",
+        "うねりの高さは海上のモデル値で、実際に割れる波のサイズではありません。別系統の予報でマルキを名指ししたものと、31日朝の実際の波は確認できていません。午後は風向きが変わる予報なので、朝の面の状態と、出入りする場所の流れを先に確かめてください。"
+      ],
+      "warning": "tenki.jpの千葉県の予報（30日18時発表）は、太平洋沿岸の海上で31日は波が高い見込みとし、船舶に高波への注意を呼びかけています。31日の注意報の状況は未確認です。",
+      "sources": [
+        {
+          "name": "Surfnerd マルキ（Maruki）",
+          "url": "https://surfnerd.com/surf-forecast/maruki",
+          "upstream": "Surfnerd（SN UNITY WAVE）",
+          "scope": "spot",
+          "kind": "forecast",
+          "target_date": "2026-12-31",
+          "issued_at": "2026-12-30T09:00:00+09:00",
+          "checked_at": "2026-12-30T18:23:50+09:00"
+        }
+      ]
+    }
+  },
+  "missing": {}
+}
