@@ -6,6 +6,7 @@ require_once __DIR__ . '/guide_pages.php';
 require_once __DIR__ . '/kanto_web_app.php';
 require_once __DIR__ . '/taito_guide_overlay.php';
 require_once __DIR__ . '/local_blog.php';
+require_once __DIR__ . '/surf_map.php';
 
 $root = dirname(__DIR__);
 $options = parseOptions($argv);
@@ -450,6 +451,10 @@ function buildForecastPage(
         }
         $pageHtml = substr($pageHtml, 0, $begin) . buildHomeRegionalArticle() . substr($pageHtml, $end);
         $pageHtml = restoreHomeOverlay($pageHtml);
+        // Spot map directly under the hero; the rankings are inserted later, before KS-HOME-REGION.
+        $region = '<!-- KS-HOME-REGION:START -->';
+        if (substr_count($pageHtml, $region) !== 1) throw new RuntimeException('Home surf map anchor not found');
+        $pageHtml = str_replace($region, buildSurfMap($spots) . $region, $pageHtml);
     }
     return $pageHtml;
 }
