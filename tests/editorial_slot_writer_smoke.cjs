@@ -124,3 +124,59 @@ for (const option of ['normal', 'tampered', 'extra']) {
   assert.equal(mutations, 1);
   assert.equal(h.calls.filter(p => p.endsWith('/pulls')).length, option === 'normal' ? 1 : 0);
 }
+
+// Session branch mode: commit locally and push to this session's own claude/ branch (no API ref writes).
+{
+  const own = 'claude/project-thread-abc123';
+  function sessionHarness(option) {
+    const calls = [], gits = [];
+    let pushed = false;
+    const base = harness();
+    const ghCall = (args, body) => {
+      const p = args[1];
+      calls.push(p);
+      if (p.endsWith('/git/matching-refs/heads/' + own)) {
+        if (option === 'busy') return [{ ref: 'refs/heads/' + own, object: { sha: 'e'.repeat(40) } }];
+        if (option === 'lost' && pushed) return [{ ref: 'refs/heads/' + own, object: { sha: commit } }];
+        return [];
+      }
+      if (p.includes('/compare/')) return { status: 'ahead', ahead_by: 1, files: [{ filename: input.path, status: 'added' }] };
+      if (p.includes('/git/ref/heads/claude/')) return { object: { sha: commit } };
+      if (p.endsWith('/git/blobs') || p.endsWith('/git/trees') || p.endsWith('/git/commits') || p.endsWith('/git/refs'))
+        throw Error('API write must not be used in session branch mode: ' + p);
+      if (p.endsWith('/pulls')) { assert.equal(body.head, own); return base.gh(args, body); }
+      return base.gh(args, body);
+    };
+    const gitCall = (argv, data, env) => {
+      gits.push(argv.join(' '));
+      if (argv[0] === 'rev-parse') return option === 'stale' ? 'f'.repeat(40) : main;
+      if (argv[0] === 'hash-object') { assert.ok(Buffer.isBuffer(data) && data.equals(input.bytes)); return 'c'.repeat(40); }
+      if (argv[0] === 'write-tree') { assert.ok(env.GIT_INDEX_FILE); return 'd'.repeat(40); }
+      if (argv[0] === 'read-tree' || argv[0] === 'update-index') { assert.ok(env.GIT_INDEX_FILE); return ''; }
+      if (argv[0] === 'commit-tree') { assert.deepEqual(argv.slice(1, 4), ['d'.repeat(40), '-p', main]); return commit; }
+      if (argv[0] === 'push') {
+        assert.ok(!argv.some(x => /force|^\+/.test(x)), 'push must not force');
+        assert.equal(argv.at(-1), commit + ':refs/heads/' + own);
+        pushed = true;
+        if (option === 'lost') throw Error('ETIMEDOUT');
+        return '';
+      }
+      return '';
+    };
+    return { calls, gits, ghCall, gitCall };
+  }
+  const ok = sessionHarness();
+  const saved = openPR('morning', '2026-12-09', paths, ok.ghCall, now, undefined, false, { branch: own, gitCall: ok.gitCall });
+  assert.equal(saved.status, 'draft_pr_readback_verified');
+  assert.equal(saved.receipts[0].commit, commit);
+  assert.ok(ok.gits.some(x => x.startsWith('push')));
+  const lost = sessionHarness('lost');
+  assert.equal(openPR('morning', '2026-12-09', paths, lost.ghCall, now, undefined, false, { branch: own, gitCall: lost.gitCall }).receipts[0].commit, commit);
+  for (const [option, branch, pattern] of [['busy', own, /other commits/], ['stale', own, /Local fetch/], [undefined, 'automation/x', /claude\//], [undefined, 'claude/../main', /claude\//]]) {
+    const h = sessionHarness(option);
+    assert.throws(() => openPR('morning', '2026-12-09', paths, h.ghCall, now, undefined, false, { branch, gitCall: h.gitCall }), pattern);
+    assert.ok(!h.gits.some(x => x.startsWith('push')));
+    assert.ok(!h.calls.some(p => p.endsWith('/pulls')));
+  }
+  console.log('PASS session branch: local commit, plain push to own claude/ branch, lost push response, busy/stale/invalid branch refused');
+}
