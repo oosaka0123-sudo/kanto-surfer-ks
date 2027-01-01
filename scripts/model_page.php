@@ -11,10 +11,8 @@ declare(strict_types=1);
 function modelMediaAssets(): array
 {
     return [
-        // model-portrait-*.jpg are cropped from the owner-supplied 8-angle cut-out sheet (2027-01-01) onto a pale sakura background.
-        'model-portrait-right.jpg' => '0cc227da691f329978a763d4a6f9878df8af1909a547fd199b9b2f5fc8d36c3c',
-        'model-portrait-front.jpg' => '37b6b9ee325882efb449cf2418e1706cbc4bcd75a2133fef7fea9427c1438a17',
-        'model-portrait-left.jpg' => 'f0262e0685b495602746dcb6028fd12415547ddaa1bebef916a6a9a36049a3f1',
+        // Front view cut out of the owner-supplied 8-angle transparent sheet (2027-01-01); background stays transparent.
+        'model-portrait-front.webp' => '629b7be44a68e45696c3a429ea5ee519b674f77bc48328d96833668b568076f9',
         'model-wax.jpg' => '3c30fa02df065d05198054f65e1dbe6c07796c524dce7091359c82cb16a59ec3',
         'model-cafe.jpg' => '968c5150ea92cfb4622cf191d6135b67dba01403fe61f7e93b16d44e68b71447',
         'model-sea.jpg' => '99fa2e305e03dc3a9abc9a3af6f222f815029be43013e7873cf4509fece82eea',
@@ -43,6 +41,8 @@ $modelBody = <<<HTML
 <section class="ks-section" aria-labelledby="model-profile-heading">
   <p class="ks-eyebrow">01 / PROFILE</p>
   <h2 id="model-profile-heading">プロフィール</h2>
+  <div class="ks-model-profile">
+  <figure class="ks-model-card"><img src="/media/model-portrait-front.webp" width="416" height="437" loading="lazy" alt="正面を向いて微笑む藤沢美緒"><figcaption>{$modelName}<span lang="en">{$modelNameEn}</span></figcaption></figure>
   <dl class="ks-profile-list">
     <div><dt>名前</dt><dd>{$modelName}（{$modelKana}）</dd></div>
     <div><dt>英語表記</dt><dd lang="en">{$modelNameEn}</dd></div>
@@ -55,6 +55,7 @@ $modelBody = <<<HTML
     <div><dt>ホームポイント</dt><dd><a href="../spots/kugenuma/">鵠沼海岸</a></dd></div>
     <div><dt>イメージカラー</dt><dd><span class="ks-swatch ks-swatch--sakura" aria-hidden="true"></span>桜ピンク × <span class="ks-swatch ks-swatch--navy" aria-hidden="true"></span>ネイビー</dd></div>
   </dl>
+  </div>
 </section>
 
 <section class="ks-section" aria-labelledby="model-education-heading">
@@ -82,11 +83,6 @@ $modelBody = <<<HTML
   <div class="ks-model-gallery">
     <figure class="ks-model-photo"><img src="/media/model-cafe.jpg" width="1200" height="800" loading="lazy" alt="江の島が見える海辺のカフェで食事をする藤沢美緒"></figure>
     <figure class="ks-model-photo"><img src="/media/model-sea.jpg" width="1200" height="800" loading="lazy" alt="海でサーフボードにつかまり沖を見つめる藤沢美緒"></figure>
-  </div>
-  <div class="ks-model-portraits">
-    <figure class="ks-model-photo"><img src="/media/model-portrait-right.jpg" width="306" height="437" loading="lazy" alt="右斜めを向いて微笑む藤沢美緒"></figure>
-    <figure class="ks-model-photo"><img src="/media/model-portrait-front.jpg" width="306" height="437" loading="lazy" alt="正面を向いて微笑む藤沢美緒"></figure>
-    <figure class="ks-model-photo"><img src="/media/model-portrait-left.jpg" width="300" height="429" loading="lazy" alt="左斜めを向いて微笑む藤沢美緒"></figure>
   </div>
 </section>
 

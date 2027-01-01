@@ -34,10 +34,8 @@ for(const name of ['model-wax.jpg','model-cafe.jpg','model-sea.jpg']) assert(fs.
 for(const value of ['個人情報の取得と利用','アクセス記録とCookie','外部サービス','AIによる記事と波予報','著作権','2026年11月27日']){
   assert(data.privacy.includes(value),'Missing privacy '+value);
 }
-for(const name of ['model-portrait-right.jpg','model-portrait-front.jpg','model-portrait-left.jpg']){
-  assert(data.model.includes('/media/'+name),'model portrait '+name);
-  assert(fs.existsSync(path.join(root,'media',name)),'model portrait file '+name);
-}
+assert(/<figure class="ks-model-card"><img src="\/media\/model-portrait-front\.webp"/.test(data.model),'model profile portrait');
+assert(fs.existsSync(path.join(root,'media','model-portrait-front.webp')),'model profile portrait file');
 const contact=data.contact;
 for(const value of ['id="ks-inquiry-form"','id="ks-inquiry-kind"','id="ks-inquiry-name"','id="ks-inquiry-email"','id="ks-inquiry-phone"','id="ks-inquiry-message"','id="ks-inquiry-submit"','id="ks-inquiry-status"','id="ks-contact-token"','id="ks-contact-question"','id="ks-contact-retry"','name="website"','name="captcha"','action="send.php"','method="post"','id="ks-contact-success"','id="ks-contact-error"','id="ks-contact-script"','お問い合わせを受け付けました','関西サーファーKSと同じように']){
   assert(contact.includes(value),'Missing contact form '+value);
