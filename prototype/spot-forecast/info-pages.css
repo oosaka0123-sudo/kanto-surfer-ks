@@ -152,6 +152,7 @@
 .ks-info-page .ks-model .ks-profile-list div{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:14px 0;border-bottom:1px solid rgba(244,182,198,.2)}
 .ks-info-page .ks-model .ks-profile-list dt{color:var(--sakura);font:600 12px/1.9 system-ui,sans-serif}
 .ks-info-page .ks-model .ks-profile-list dd{margin:0;color:#ecf4f6;font:14px/1.9 "Yu Gothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
+.ks-info-page .ks-model-portraits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .ks-info-page .ks-swatch{display:inline-block;width:.9em;height:.9em;margin:0 .35em 0 .1em;border-radius:50%;vertical-align:-.1em;border:1px solid rgba(255,255,255,.5)}
 .ks-info-page .ks-swatch--sakura{background:var(--sakura)}
 .ks-info-page .ks-swatch--navy{background:var(--navy)}

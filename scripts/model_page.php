@@ -5,12 +5,16 @@ declare(strict_types=1);
  * Model profile page (/model/).
  * Content comes only from the profile the site owner supplied (2026-12-08).
  * Photos are the owner-supplied images resized to 1200px JPEG; hashes are pinned in modelMediaAssets().
+ * model-portrait-*.jpg are cropped from the owner-supplied 8-angle cut-out sheet (2027-01-01) onto a pale sakura background.
  * Image colour: sakura pink x navy (owner-specified), scoped to .ks-model.
  */
 
 function modelMediaAssets(): array
 {
     return [
+        'model-portrait-right.jpg' => '0cc227da691f329978a763d4a6f9878df8af1909a547fd199b9b2f5fc8d36c3c',
+        'model-portrait-front.jpg' => '37b6b9ee325882efb449cf2418e1706cbc4bcd75a2133fef7fea9427c1438a17',
+        'model-portrait-left.jpg' => 'f0262e0685b495602746dcb6028fd12415547ddaa1bebef916a6a9a36049a3f1',
         'model-wax.jpg' => '3c30fa02df065d05198054f65e1dbe6c07796c524dce7091359c82cb16a59ec3',
         'model-cafe.jpg' => '968c5150ea92cfb4622cf191d6135b67dba01403fe61f7e93b16d44e68b71447',
         'model-sea.jpg' => '99fa2e305e03dc3a9abc9a3af6f222f815029be43013e7873cf4509fece82eea',
@@ -78,6 +82,11 @@ $modelBody = <<<HTML
   <div class="ks-model-gallery">
     <figure class="ks-model-photo"><img src="/media/model-cafe.jpg" width="1200" height="800" loading="lazy" alt="江の島が見える海辺のカフェで食事をする藤沢美緒"></figure>
     <figure class="ks-model-photo"><img src="/media/model-sea.jpg" width="1200" height="800" loading="lazy" alt="海でサーフボードにつかまり沖を見つめる藤沢美緒"></figure>
+  </div>
+  <div class="ks-model-portraits">
+    <figure class="ks-model-photo"><img src="/media/model-portrait-right.jpg" width="306" height="437" loading="lazy" alt="右斜めを向いて微笑む藤沢美緒"></figure>
+    <figure class="ks-model-photo"><img src="/media/model-portrait-front.jpg" width="306" height="437" loading="lazy" alt="正面を向いて微笑む藤沢美緒"></figure>
+    <figure class="ks-model-photo"><img src="/media/model-portrait-left.jpg" width="300" height="429" loading="lazy" alt="左斜めを向いて微笑む藤沢美緒"></figure>
   </div>
 </section>
 
