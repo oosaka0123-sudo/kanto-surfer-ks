@@ -11,6 +11,8 @@ declare(strict_types=1);
 function modelMediaAssets(): array
 {
     return [
+        // Front view cut out of the owner-supplied 8-angle transparent sheet (2027-01-01); background stays transparent.
+        'model-portrait-front.webp' => '629b7be44a68e45696c3a429ea5ee519b674f77bc48328d96833668b568076f9',
         'model-wax.jpg' => '3c30fa02df065d05198054f65e1dbe6c07796c524dce7091359c82cb16a59ec3',
         'model-cafe.jpg' => '968c5150ea92cfb4622cf191d6135b67dba01403fe61f7e93b16d44e68b71447',
         'model-sea.jpg' => '99fa2e305e03dc3a9abc9a3af6f222f815029be43013e7873cf4509fece82eea',
@@ -39,6 +41,8 @@ $modelBody = <<<HTML
 <section class="ks-section" aria-labelledby="model-profile-heading">
   <p class="ks-eyebrow">01 / PROFILE</p>
   <h2 id="model-profile-heading">プロフィール</h2>
+  <div class="ks-model-profile">
+  <figure class="ks-model-card"><img src="/media/model-portrait-front.webp" width="416" height="437" loading="lazy" alt="正面を向いて微笑む藤沢美緒"><figcaption>{$modelName}<span lang="en">{$modelNameEn}</span></figcaption></figure>
   <dl class="ks-profile-list">
     <div><dt>名前</dt><dd>{$modelName}（{$modelKana}）</dd></div>
     <div><dt>英語表記</dt><dd lang="en">{$modelNameEn}</dd></div>
@@ -51,6 +55,7 @@ $modelBody = <<<HTML
     <div><dt>ホームポイント</dt><dd><a href="../spots/kugenuma/">鵠沼海岸</a></dd></div>
     <div><dt>イメージカラー</dt><dd><span class="ks-swatch ks-swatch--sakura" aria-hidden="true"></span>桜ピンク × <span class="ks-swatch ks-swatch--navy" aria-hidden="true"></span>ネイビー</dd></div>
   </dl>
+  </div>
 </section>
 
 <section class="ks-section" aria-labelledby="model-education-heading">
