@@ -5,13 +5,13 @@ declare(strict_types=1);
  * Model profile page (/model/).
  * Content comes only from the profile the site owner supplied (2026-12-08).
  * Photos are the owner-supplied images resized to 1200px JPEG; hashes are pinned in modelMediaAssets().
- * model-portrait-*.jpg are cropped from the owner-supplied 8-angle cut-out sheet (2027-01-01) onto a pale sakura background.
  * Image colour: sakura pink x navy (owner-specified), scoped to .ks-model.
  */
 
 function modelMediaAssets(): array
 {
     return [
+        // model-portrait-*.jpg are cropped from the owner-supplied 8-angle cut-out sheet (2027-01-01) onto a pale sakura background.
         'model-portrait-right.jpg' => '0cc227da691f329978a763d4a6f9878df8af1909a547fd199b9b2f5fc8d36c3c',
         'model-portrait-front.jpg' => '37b6b9ee325882efb449cf2418e1706cbc4bcd75a2133fef7fea9427c1438a17',
         'model-portrait-left.jpg' => 'f0262e0685b495602746dcb6028fd12415547ddaa1bebef916a6a9a36049a3f1',
