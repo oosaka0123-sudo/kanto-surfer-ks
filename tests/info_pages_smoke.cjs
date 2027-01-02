@@ -25,9 +25,13 @@ for(const slug of pages){
 for(const value of ['波の恵みを','大切にする5つのこと','予報のしくみと限界','湘南','茨城','千葉','鵠沼','鹿嶋・平井','鴨川・マルキ']){
   assert(data.about.includes(value),'Missing about '+value);
 }
-for(const value of ['藤沢 美緒','Mio Fujisawa','1999年4月8日','神奈川県藤沢市','163cm','O型','サーフィンインフルエンサー','15年','鵠沼海岸','神奈川県立七里ガ浜高等学校','日本大学 生物資源科学部','サーフィン・旅行・カフェ・写真','明るく自然体、そして芯が強い','桜ピンク','ネイビー','/media/model-wax.jpg','/media/model-cafe.jpg','/media/model-sea.jpg','../spots/kugenuma/']){
+for(const value of ['藤沢 美緒','Mio Fujisawa','1999年4月8日','神奈川県藤沢市','163cm','O型','サーフィンインフルエンサー','15年','鵠沼海岸','神奈川県立七里ガ浜高等学校','日本大学 生物資源科学部','サーフィン・旅行・カフェ・写真','明るく自然体、そして芯が強い','桜ピンク','ネイビー','/media/model-sea.jpg','../spots/kugenuma/']){
   assert(data.model.includes(value),'Missing model '+value);
 }
+for(const removed of ['/media/model-wax.jpg','/media/model-cafe.jpg']) assert(!data.model.includes(removed),'removed photo still on model page '+removed);
+assert.equal((data.model.match(/<img src="\/media\/model-sea\.jpg"/g)||[]).length,1,'one remaining gallery photo');
+assert(data.model.includes('ks-model-hero" style="grid-template-columns:minmax(0,1fr)"'),'single-column hero without blank column');
+assert(data.model.includes('ks-model-gallery" style="grid-template-columns:minmax(0,1fr);max-width:720px;margin-inline:auto"'),'remaining gallery photo centered');
 assert(!data.model.includes('（モデル名）')&&!data.model.includes('ks-photo-slot'),'model placeholders remain');
 for(const slug of ['about','contact','privacy','model']) assert(data[slug].includes('model/">モデル紹介</a>'),'footer model link '+slug);
 for(const name of ['model-wax.jpg','model-cafe.jpg','model-sea.jpg']) assert(fs.existsSync(path.join(root,'media',name)),'model media '+name);
