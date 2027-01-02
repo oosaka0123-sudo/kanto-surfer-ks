@@ -28,14 +28,13 @@ $modelAge = (new DateTimeImmutable('1999-04-08', new DateTimeZone('Asia/Tokyo'))
 
 $modelBody = <<<HTML
 <div class="ks-model">
-<section class="ks-about-hero ks-model-hero">
+<section class="ks-about-hero ks-model-hero" style="grid-template-columns:minmax(0,1fr)">
   <div class="ks-model-hero__copy">
     <p class="ks-eyebrow">SURF MODEL</p>
     <h2>湘南の波と、<br>自然体で。</h2>
     <p class="ks-model-name">{$modelName}<span lang="en">{$modelNameEn}</span></p>
     <p class="ks-lead">神奈川県藤沢市出身、ホームポイントは鵠沼海岸。サーフィン歴15年の{$modelAge}歳のサーフィンインフルエンサーとして、関東の海と旅、カフェ、写真のある暮らしを発信しています。</p>
   </div>
-  <figure class="ks-model-photo ks-model-photo--hero"><img src="/media/model-wax.jpg" width="1200" height="675" alt="江の島を背にビーチでサーフボードにワックスを塗る藤沢美緒" fetchpriority="high"></figure>
 </section>
 
 <section class="ks-section" aria-labelledby="model-profile-heading">
@@ -80,8 +79,7 @@ $modelBody = <<<HTML
 <section class="ks-section" aria-labelledby="model-gallery-heading">
   <p class="ks-eyebrow">04 / GALLERY</p>
   <h2 id="model-gallery-heading">フォトギャラリー</h2>
-  <div class="ks-model-gallery">
-    <figure class="ks-model-photo"><img src="/media/model-cafe.jpg" width="1200" height="800" loading="lazy" alt="江の島が見える海辺のカフェで食事をする藤沢美緒"></figure>
+  <div class="ks-model-gallery" style="grid-template-columns:minmax(0,1fr);max-width:720px;margin-inline:auto">
     <figure class="ks-model-photo"><img src="/media/model-sea.jpg" width="1200" height="800" loading="lazy" alt="海でサーフボードにつかまり沖を見つめる藤沢美緒"></figure>
   </div>
 </section>
